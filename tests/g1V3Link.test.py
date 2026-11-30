@@ -1861,3 +1861,27 @@ L.SMART_TALK_STATE.update(next=0.0, note="")
 assert L.push_smart_talk(_tg, _tk, print, now=2000.0, chrome_cls=_TChrome) == 0 or L.SMART_TALK_STATE["note"] == "ok"
 assert L.SMART_TALK_STATE["note"] == "ok" and L.SMART_TALK_STATE["diag"]["lists"] == 1
 print("g1V3Link smart talk diag (1.46): OK")
+
+# 1.47 결과 올리는 동안에도 '바쁨' 신호 (1분에 한 번 · busy=True 라 요청은 안 가져감)
+assert L.LINK_VER >= "1.47"
+
+
+class _ALink:
+    def __init__(self):
+        self.calls = []
+
+    def call(self, action, **kw):
+        self.calls.append((action, kw))
+        return {"ok": True}
+
+
+_al = _ALink()
+L.ALIVE.update(at=0.0, args=None)
+assert L.alive(_al, clock=lambda: 100.0) is False, "pc 정보 없으면 안 보냄"
+L.ALIVE["args"] = {"pc": "PC", "version": "v"}
+assert L.alive(_al, clock=lambda: 100.0) is True
+assert L.alive(_al, clock=lambda: 130.0) is False, "1분 안에는 다시 안 보냄"
+assert L.alive(_al, clock=lambda: 161.0) is True
+assert _al.calls[0] == ("poll", {"busy": True, "pc": "PC", "version": "v"}), _al.calls[0]
+L.ALIVE.update(at=0.0, args=None)
+print("g1V3Link alive (1.47): OK")

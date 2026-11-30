@@ -154,6 +154,7 @@
   · 수집기 본체 파일은 그대로 — 수집이 끝난 결과 파일에 토스 줄을 덧붙임 (자동 수집도 같음) · 읽기(GET)만
   · 키 파일이 없으면 업체 결과 '키 없음' 으로 알림
 
+1.47 (2026-11-30) 자동 수집 뒤 결과를 시트에 올리는 데 30분 가까이 걸리는 동안 웹에 신호가 없어 '수집기 PC가 꺼져 있어요' 로 보이던 것 → 올리는 중에도 1분마다 '바쁨' 신호 (poll busy=True · 요청은 안 가져감)
 1.46 (2026-11-27) 톡톡 방 목록을 못 받을 때 '정상 · 방 0개' 로 보이던 것 → 이유(톡톡 요청 수 · 마지막 주소 · 화면 주소)를 상담톡에 표시 · 기다리는 시간 15초 → 30초
 1.45 (2026-11-27) 메이크샵 리뷰 적립금 — 리뷰마다 시트가 정한 % (사진 리뷰 · 글 리뷰 따로, 시트 v46)
 1.44 (2026-11-27) 톡톡 읽기 상태를 웹(상담톡)에 표시 — 로그인 필요 · 방 개수 · 마지막 시각
@@ -196,8 +197,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-LINK_VER = "1.46 (2026-11-27)"
-LINK_NOTE = "톡톡 방 목록을 못 받으면 '정상 · 0개' 대신 이유(톡톡 요청 수 · 마지막 주소 · 화면)를 웹에 표시 · 기다리는 시간 30초 · 메이크샵 리뷰 적립금을 리뷰마다 (사진 리뷰 · 글 리뷰 % 따로) · 상담톡에 스마트스토어 톡톡 읽기 상태(로그인 필요 · 방 개수 · 시각)를 웹으로 보냄 · 지난 답변 모으기 6개월까지(메이크샵 글 700 · 리뷰 150쪽 · 지그재그 주문문의 400 · 에이블리 방 400) · 스마트스토어 톡톡 방 목록 → 💬 상담톡(5분마다 · 방을 열지 않음 · 마지막 메시지만) · 지난 게시판·리뷰 답변 모으기(요청 파일이 있을 때 한 번 · 읽기만 · 수집\\_이력\\ 에 글만) · 게시판·리뷰 자동 수집 기본 켜짐(20분마다 · 08:30부터, 한 번만 켜 둠 — 웹 설정에서 끄거나 간격 바꾸면 그대로) · 스마트스토어 톡톡 구조 확인(한 번만 · 읽기만 · 요청 주소와 칸 이름만 _talk_probe.json 에, 고객 이름·대화 글은 안 남김) · 에이블리 로그인 판정을 실제 판매자 API 응답으로 (풀린 세션을 로그인됨으로 착각하던 것) · 사람 로그인 15분 · 원격 로그인: 퀴즈가 네이버 로그인 창(팝업)이나 화면 아래에 떠도 그 화면을 보여 줌 · 아트피어스/14K 구분 · 리포트 입력칸 비우기"
+LINK_VER = "1.47 (2026-11-30)"
+LINK_NOTE = "결과를 시트에 올리는 동안에도 웹에 '바쁨' 신호를 보냄 (웹이 'PC 꺼짐'으로 착각하지 않게) · 톡톡 방 목록을 못 받으면 '정상 · 0개' 대신 이유(톡톡 요청 수 · 마지막 주소 · 화면)를 웹에 표시 · 기다리는 시간 30초 · 메이크샵 리뷰 적립금을 리뷰마다 (사진 리뷰 · 글 리뷰 % 따로) · 상담톡에 스마트스토어 톡톡 읽기 상태(로그인 필요 · 방 개수 · 시각)를 웹으로 보냄 · 지난 답변 모으기 6개월까지(메이크샵 글 700 · 리뷰 150쪽 · 지그재그 주문문의 400 · 에이블리 방 400) · 스마트스토어 톡톡 방 목록 → 💬 상담톡(5분마다 · 방을 열지 않음 · 마지막 메시지만) · 지난 게시판·리뷰 답변 모으기(요청 파일이 있을 때 한 번 · 읽기만 · 수집\\_이력\\ 에 글만) · 게시판·리뷰 자동 수집 기본 켜짐(20분마다 · 08:30부터, 한 번만 켜 둠 — 웹 설정에서 끄거나 간격 바꾸면 그대로) · 스마트스토어 톡톡 구조 확인(한 번만 · 읽기만 · 요청 주소와 칸 이름만 _talk_probe.json 에, 고객 이름·대화 글은 안 남김) · 에이블리 로그인 판정을 실제 판매자 API 응답으로 (풀린 세션을 로그인됨으로 착각하던 것) · 사람 로그인 15분 · 원격 로그인: 퀴즈가 네이버 로그인 창(팝업)이나 화면 아래에 떠도 그 화면을 보여 줌 · 아트피어스/14K 구분 · 리포트 입력칸 비우기"
 POLL_SEC = 15
 HOT_POLL_SEC = 3          # 1.9: CS 화면이 열려 있으면(시트 v8 이 hot 으로 알려 줌) 3초마다 — 요청한 창이 빨리 뜨게
 CHUNK = 150
@@ -1906,6 +1907,7 @@ def push_smart_talk(G, link, say=print, now=None, chrome_cls=None):
     now = time.time() if now is None else now
     if now < SMART_TALK_STATE["next"]:
         return 0
+    alive(link)                                  # 1.47
     if not chrome_cls and not find_chrome():
         SMART_TALK_STATE["next"] = now + SMART_TALK_RETRY
         return 0
@@ -2403,6 +2405,22 @@ def snapshots(path):
     return out
 
 
+ALIVE = {"at": 0.0, "args": None}          # 1.47 오래 걸리는 일 중에도 웹에 '바쁨' 신호
+
+
+def alive(link, every=60, clock=time.time):
+    """poll(busy=True) — 시트가 seenAt 만 새로 적고 요청은 넘기지 않음. 1분에 한 번만"""
+    args = ALIVE.get("args")
+    if not args or clock() - ALIVE["at"] < every:
+        return False
+    ALIVE["at"] = clock()
+    try:
+        link.call("poll", busy=True, **args)
+        return True
+    except Exception:
+        return False
+
+
 def push_new_files(link, out_dir, state, say=print):
     """아직 안 올린 결과 파일을 오래된 것부터 올림. 올린 파일은 state['pushed'] 에 기록"""
     first = "pushed" not in state
@@ -2430,6 +2448,7 @@ def push_new_files(link, out_dir, state, say=print):
                 for i in range(0, max(1, len(rows)), CHUNK):
                     part = rows[i:i + CHUNK]
                     last = i + CHUNK >= len(rows)
+                    alive(link)                                          # 1.47
                     js = link.call("ingest", rows=part, snapshot=(snap if last else None))
                     say(f"  ↑ {name} {kind} {len(part)}건 올림 (새 {js.get('added', 0)} · 갱신 {js.get('updated', 0)} · 종료 {js.get('closed', 0)} · AI {js.get('suggested', 0)})")
             pushed[name] = mt
@@ -5012,6 +5031,8 @@ def _loop(G, say, beat, once, bg):
                     run_auto(link, cfg, say, pc)
                 finally:
                     beat.set("idle", "웹 요청 기다리는 중")
+            ALIVE["args"] = {"pc": pc, "version": f"{G.VER} / 연결 {LINK_VER}{' · 창 없이' if bg else ''}"}   # 1.47
+            alive(link)
             push_new_files(link, cfg["out_dir"], d, say)
             push_ably_chat(link, say)               # 1.29
             push_toss_chat(link, say)               # 1.31 토스 문의 (3분마다 · 읽기만)

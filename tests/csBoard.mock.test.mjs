@@ -1302,3 +1302,10 @@ console.log("csBoard.mock.test (ss board api): OK");
   assert.match(csProgressView(job, { collector: { state: "off", busy: true } }).message, /꺼져 있거나 오래 걸리는 일/);
   console.log("csBoard 수집기 바쁨 안내: OK");
 }
+
+// 11-30 로그인 요청 대상: 토스는 기본으로 늘 체크
+{
+  const app = await readFile(new URL("../src/app/csBoardApp.mjs", import.meta.url), "utf8");
+  assert.match(app, /const pick = \[\.\.\.new Set\(\[\.\.\.\(vendor \? .*\), "토스"\]\)\];/);
+  console.log("csBoard 로그인 대상 토스 기본 체크: OK");
+}

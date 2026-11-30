@@ -1074,7 +1074,8 @@ export function createCsBoardApp({ document, window, endpoint = CS_BOARD_ENDPOIN
     const ssApi = !!su?.api;
     const needs = CS_LOGIN_VENDORS.filter((v) => status[v].ok === false && !(v === "스마트스토어" && ssApi));
     const kept = readLoginPick();
-    const pick = vendor ? [...new Set([...(kept?.vendors || []), vendor])] : kept ? kept.vendors : needs;
+    // 11-30 토스는 기본으로 늘 체크 (토스 앱 인증이라 상태를 알 수 없어 매번 빠지던 것 — 사장님 요청)
+    const pick = [...new Set([...(vendor ? [...(kept?.vendors || []), vendor] : kept ? kept.vendors : needs), "토스"])];
     const collectBox = $("#cs-login-collect");
     if (collectBox && kept) collectBox.checked = kept.collect;
     const canLock = !!su?.pubKey;

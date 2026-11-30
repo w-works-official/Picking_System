@@ -1885,3 +1885,20 @@ assert L.alive(_al, clock=lambda: 161.0) is True
 assert _al.calls[0] == ("poll", {"busy": True, "pc": "PC", "version": "v"}), _al.calls[0]
 L.ALIVE.update(at=0.0, args=None)
 print("g1V3Link alive (1.47): OK")
+
+# 1.48 결과 파일이 200개를 넘어도 올린 기록을 지우지 않음 (옛 파일을 다시 올리지 않게)
+assert L.LINK_VER >= "1.48"
+import tempfile as _tf48
+_d48 = _tf48.mkdtemp()
+for _i in range(230):
+    _p = os.path.join(_d48, "수집_2611%04d.json" % _i)
+    open(_p, "w", encoding="utf-8").write(json.dumps({"rows": [], "업체결과": {}}))
+    os.utime(_p, (1000000 + _i * 10, 1000000 + _i * 10))
+_l48 = _ALink()
+_s48 = {"pushed": {}}
+L.push_new_files(_l48, _d48, _s48, lambda *a: None)
+_n1 = sum(1 for a, _ in _l48.calls if a == "ingest")
+assert _n1 == 230 and len(_s48["pushed"]) == 230, (_n1, len(_s48["pushed"]))
+L.push_new_files(_l48, _d48, _s48, lambda *a: None)
+assert sum(1 for a, _ in _l48.calls if a == "ingest") == 230, "두 번째에는 다시 올리지 않음"
+print("g1V3Link pushed 기록 (1.48): OK")

@@ -1292,3 +1292,13 @@ console.log("csBoard.mock.test (ss board api): OK");
   if (!/id="cs-point-pct-photo"/.test(html) || !/📷 사진 리뷰[\s\S]*✏ 글 리뷰/.test(html)) throw new Error("화면: 사진 리뷰 · 글 리뷰 두 줄");
   console.log("csBoard point photo/text: OK");
 }
+
+// 11-30 수집기가 다른 일(자동 수집 · 결과 올리기) 중이면 '꺼져 있어요' 대신 '다른 일 중'
+{
+  const { csProgressView } = await import("../src/app/csBoardApp.mjs");
+  const job = { id: "J1", kind: "login", label: "🔑 로그인", status: "대기", at: new Date().toISOString() };
+  assert.match(csProgressView(job, { collector: { state: "late", busy: true } }).message, /다른 일\(자동 수집 · 결과 올리기\)/);
+  assert.match(csProgressView(job, { collector: { state: "on", busy: false } }).message, /가져가길 기다리는 중/);
+  assert.match(csProgressView(job, { collector: { state: "off", busy: true } }).message, /꺼져 있거나 오래 걸리는 일/);
+  console.log("csBoard 수집기 바쁨 안내: OK");
+}

@@ -1902,3 +1902,16 @@ assert _n1 == 230 and len(_s48["pushed"]) == 230, (_n1, len(_s48["pushed"]))
 L.push_new_files(_l48, _d48, _s48, lambda *a: None)
 assert sum(1 for a, _ in _l48.calls if a == "ingest") == 230, "두 번째에는 다시 올리지 않음"
 print("g1V3Link pushed 기록 (1.48): OK")
+
+# 1.49 기록에서 빠진 옛 파일은 다시 올리지 않고 기록만 채움 · 새 파일은 올림
+assert L.LINK_VER >= "1.49"
+_l49 = _ALink()
+_names = sorted(os.listdir(_d48))
+_s49 = {"pushed": {n: 1000000 + i * 10 for i, n in enumerate(_names) if i >= 30}}      # 옛 30개 기록이 지워진 상태
+_new = os.path.join(_d48, "수집_26119999.json")
+open(_new, "w", encoding="utf-8").write(json.dumps({"rows": [], "업체결과": {}}))
+os.utime(_new, (2000000, 2000000))
+L.push_new_files(_l49, _d48, _s49, lambda *a: None)
+assert sum(1 for a, _ in _l49.calls if a == "ingest") == 1, "새 파일 1개만 올림"
+assert len(_s49["pushed"]) == 231
+print("g1V3Link 옛 파일 건너뛰기 (1.49): OK")

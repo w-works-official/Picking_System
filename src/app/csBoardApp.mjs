@@ -318,8 +318,10 @@ export function csProgressView(job, { now = Date.now(), waiting = 0, collector =
   }
   const run = job.status === "실행중";
   const off = collector?.state === "off";
+  const busy = collector?.busy === true && collector?.state !== "off";   // 11-30 수집기가 다른 일(자동 수집·결과 올리기) 중
   const message = run ? job.message || (job.kind === "login" ? "수집기 PC가 로그인 창을 여는 중…" : "수집기 PC가 수집하는 중…")
-    : off ? "수집기 PC가 꺼져 있어요 — 켜지면 바로 시작합니다" : "수집기 PC가 가져가길 기다리는 중…";
+    : off ? "수집기 PC가 꺼져 있거나 오래 걸리는 일을 하는 중 — 끝나면 바로 시작합니다"
+    : busy ? "수집기 PC가 다른 일(자동 수집 · 결과 올리기)을 하는 중 — 끝나면 바로 시작합니다" : "수집기 PC가 가져가길 기다리는 중…";
   return { id: job.id, tone: run ? "run" : "wait", icon, title: `${name} ${run ? "중" : "대기"}`, message, time: Number.isFinite(sec) ? mmss(sec) : "", waiting: Math.max(0, waiting) };
 }
 export function csProgressHtml(v) {

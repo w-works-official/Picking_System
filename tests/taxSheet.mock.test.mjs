@@ -5,7 +5,7 @@ import { readSheetGrid } from "../src/domain/orderSheet.mjs";
 import { groupTax, moneyText, taxLines, TAX_TITLES } from "../src/domain/taxSheet.mjs";
 import { buildXlsx } from "../src/domain/xlsxWriter.mjs";
 
-assert.deepEqual(TAX_TITLES, ["순번", "업체명(공식)", "사입금액", "발금 요청금액", "메모", "업체명(셀피아)"]);
+assert.deepEqual(TAX_TITLES, ["순번", "업체명(공식)", "사입금액", "발급 요청금액", "메모", "업체명(셀피아)"]);
 assert.equal(moneyText("1234567"), "1,234,567원");
 assert.equal(moneyText("1,200,000원"), "1,200,000원");
 assert.equal(moneyText(""), "");
@@ -27,7 +27,7 @@ const groups = groupTax(lines);
 assert.deepEqual(groups.map((g) => [g.vendor, g.lines.length]), [["세븐피어싱", 2], ["수진사", 1]]);
 assert.equal(taxLines([["순번", "사진", "옵션명", "발주량", "매입처"]]), null, "주문서는 세금계산서 양식이 아님");
 assert.deepEqual(taxLines([["안내"], ["순번", "계산서 업체명", "사입금액", "요청 금액", "메모"], ["1", "가나다", "10", "11", ""]]).map((l) => l.vendor), ["가나다"], "머리줄 띄어쓰기 · 셀피아업체명 칸 없음");
-assert.equal(taxLines([["순번", "업체명 (공식)", "사입금액", "발급 요청금액", "메모", "업체명 (셀피아)"], ["1", "(주)가", "100", "110", "", "가나"]])[0].vendor, "가나", "발급/발금 · 띄어쓰기 달라도");
+assert.equal(taxLines([["순번", "업체명 (공식)", "사입금액", "발금 요청금액", "메모", "업체명 (셀피아)"], ["1", "(주)가", "100", "110", "", "가나"]])[0].vendor, "가나", "발금(옛 표기) · 띄어쓰기 달라도");
 
 const html = await readFile(new URL("../cs/index.html", import.meta.url), "utf8");
 assert.match(html, /data-vo-act="upload">📥 주문서업로드<\/button>\s*<button[^>]*data-vo-act="taxform"[^>]*>🧾 세금계산서 양식<\/button>/);

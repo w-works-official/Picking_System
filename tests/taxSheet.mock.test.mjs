@@ -30,7 +30,7 @@ assert.deepEqual(taxLines([["안내"], ["순번", "계산서 업체명", "사입
 assert.equal(taxLines([["순번", "업체명 (공식)", "사입금액", "발금 요청금액", "메모", "업체명 (셀피아)"], ["1", "(주)가", "100", "110", "", "가나"]])[0].vendor, "가나", "발금(옛 표기) · 띄어쓰기 달라도");
 
 const html = await readFile(new URL("../cs/index.html", import.meta.url), "utf8");
-assert.match(html, /data-vo-act="upload">📥 주문서업로드<\/button>\s*<button[^>]*data-vo-act="taxform"[^>]*>🧾 세금계산서 양식<\/button>/);
+assert.match(html, /data-vo-act="upload">📥 주문서업로드<\/button>\s*<button[^>]*data-vo-act="taxform"[^>]*>🧾 세금양식<\/button>/);
 const app = await readFile(new URL("../src/app/vendorOrder.mjs", import.meta.url), "utf8");
 assert.match(app, /const tax = taxLines\(await readSheetGrid\(bytes\)\);/);
 assert.match(app, /dataset\.voAct === "taxform"\) taxForm\(\)/);

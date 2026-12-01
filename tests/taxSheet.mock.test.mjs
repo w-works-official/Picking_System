@@ -35,3 +35,14 @@ const app = await readFile(new URL("../src/app/vendorOrder.mjs", import.meta.url
 assert.match(app, /const tax = taxLines\(await readSheetGrid\(bytes\)\);/);
 assert.match(app, /dataset\.voAct === "taxform"\) taxForm\(\)/);
 console.log("taxSheet.mock.test: OK");
+
+// 12-01 양식의 순번 칸 = 빨강 굵게 · 가운데 (서식 4번) · 다른 칸·다른 양식은 예전 그대로
+{
+  const { buildXlsx } = await import("../src/domain/xlsxWriter.mjs");
+  const txt = (u8) => new TextDecoder().decode(u8);
+  const a = txt(buildXlsx({ columns: [{ title: "순번", width: 8, style: "redCenter" }, { title: "메모", width: 20 }], rows: [[1, ""], [2, "가"]] }));
+  assert.ok(a.includes('<c r="A2" s="4"><v>1</v></c>') && a.includes('<c r="B2" s="2"/>'), "순번 칸만 서식 4");
+  assert.ok(a.includes('<color rgb="FFDC2626"/>') && a.includes('<cellXfs count="5">'), "빨강 글꼴 · 서식 5개");
+  const b = txt(buildXlsx({ columns: [{ title: "수량", width: 8 }], rows: [[1]] }));
+  assert.ok(b.includes('<c r="A2" s="3"><v>1</v></c>'), "style 없으면 예전 숫자 서식");
+}

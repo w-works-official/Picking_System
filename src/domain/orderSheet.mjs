@@ -200,6 +200,36 @@ export function vendorFromFileName(name) {
   return m ? { vendor: m[1].trim(), n: Number(m[3] || 1) } : null;
 }
 
+// ---------- 첫 시트를 표 그대로 (12-01 세금계산서 요청 리스트용) ----------
+// 반환: [[칸 값…]…] (빈 줄은 뺌 · 값은 글자)
+export async function readSheetGrid(bytes) {
+  const zip = zipEntries(bytes);
+  const wbPath = "xl/workbook.xml";
+  const wb = await readText(zip, wbPath);
+  if (!wb) throw new Error("엑셀(xlsx) 파일이 아닙니다.");
+  const wbRels = rels(await readText(zip, relsPath(wbPath)), wbPath);
+  const first = /<sheet\b[^>]*>/.exec(wb)?.[0] || "";
+  const sheetPath = wbRels[attr(first, "r:id")] || "xl/worksheets/sheet1.xml";
+  const shared = [];
+  const ss = await readText(zip, "xl/sharedStrings.xml");
+  for (const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g)) shared.push(unxml([...m[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((t) => t[1]).join("")));
+  const sheet = await readText(zip, sheetPath);
+  const grid = new Map();
+  for (const m of sheet.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    const ref = attr(m[1], "r");
+    if (!ref) continue;
+    const row = Number(/\d+$/.exec(ref)?.[0]), col = colIndex(ref);
+    const t = attr(m[1], "t"), body = m[2] || "";
+    let v = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
+    if (t === "inlineStr") v = [...body.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((x) => x[1]).join("");
+    if (v === undefined) continue;
+    v = t === "s" ? shared[Number(v)] ?? "" : unxml(v);
+    if (!grid.has(row)) grid.set(row, []);
+    grid.get(row)[col] = String(v).trim();
+  }
+  return [...grid.keys()].sort((a, b) => a - b).map((r) => Array.from(grid.get(r), (v) => v ?? ""));
+}
+
 // ---------- 주문서 읽기 ----------
 const HEAD = { no: "순번", photo: "사진", option: "옵션명", qty: "발주량", extra: "임의필드", price: "매입가", code: "상품코드", vendor: "매입처", product: "상품명" };
 

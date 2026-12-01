@@ -4,7 +4,7 @@
 //  · 업체명 ↔ 슬롯 메모로 짝 → [🖼 사진적용] = 짝 맞은 창마다 붙여넣기 (보내기는 사람이: 카톡 미리보기 창 [전송])
 //  · 그림은 이 브라우저 안에서만 만들고, 카톡 창으로만 갑니다 (어디에도 올리지 않음)
 import { groupByVendor, matchSlot, normName, readOrderSheet, readSheetGrid, vendorFromFileName } from "../domain/orderSheet.mjs?v=20261201-tax1";
-import { groupTax, taxLines, TAX_FILE, TAX_TITLES } from "../domain/taxSheet.mjs?v=20261201-tax1";
+import { groupTax, taxLines, TAX_FILE, TAX_TITLES } from "../domain/taxSheet.mjs?v=20261201-tax2";
 import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261127-slots5";
 import { mountVendorRead, isStockFile } from "./vendorReadPanel.mjs?v=20261118-art1";
 

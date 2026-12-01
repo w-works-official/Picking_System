@@ -79,6 +79,7 @@
   "workspaceStatus.mock.test.mjs",
   "csBoard.mock.test.mjs",
   "orderSheet.mock.test.mjs",
+  "taxSheet.mock.test.mjs",
   "inspectionReport.mock.test.mjs",
   "shortageTrend.mock.test.mjs",
   "msnHelperBat.contract.test.mjs",

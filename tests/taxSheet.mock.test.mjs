@@ -5,7 +5,8 @@ import { readSheetGrid } from "../src/domain/orderSheet.mjs";
 import { groupTax, moneyText, taxLines, TAX_TITLES } from "../src/domain/taxSheet.mjs";
 import { buildXlsx } from "../src/domain/xlsxWriter.mjs";
 
-assert.deepEqual(TAX_TITLES, ["순번", "업체명(공식)", "사입금액", "발급 요청금액", "메모", "업체명(셀피아)"]);
+assert.deepEqual(TAX_TITLES, ["순번", "업체명(공식)", "공급가", "부가세포함", "메모", "업체명(셀피아)"]);
+assert.deepEqual(taxLines([["순번", "업체명(공식)", "공급가", "부가세 포함", "메모", "업체명(셀피아)"], ["1", "(주)가", "100", "110", "", "가나"]]).map((l) => [l.buy, l.ask, l.vendor]), [["100원", "110원", "가나"]], "새 머리글");
 assert.equal(moneyText("1234567"), "1,234,567원");
 assert.equal(moneyText("1,200,000원"), "1,200,000원");
 assert.equal(moneyText(""), "");

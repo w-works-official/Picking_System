@@ -4,7 +4,7 @@
 //  · 업체명 ↔ 슬롯 메모로 짝 → [🖼 사진적용] = 짝 맞은 창마다 붙여넣기 (보내기는 사람이: 카톡 미리보기 창 [전송])
 //  · 그림은 이 브라우저 안에서만 만들고, 카톡 창으로만 갑니다 (어디에도 올리지 않음)
 import { groupByVendor, matchSlot, normName, readOrderSheet, readSheetGrid, vendorFromFileName } from "../domain/orderSheet.mjs?v=20261201-tax1";
-import { groupTax, taxLines, TAX_FILE, TAX_TITLES } from "../domain/taxSheet.mjs?v=20261201-tax2";
+import { groupTax, taxLines, TAX_FILE, TAX_TITLES } from "../domain/taxSheet.mjs?v=20261201-tax4";
 import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261201-tax3";
 import { mountVendorRead, isStockFile } from "./vendorReadPanel.mjs?v=20261118-art1";
 
@@ -141,12 +141,12 @@ export async function renderVendorTable(document, { vendor, lines, memo = "", im
   return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
 }
 
-// 12-01 🧾 세금계산서 요청 표 그림 — 순번 · 업체명(공식) · 사입금액 · 요청금액 · 메모 (업체명(셀피아)는 짝 맞추기용, 그림에 안 나옴)
+// 12-01 🧾 세금계산서 요청 표 그림 — 순번 · 업체명(공식) · 공급가 · 부가세포함 · 메모 (업체명(셀피아)는 짝 맞추기용, 그림에 안 나옴)
 export const TAX_COLS = [
   { key: "no", title: "순번", w: 64 },
   { key: "taxName", title: "업체명", w: 250 },
-  { key: "buy", title: "사입금액", w: 170 },
-  { key: "ask", title: "요청금액", w: 170 },
+  { key: "buy", title: "공급가", w: 170 },
+  { key: "ask", title: "부가세포함", w: 170 },
   { key: "memo", title: "메모", w: 330 },
 ];
 export async function renderTaxTable(document, { lines, title = "세금계산서 발행 요청" }) {

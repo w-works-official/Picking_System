@@ -3,7 +3,9 @@
 //    kakao_order_send 가 만든 '업체명_MMDD.jpg'(·_2) 를 끌어다 놓아도 됨 (파일명 업체명 기준)
 //  · 업체명 ↔ 슬롯 메모로 짝 → [🖼 사진적용] = 짝 맞은 창마다 붙여넣기 (보내기는 사람이: 카톡 미리보기 창 [전송])
 //  · 그림은 이 브라우저 안에서만 만들고, 카톡 창으로만 갑니다 (어디에도 올리지 않음)
-import { groupByVendor, matchSlot, normName, readOrderSheet, vendorFromFileName } from "../domain/orderSheet.mjs?v=20261118-art1";
+import { groupByVendor, matchSlot, normName, readOrderSheet, readSheetGrid, vendorFromFileName } from "../domain/orderSheet.mjs?v=20261201-tax1";
+import { groupTax, taxLines, TAX_FILE, TAX_TITLES } from "../domain/taxSheet.mjs?v=20261201-tax1";
+import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261127-slots5";
 import { mountVendorRead, isStockFile } from "./vendorReadPanel.mjs?v=20261118-art1";
 
 const MEMO_KEY = "system_v3_cs_vendor_memo";
@@ -139,6 +141,60 @@ export async function renderVendorTable(document, { vendor, lines, memo = "", im
   return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
 }
 
+// 12-01 🧾 세금계산서 요청 표 그림 — 순번 · 업체명(공식) · 사입금액 · 요청금액 · 메모 (업체명(셀피아)는 짝 맞추기용, 그림에 안 나옴)
+export const TAX_COLS = [
+  { key: "no", title: "순번", w: 64 },
+  { key: "taxName", title: "업체명", w: 250 },
+  { key: "buy", title: "사입금액", w: 170 },
+  { key: "ask", title: "요청금액", w: 170 },
+  { key: "memo", title: "메모", w: 330 },
+];
+export async function renderTaxTable(document, { lines, title = "세금계산서 발행 요청" }) {
+  const pad = 16, headH = 42, titleH = 50, lineH = 24;
+  const width = TAX_COLS.reduce((s, c) => s + c.w, 0) + pad * 2;
+  const c = document.createElement("canvas");
+  let g = c.getContext("2d");
+  const fontOf = (k) => (k === "ask" ? `900 22px ${FONT}` : k === "no" ? `800 18px ${FONT}` : k === "memo" ? `600 17px ${FONT}` : `600 19px ${FONT}`);
+  const cells = lines.map((line) => TAX_COLS.map((col) => { g.font = fontOf(col.key); return wrap(g, line[col.key], col.w - 18, 6); }));
+  const rowHs = cells.map((row) => Math.max(56, Math.max(...row.map((p) => p.length)) * lineH + 22));
+  const top = pad + titleH;
+  const height = top + headH + rowHs.reduce((s, h) => s + h, 0) + pad;
+  c.width = width; c.height = height;
+  g = c.getContext("2d");
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, width, height);
+  g.fillStyle = "#111827"; g.font = `800 26px ${FONT}`; g.textBaseline = "middle"; g.textAlign = "left";
+  g.fillText(`${title} (${lines.length}건)`, pad, pad + titleH / 2);
+  g.fillStyle = "#bfdbfe"; g.fillRect(pad, top, width - pad * 2, headH);
+  g.font = `800 17px ${FONT}`; g.fillStyle = "#111827"; g.textAlign = "center";
+  let x = pad;
+  for (const col of TAX_COLS) { g.fillText(col.title, x + col.w / 2, top + headH / 2); x += col.w; }
+  let y = top + headH;
+  const ys = [y];
+  for (let r = 0; r < lines.length; r += 1) {
+    const h = rowHs[r];
+    if (r % 2) { g.fillStyle = "#f9fafb"; g.fillRect(pad, y, width - pad * 2, h); }
+    x = pad;
+    TAX_COLS.forEach((col, ci) => {
+      if (col.key === "ask") { g.fillStyle = "#fef9c3"; g.fillRect(x, y, col.w, h); }      // 요청금액 칸 연노랑
+      g.font = fontOf(col.key);
+      g.fillStyle = col.key === "ask" ? "#b91c1c" : "#111827";
+      const money = col.key === "buy" || col.key === "ask";
+      g.textAlign = col.key === "no" ? "center" : money ? "right" : "left";
+      const tx = col.key === "no" ? x + col.w / 2 : money ? x + col.w - 10 : x + 9;
+      const parts = cells[r][ci];
+      parts.forEach((t, i) => g.fillText(t, tx, y + h / 2 + (i - (parts.length - 1) / 2) * lineH));
+      x += col.w;
+    });
+    y += h; ys.push(y);
+  }
+  g.strokeStyle = "#9ca3af"; g.lineWidth = 1;
+  g.strokeRect(pad + 0.5, top + 0.5, width - pad * 2 - 1, y - top - 1);
+  for (const yy of ys) { g.beginPath(); g.moveTo(pad, yy + 0.5); g.lineTo(width - pad, yy + 0.5); g.stroke(); }
+  x = pad;
+  for (const col of TAX_COLS.slice(0, -1)) { x += col.w; g.beginPath(); g.moveTo(x + 0.5, top); g.lineTo(x + 0.5, y); g.stroke(); }
+  return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
+}
+
 // 끌어다 놓은 사진(JPG·PNG) → 클립보드용 PNG
 async function toPng(document, blob) {
   if (blob.type === "image/png") return blob;
@@ -255,7 +311,15 @@ export function mountVendorOrder({ document, window, storage, panel }) {
       const vendors = [];
       for (const f of xlsx) {
         say(`${f.name} 읽는 중…`);
-        const sheet = await readOrderSheet(new Uint8Array(await f.arrayBuffer()));
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        // 12-01 🧾 세금계산서 요청 리스트 (머리줄에 계산서업체명 · 요청금액) → 셀피아업체명별 표 그림
+        const tax = taxLines(await readSheetGrid(bytes));
+        if (tax) {
+          if (!tax.length) throw new Error(`${f.name}: 세금계산서 양식에 채운 줄이 없습니다 (업체명(공식) 또는 업체명(셀피아)를 적어 주세요)`);
+          for (const grp of groupTax(tax)) vendors.push({ vendor: grp.vendor, tax: true, taxLines: grp.lines, blobs: [await renderTaxTable(document, { lines: grp.lines })] });
+          continue;
+        }
+        const sheet = await readOrderSheet(bytes);
         for (const grp of groupByVendor(sheet.lines)) {
           const blob = await renderVendorTable(document, { vendor: grp.vendor, lines: grp.lines, memo: memoEl.value, image: sheet.image });
           vendors.push({ vendor: grp.vendor, lines: grp.lines, blobs: [blob], image: sheet.image });
@@ -273,7 +337,7 @@ export function mountVendorOrder({ document, window, storage, panel }) {
       try { window.dispatchEvent(new window.CustomEvent("system-v3-vendor-used", { detail: { names: [...new Set(vendors.map((v) => v.vendor).filter((n) => n && n !== "(매입처 없음)"))] } })); } catch { /* 등록 목록만 못 늘림 */ }
       if (!vendors.length) { say("읽을 주문서·사진이 없습니다 — PT-LIST(.xlsx) 또는 업체명_MMDD.jpg 를 넣어 주세요.", "is-bad"); return; }
       // 11-06: 주문서(.xlsx)가 있으면 업체명을 주문서 위에서부터 순서대로 슬롯 1·2·3… 메모에 (매일 새 리스트 — 예전 메모는 바뀜)
-      const fromSheet = vendors.filter((v) => v.lines && v.vendor !== "(매입처 없음)");
+      const fromSheet = vendors.filter((v) => (v.lines || v.tax) && v.vendor !== "(매입처 없음)");
       let placed = 0;
       if (fromSheet.length && panel.setNames) {
         placed = panel.setNames(fromSheet.map((v) => v.vendor));
@@ -328,7 +392,7 @@ export function mountVendorOrder({ document, window, storage, panel }) {
     if (st.busy) return;
     const todo = st.vendors.map((v, k) => ({ v, k })).filter(({ v }) => v.pasted && !v.sent && !v.off);
     if (!todo.length) return;
-    if (!window.confirm(`선택한 ${todo.length}곳 (${todo.map(({ v }) => v.vendor).join(", ")}) 카톡에 주문 그림을 [전송]합니다. 보낼까요?`)) return;
+    if (!window.confirm(`선택한 ${todo.length}곳 (${todo.map(({ v }) => v.vendor).join(", ")}) 카톡에 ${todo.every(({ v }) => v.tax) ? "세금계산서 요청" : "주문"} 그림을 [전송]합니다. 보낼까요?`)) return;
     st.busy = true; renderList();
     const mark = (k, text, tone) => { Object.assign(st.vendors[k], { state: text, tone }); decorateSlots(names()); };
     let ok = 0, none = 0, bad = 0;
@@ -368,10 +432,21 @@ export function mountVendorOrder({ document, window, storage, panel }) {
     } catch (error) { if (error?.name !== "AbortError") input.click(); }
   }
   input.addEventListener("change", () => { loadFiles(input.files); input.value = ""; });
+  // 12-01 [🧾 세금계산서 양식] = 빈 양식(.xlsx) 내려받기 — 채워서 이 칸에 끌어다 놓으면 업체별 표 그림
+  function taxForm() {
+    const widths = [8, 20, 20, 20, 20, 24];
+    const bytes = buildXlsx({ sheetName: "세금계산서 요청", columns: TAX_TITLES.map((title, i) => ({ title, width: widths[i] })), rows: Array.from({ length: 14 }, (_, i) => [i + 1, "", "", "", "", ""]) });
+    const url = URL.createObjectURL(new window.Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = TAX_FILE;
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(() => URL.revokeObjectURL?.(url), 3000);
+  }
   box.addEventListener("click", (e) => {
     const b = e.target.closest("[data-vo-act]");
     if (!b) return;
     if (b.dataset.voAct === "upload") pick();
+    else if (b.dataset.voAct === "taxform") taxForm();
     else if (b.dataset.voAct === "restore") { if (window.confirm("이 화면에서 F 리스트에 넣은 입고를 모두 취소하고, 처음 올린 파일 그대로 되돌립니다. 되돌릴까요?")) reader.restore().catch((error) => say(`되돌리지 못했습니다: ${error?.message || error} — 엑셀에서 파일을 닫고 다시`, "is-bad")); }
     else if (b.dataset.voAct === "apply") apply();
     else if (b.dataset.voAct === "pickall" || b.dataset.voAct === "picknone") {   // 전체 선택 / 선택 해제
@@ -416,5 +491,5 @@ export function mountVendorOrder({ document, window, storage, panel }) {
   panel.root.addEventListener("input", (e) => { if (e.target.matches("[data-msn-name]")) renderList(); });   // 메모를 고치면 짝 다시
   panel.root.addEventListener("change", (e) => { if (e.target.matches("[data-msn-count]")) renderList(); });
   renderList();
-  return { loadFiles, apply, sendAll, clearAll, state: st, renderList, reader };
+  return { loadFiles, apply, sendAll, clearAll, taxForm, state: st, renderList, reader };
 }

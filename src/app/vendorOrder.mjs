@@ -5,7 +5,7 @@
 //  · 그림은 이 브라우저 안에서만 만들고, 카톡 창으로만 갑니다 (어디에도 올리지 않음)
 import { groupByVendor, matchSlot, normName, readOrderSheet, readSheetGrid, vendorFromFileName } from "../domain/orderSheet.mjs?v=20261201-tax1";
 import { groupTax, taxLines, TAX_FILE, TAX_TITLES } from "../domain/taxSheet.mjs?v=20261201-tax2";
-import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261127-slots5";
+import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261201-tax3";
 import { mountVendorRead, isStockFile } from "./vendorReadPanel.mjs?v=20261118-art1";
 
 const MEMO_KEY = "system_v3_cs_vendor_memo";
@@ -435,7 +435,7 @@ export function mountVendorOrder({ document, window, storage, panel }) {
   // 12-01 [🧾 세금계산서 양식] = 빈 양식(.xlsx) 내려받기 — 채워서 이 칸에 끌어다 놓으면 업체별 표 그림
   function taxForm() {
     const widths = [8, 20, 20, 20, 20, 24];
-    const bytes = buildXlsx({ sheetName: "세금계산서 요청", columns: TAX_TITLES.map((title, i) => ({ title, width: widths[i] })), rows: Array.from({ length: 14 }, (_, i) => [i + 1, "", "", "", "", ""]) });
+    const bytes = buildXlsx({ sheetName: "세금계산서 요청", columns: TAX_TITLES.map((title, i) => ({ title, width: widths[i], style: i === 0 ? "redCenter" : "" })), rows: Array.from({ length: 14 }, (_, i) => [i + 1, "", "", "", "", ""]) });
     const url = URL.createObjectURL(new window.Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a");
     a.href = url; a.download = TAX_FILE;

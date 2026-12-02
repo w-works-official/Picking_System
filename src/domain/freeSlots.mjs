@@ -62,6 +62,9 @@ export function indexOptions(options = [], { shelves = FS_SHELVES, maxRow = FS_U
 // 12-02 대표님: XXX 메모 다는 방식이 바뀜 → 단종·삭제는 자사코드에 XX 가 있는지만 봄
 //  (xx[P] C-07-10 ] · XX[PG-19-01] · 1203_990XX끝[P] P-22-02 ] · 1202_990XXXX[P] … 모두 해당, 대소문자 무관)
 export const ownXx = (own) => /xx/i.test(String(own ?? ""));
+// 12-02 사장님 자사코드 X 규칙 — X[자사코드] 변경 불가 · XX[자사코드] 변경 가능(30열로) · XXX[30열 자사코드] 사은품 대상
+//   30열로 옮길 때 주는 새 코드는 XX[30열 코드] (XX 를 붙여 둠). 30열 코드는 위 칸이 아니라서 다음 검색에 다시 잡히지 않음
+export const FS_MOVE_PREFIX = "XX";
 
 // (11-27, 12-02부터 안 씀) 옵션의 XXX 표시 — 전달사항 · 임의필드 모두에 XXX
 //  mode "both" = 두 칸 모두 · "either" = 둘 중 하나. 칸 글이 없으면(허브 + XX표시 탭) o.xxx 그대로
@@ -106,7 +109,7 @@ export function splitEven(list = [], boxes = 1) {
   for (let i = 0; i < boxes; i++) { const n = base + (i < extra ? 1 : 0); out.push(list.slice(at, at + n)); at += n; }
   return out;
 }
-export function planRetire(options = [], rule = {}, { salesOf = () => 0, shelves = FS_SHELVES, maxRow = FS_UPPER_MAX_ROW, drawer = FS_DRAWER, prefix = FS_PREFIX, only = "", boxMax = FS_BOX_MAX, limit = 0 } = {}) {
+export function planRetire(options = [], rule = {}, { salesOf = () => 0, shelves = FS_SHELVES, maxRow = FS_UPPER_MAX_ROW, drawer = FS_DRAWER, prefix = FS_PREFIX, only = "", boxMax = FS_BOX_MAX, limit = 0, movePrefix = FS_MOVE_PREFIX } = {}) {
   const idx = indexOptions(options, { shelves, maxRow, drawer });
   const onlySet = new Set((Array.isArray(only) || only instanceof Set ? [...only] : [only]).filter(Boolean));   // 11-27 매대 여러 개 고르기
   const used = new Set(idx.drawerUsed);
@@ -129,7 +132,7 @@ export function planRetire(options = [], rule = {}, { salesOf = () => 0, shelves
       const x = slotAt(i); const key = keyOf(lower, x);
       if (used.has(key)) continue;
       used.add(key); fill[lower] = (fill[lower] || 0) + 1;
-      return { code: drawerCode(lower, x.c, x.d, x.s, prefix), key };
+      return { code: `${movePrefix}${drawerCode(lower, x.c, x.d, x.s, prefix)}`, key };   // 12-02 옮길 코드 = XX[30열 코드] (사장님 규칙)
     }
     return null;
   }

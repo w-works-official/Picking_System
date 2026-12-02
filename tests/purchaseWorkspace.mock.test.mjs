@@ -43,20 +43,21 @@ for (const ref of page.matchAll(/(?:src|href)="(\.\.\/[^"?#]+)/g)) {
   assert.ok(existsSync(new URL(`../purchase/${ref[1]}`, import.meta.url)), `missing ${ref[1]}`);
 }
 assert.match(page, /data-workspace-base="\.\.\/"/);
-assert.match(page, /id="workspace-purchase-link" class="workspace-link is-current"[^>]*aria-current="page">상품 관리</);
+assert.match(page, /id="workspace-purchase-link" class="workspace-link is-current"[^>]*aria-current="page">주문\/상품</);
 assert.match(page, /data-purchase-tab="order"[^>]*>발주</);
 assert.match(page, /data-purchase-tab="receiving">입고</);
 assert.match(page, /data-purchase-tab="naming">신상품 등록</, "11-10 상품명 요청 → 신상품 등록");
 assert.match(page, /data-purchase-tab="products">상품 현황</);
 assert.match(page, /data-purchase-panel="products"[\s\S]*data-product-board/);
-assert.match(page, /상품주문<\/h3>\s*<button[^>]*data-purchase-tab="order"[^>]*>발주<\/button>\s*<button[^>]*data-purchase-tab="receiving">입고<\/button>\s*<h3[^>]*>상품<\/h3>\s*<button[^>]*data-purchase-tab="products">상품 현황<\/button>\s*<button[^>]*data-purchase-tab="naming">신상품 등록<\/button>\s*<button[^>]*data-purchase-tab="finder">상품찾기<\/button>\s*<h3[^>]*>상품가격<\/h3>\s*<button[^>]*is-mock[^>]*data-purchase-tab="price">상품 가격 수정<\/button>\s*<h3[^>]*>영수증<\/h3>\s*<button[^>]*is-mock[^>]*data-purchase-tab="receipt">영수증 정리<\/button>\s*<h3[^>]*>자사코드<\/h3>\s*<button[^>]*data-purchase-tab="slots">자사코드 자리</, "11-10 메뉴 묶음 (목업 2개) · 11-27 자사코드 묶음은 영수증 밑");
+assert.match(page, />주문<\/h3>\s*<button[^>]*data-purchase-tab="order"[^>]*>발주<\/button>\s*<button[^>]*data-purchase-tab="receiving">입고<\/button>\s*<h3[^>]*>상품<\/h3>\s*<button[^>]*data-purchase-tab="products">상품 현황<\/button>\s*<button[^>]*data-purchase-tab="naming">신상품 등록<\/button>\s*<button[^>]*data-purchase-tab="finder">상품찾기<\/button>\s*<button[^>]*is-mock[^>]*data-purchase-tab="price">상품 가격 수정<\/button>\s*<button[^>]*is-mock[^>]*data-purchase-tab="receipt">영수증 정리<\/button>\s*<button[^>]*data-purchase-tab="slots">자사코드 자리</, "12-02 메뉴 묶음 둘: 주문(발주 · 입고) · 상품(나머지, 목업 2개 포함)");
+assert.equal((page.match(/class="purchase-tab-group"/g) || []).length, 2, "묶음 제목은 주문 · 상품 둘뿐");
 assert.match(page, /data-purchase-panel="price"[\s\S]*purchase-mock[\s\S]*data-purchase-panel="receipt"[\s\S]*purchase-mock/);
 assert.match(page, /data-purchase-panel="finder"[\s\S]*data-product-finder/);
 assert.match(page, /<\/nav>\s*<!--[^>]*-->\s*<a class="purchase-hub-link"[^>]*href="https:\/\/w-works-official\.github\.io\/Operation_Hub\/mockups\/operations-hub\/"[^>]*target="_blank"/, "사이드바 맨 아래 운영 허브 바로가기 (새 탭)");
 assert.doesNotMatch(page, /supabase|pickingAuth|pickingApp\.mjs/, "screen frame only: no data access yet");
 
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
-assert.match(index, /id="workspace-cs-link"[^\n]*\n\s*<a id="workspace-purchase-link" class="workspace-link" href="\.\/purchase\/\?write=0&amp;events=0">상품 관리<\/a>/);
+assert.match(index, /id="workspace-cs-link"[^\n]*\n\s*<a id="workspace-purchase-link" class="workspace-link" href="\.\/purchase\/\?write=0&amp;events=0">주문\/상품<\/a>/);
 const build = await readFile(new URL("../scripts/build-pages.mjs", import.meta.url), "utf8");
 assert.match(build, /"cs","purchase","task"\]/);
 

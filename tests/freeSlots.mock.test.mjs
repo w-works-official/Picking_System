@@ -61,10 +61,10 @@ assert.deepEqual([...plan.vacated].sort(), ["A-2-1", "B-1-1"]);
 assert.deepEqual(plan.shared, ["A-2-2"], "다른 상품이 남는 칸은 비우지 않음 (상품 12 는 옮김)");
 assert.deepEqual(plan.elsewhere, ["21"]);
 assert.deepEqual(plan.moves.map((m) => [m.sku, m.to, m.box]), [
-  ["11-1", "[P] B-30-01_2 ]", "1/1"],   // 상품 11 (옵션 2개) → 박스 하나 · 01_1 은 이미 씀
-  ["11-2", "[P] B-30-01_2 ]", "1/1"],
-  ["12-1", "[P] B-30-01_4 ]", "1/1"],   // 01_3 은 씀
-  ["20-1", "[P] B-30-01_5 ]", "1/1"],
+  ["11-1", "XX[P] B-30-01_2 ]", "1/1"],   // 상품 11 (옵션 2개) → 박스 하나 · 01_1 은 이미 씀
+  ["11-2", "XX[P] B-30-01_2 ]", "1/1"],
+  ["12-1", "XX[P] B-30-01_4 ]", "1/1"],   // 01_3 은 씀
+  ["20-1", "XX[P] B-30-01_5 ]", "1/1"],
 ], "상품 단위로 한 박스(같은 자사코드) · 쓰는 자리 건너뜀");
 assert.ok(!plan.moves.some((m) => m.productCode === "10"), "옵션 단위로 빠지지 않음");
 assert.equal(plan.moves[0].from, "xx[P] A-02-01 ]");
@@ -90,7 +90,7 @@ const big = (n, shelf = "C", pc = "77") => Array.from({ length: n }, (_, i) => (
 const p19 = planRetire(big(19), { xxx: true });
 assert.equal(new Set(p19.moves.map((m) => m.to)).size, 1, "19개 → 1박스"); assert.equal(planRetire(big(40), { xxx: true }).byShelf.D.boxes, 3, "40개 → 3박스");
 const p20 = planRetire(big(20), { xxx: true });
-assert.deepEqual([...new Set(p20.moves.map((m) => m.to))], ["[P] D-30-01_1 ]", "[P] D-30-01_2 ]"], "20개 → 2박스");
+assert.deepEqual([...new Set(p20.moves.map((m) => m.to))], ["XX[P] D-30-01_1 ]", "XX[P] D-30-01_2 ]"], "20개 → 2박스");
 assert.deepEqual(p20.moves.filter((m) => m.to.endsWith("01_1 ]")).length, 10, "반으로 나눔");
 const p69 = planRetire(big(69), { xxx: true });
 assert.equal(p69.byShelf.D.boxes, 4); assert.equal(p69.moves.filter((m) => m.box === "1/4").length, 18);
@@ -99,7 +99,7 @@ assert.equal(p69.byShelf.D.boxes, 4); assert.equal(p69.moves.filter((m) => m.box
 const many = Array.from({ length: 12 }, (_, i) => ({ sku: `9${i}-1`, ownSku: `xx[P] C-01-${String(i + 1).padStart(2, "0")} ]`, memo: "[xxx]" }));
 const small = planRetire(many, { xxx: true }, { drawer: { cols: [30], drawers: 1, slots: 10 } });
 assert.equal(small.moves.length, 10); assert.equal(small.overflow.length, 2); assert.equal(small.byShelf.D.overflow, 2);
-assert.equal(small.moves[9].to, "[P] D-30-01_10 ]");
+assert.equal(small.moves[9].to, "XX[P] D-30-01_10 ]");
 
 // 흩어진 상품: 30열이 덜 찬 아랫칸으로
 const spread = [
@@ -108,7 +108,7 @@ const spread = [
   { sku: "60-1", ownSku: "[P] B-30-01_1 ]" }, { sku: "60-2", ownSku: "[P] B-30-01_2 ]" },   // B 30열 2자리 씀 · D 는 비어 있음
 ];
 const sp = planRetire(spread, { xxx: true });
-assert.deepEqual([...new Set(sp.moves.map((m) => m.to))], ["[P] D-30-01_1 ]"], "B 보다 덜 찬 D 로 한 박스");
+assert.deepEqual([...new Set(sp.moves.map((m) => m.to))], ["XX[P] D-30-01_1 ]"], "B 보다 덜 찬 D 로 한 박스");
 assert.equal(sp.byShelf.D.products, 1); assert.equal(sp.byShelf.B.cells, 2, "비운 칸 수는 원래 매대 기준 (A-1-1 · A-1-2)"); assert.equal(sp.byShelf.D.cells, 1);
 
 // 판매부진만 · 매대 하나만
@@ -165,9 +165,9 @@ console.log("freeSlots ok");
   const page = readFileSync(new URL("../purchase/index.html", import.meta.url), "utf8");
   if (!/data-purchase-tab="receipt">영수증 정리<\/button>\s*<button class="purchase-tab" type="button" data-purchase-tab="slots">자사코드 자리<\/button>/.test(page)) throw new Error("메뉴: 영수증 정리 밑 자사코드 자리 (12-02 상품 묶음 안)");
   if (!/data-purchase-panel="slots"[\s\S]*?<div data-fs-root><\/div>/.test(page)) throw new Error("자사코드 자리 패널");
-  if (!/freeSlotsBoot\.mjs\?v=20261202-guide1/.test(page)) throw new Error("boot 스크립트");
+  if (!/freeSlotsBoot\.mjs\?v=20261202-xx30a/.test(page)) throw new Error("boot 스크립트");
   const boot = readFileSync(new URL("../src/app/freeSlotsBoot.mjs", import.meta.url), "utf8");
-  if (!/freeSlotsPanel\.mjs\?v=20261202-guide1/.test(boot)) throw new Error("패널 버전");
+  if (!/freeSlotsPanel\.mjs\?v=20261202-xx30a/.test(boot)) throw new Error("패널 버전");
   console.log("freeSlots V3 연결: OK");
 }
 
@@ -201,13 +201,13 @@ console.log("freeSlots ok");
   assert.deepEqual(lines.map((m) => (m ? m.sku : "-")), ["1-1", "1-2", "-", "2-1"], "상품 사이 빈 줄");
   const rows = fs.sheetRows(two.moves, new Set(["2-1"]));
   assert.equal(rows.length, 4); assert.deepEqual(rows[2], fs.FS_SHEET_COLUMNS.map(() => ""));
-  assert.deepEqual(rows[0].slice(6), ["xx[P] A-01-01 ]", "[P] B-30-01_1 ]", "☐"]);
+  assert.deepEqual(rows[0].slice(6), ["xx[P] A-01-01 ]", "XX[P] B-30-01_1 ]", "☐"]);
   assert.equal(rows[3][8], "☑");
   assert.equal(fs.FS_SHEET_COLUMNS.length, rows[0].length);
   for (const v of ["☑", "✓", "O", "o", "v", "1", "TRUE", " 완료 "]) assert.equal(fs.isDoneMark(v), true, v);
   for (const v of ["☐", "", "x", "0", "아니오"]) assert.equal(fs.isDoneMark(v), false, v);
   const up = [["제목 줄"], fs.FS_SHEET_COLUMNS, ...rows.map((r, i) => (i === 0 ? [...r.slice(0, 8), "☑"] : r)), ["9-9", "", "", "", "", "", "", "자리 없음", "☑"], ["9-8", "", "", "", "", "", "", "주문제작", "☑"]];
-  assert.deepEqual(fs.doneFromRows(up).map((x) => [x.sku, x.to, x.from]), [["1-1", "[P] B-30-01_1 ]", "xx[P] A-01-01 ]"], ["2-1", "[P] D-30-01_1 ]", "xx[P] C-01-01 ]"]], "완료(☑) 줄만 · 빈 줄 · 자리 없음 · 이상한 코드 뺌");
+  assert.deepEqual(fs.doneFromRows(up).map((x) => [x.sku, x.to, x.from]), [["1-1", "XX[P] B-30-01_1 ]", "xx[P] A-01-01 ]"], ["2-1", "XX[P] D-30-01_1 ]", "xx[P] C-01-01 ]"]], "완료(☑) 줄만 · 빈 줄 · 자리 없음 · 이상한 코드 뺌");
   assert.deepEqual(fs.doneFromRows([["셀피아 코드", "지금"]]), [], "머리줄 없으면 빈 목록");
   const latest = fs.latestBySku([{ sku: "1-1", to: "[P] B-30-01_1 ]", at: "2026-11-27 10:00:00" }, { sku: "1-1", to: "[P] B-30-02_3 ]", at: "2026-11-27 11:00:00" }, { sku: "2-1", to: "[P] D-30-01_1 ]", at: "2026-11-27 09:00:00" }, { sku: "", to: "x" }]);
   assert.equal(latest.get("1-1").to, "[P] B-30-02_3 ]", "옵션마다 최신");
@@ -217,7 +217,7 @@ console.log("freeSlots ok");
   const ap = fs.applySaved(o3, latest);
   assert.equal(ap.applied, 2); assert.equal(ap.options[0].ownSku, "[P] B-30-02_3 ]"); assert.equal(ap.options[0].savedFrom, "xx[P] A-01-01 ]");
   const after = fs.planRetire(ap.options, { xxx: true });
-  assert.deepEqual(after.moves.map((m) => [m.sku, m.to]), [["3-1", "[P] F-30-01_1 ]"]], "저장한 이동은 옮긴 것으로 (1-2 는 상품 1의 남은 옵션 — 다른 자리라 그대로)");
+  assert.deepEqual(after.moves.map((m) => [m.sku, m.to]), [["3-1", "XX[P] F-30-01_1 ]"]], "저장한 이동은 옮긴 것으로 (1-2 는 상품 1의 남은 옵션 — 다른 자리라 그대로)");
   // 엑셀 고르기 목록(☐/☑)
   const { buildXlsx } = await import("../src/domain/xlsxWriter.mjs");
   const bytes = buildXlsx({ columns: fs.FS_SHEET_COLUMNS.map((title) => ({ title })), rows, validations: [{ col: 8, rows: [0, 1, 3], values: ["☐", "☑"] }] });

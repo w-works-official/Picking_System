@@ -184,13 +184,14 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
         <h3>① 뺄 상품 → 아랫칸 서랍</h3>
         <div class="fs-row"><span class="fs-lab">기준</span>
           <span class="fs-seg"><button type="button" data-fs-xxx>단종·삭제 (자사코드 XX)</button></span>
-          <span class="fs-seg"><button type="button" data-fs-slow>판매부진</button></span>
         </div>
         <div class="fs-row" data-fs-xxxrow hidden></div>   <!-- 12-02: XXX 둘 다/하나 고르기 없앰 (자사코드 XX 만) -->
-        <div class="fs-row" data-fs-slowrow><span class="fs-lab">기간</span>
+        <!-- 12-02 (사장님): [판매부진] 버튼 없앰 → 출고량을 고르면 그 기준이 켜짐 ('안 봄' = 끔) · 순서 = 기간 → 출고량 → 상품 수 -->
+        <div class="fs-row" data-fs-daysrow><span class="fs-lab">기간</span>
           <span class="fs-seg">${DAYS.map((d) => `<button type="button" data-fs-days="${d}">${d}일</button>`).join("")}</span>
-          <span class="fs-lab">출고</span>
-          <span class="fs-seg">${MAXQ.map((q) => `<button type="button" data-fs-maxq="${q}">${q ? `${q}개 이하` : "0개"}</button>`).join("")}</span>
+        </div>
+        <div class="fs-row"><span class="fs-lab">출고량</span>
+          <span class="fs-seg" title="고른 기간 동안 상품 출고 합계가 이 갯수 이하인 상품도 뺄 상품으로 찾습니다"><button type="button" data-fs-maxq="-1">안 봄</button>${MAXQ.map((q) => `<button type="button" data-fs-maxq="${q}">${q ? `${q}개 이하` : "0개"}</button>`).join("")}</span>
         </div>
         <div class="fs-row"><span class="fs-lab">상품 수</span>
           <span class="fs-limit"><input type="number" min="1" max="9999" step="1" inputmode="numeric" data-fs-limit-in aria-label="한 번에 찾을 상품 수" placeholder="전체"> 상품</span>
@@ -349,7 +350,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
 
   function render() {
     for (const b of root.querySelectorAll("[data-fs-days]")) b.classList.toggle("is-on", Number(b.dataset.fsDays) === st.days);
-    for (const b of root.querySelectorAll("[data-fs-maxq]")) b.classList.toggle("is-on", Number(b.dataset.fsMaxq) === st.maxQ);
+    for (const b of root.querySelectorAll("[data-fs-maxq]")) b.classList.toggle("is-on", st.slowOn ? Number(b.dataset.fsMaxq) === st.maxQ : b.dataset.fsMaxq === "-1");
     for (const b of root.querySelectorAll("[data-fs-only]")) b.classList.toggle("is-on", b.dataset.fsOnly ? st.only.has(b.dataset.fsOnly) : !st.only.size);
     for (const b of root.querySelectorAll("[data-fs-shelf]")) b.classList.toggle("is-on", b.dataset.fsShelf === st.shelf);
     for (const b of root.querySelectorAll("[data-fs-nset]")) b.classList.toggle("is-on", Number(b.dataset.fsNset) === st.n);
@@ -360,8 +361,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     { const li = $("[data-fs-limit-in]"); const want = st.limit > 0 ? String(st.limit) : ""; if (li && root.ownerDocument.activeElement !== li && li.value !== want) li.value = want; }
     applySize();
     $("[data-fs-xxxrow]").hidden = !st.xxx;
-    $("[data-fs-slow]").classList.toggle("is-on", st.slowOn);
-    $("[data-fs-slowrow]").hidden = !st.slowOn;
+    $("[data-fs-daysrow]").style.opacity = st.slowOn ? "" : "0.45";   // 기간은 출고량을 고를 때만 쓰임
     $("[data-fs-load]").disabled = st.loading;
     renderPlan();
     renderSuggest();
@@ -559,8 +559,8 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     else if (d.fsXmode) { st.xxxMode = d.fsXmode; refresh(); }
     else if (d.fsLimit !== undefined) { st.limit = Number(d.fsLimit); refresh(); }
 
-    else if (d.fsDays) { st.days = Number(d.fsDays); refresh(); }
-    else if (d.fsMaxq !== undefined) { st.maxQ = Number(d.fsMaxq); refresh(); }
+    else if (d.fsDays) { st.days = Number(d.fsDays); refresh(); }   // 출고량이 '안 봄'이면 기간만 바꿔 둠
+    else if (d.fsMaxq !== undefined) { const q = Number(d.fsMaxq); st.slowOn = q >= 0; if (q >= 0) st.maxQ = q; refresh(); }
     else if (d.fsOnly !== undefined) { if (!d.fsOnly) st.only.clear(); else if (st.only.has(d.fsOnly)) st.only.delete(d.fsOnly); else st.only.add(d.fsOnly); refresh(); }
     else if (d.fsNset) { st.n = Number(d.fsNset); st.copied = ""; render(); }
     else if (d.fsShelf !== undefined) { st.shelf = d.fsShelf; st.copied = ""; render(); }

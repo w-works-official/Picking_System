@@ -15,7 +15,7 @@ import {
   remoteQueueByCode,
   remoteRunnerStates,
   remoteOpenCode,
-} from "../domain/remoteBoard.mjs?v=20261202-open1";
+} from "../domain/remoteBoard.mjs?v=20261202-open2";
 
 const POLL_MS = 10000;
 
@@ -110,9 +110,9 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
     if (kind === "title") return "";
     if (kind === "board") return `<a class="rb-btn" href="${REMOTE_BOARD_PAGE}" target="_blank" rel="noopener" title="카메라·사진이 필요한 작업이라 원격 실행 보드에서 엽니다">보드에서</a>`;
     if (kind === "mock") return `<button type="button" class="rb-btn" data-remote-mock="${code}">적용</button>`;
-    // 12-02 [파일 열기]: 사무실 PC 에서 오늘 만든 엑셀을 엶 (시트에 열기 작업이 등록돼 있을 때만 보임)
+    // 12-02 [폴더 열기]: 사무실 PC 탐색기로 B_ = 주문서 만드는 폴더 · C_ = 발주 폴더 (시트에 열기 작업이 등록돼 있을 때만 보임 · 처음엔 파일 열기였음)
     const open = remoteOpenCode(job, state.jobs);
-    const openBtn = open ? `<button type="button" class="rb-btn rb-btn-open" data-remote-run="${esc(open)}" data-remote-quiet title="사무실 PC 에서 오늘 만든 파일을 엑셀로 엽니다" ${state.busyCodes.has(open) ? "disabled" : ""}>파일 열기</button>` : "";
+    const openBtn = open ? `<button type="button" class="rb-btn rb-btn-open" data-remote-run="${esc(open)}" data-remote-quiet title="사무실 PC 에서 이 작업의 폴더를 탐색기로 엽니다" ${state.busyCodes.has(open) ? "disabled" : ""}>폴더 열기</button>` : "";
     return `<button type="button" class="rb-btn" data-remote-run="${code}" ${busy}>적용</button>${openBtn}`;
   }
 

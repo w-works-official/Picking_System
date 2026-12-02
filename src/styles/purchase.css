@@ -1218,3 +1218,7 @@ input.np-in { height: 34px; }
 .np-pic small { position: absolute; left: 4px; bottom: 4px; padding: 0 5px; border-radius: 4px; background: rgba(17, 24, 39, .6); color: #fff; font-size: 10.5px; font-weight: 700; }
 .np-pic.is-none { display: grid; place-items: center; color: #9ca3af; font-size: 12px; font-weight: 700; }
 @media (max-width: 600px) { .np-body { grid-template-columns: 72px minmax(0, 1fr); gap: 8px; } .np-pic { width: 72px; height: 72px; } }
+
+/* 12-02 원격 실행 [파일 열기] — [적용] 옆 바로가기 (테두리만) */
+.rb-btn-open { margin-left: 6px; background: #ffffff; color: #111827; border: 1px solid #9ca3af; }
+.rb-btn-open:hover:not(:disabled) { background: #f3f4f6; }

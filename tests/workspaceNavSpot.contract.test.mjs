@@ -29,7 +29,7 @@ assert.match(purchase, /workspaceNavigation\.css\?v=20261125-work1/);
 assert.match(csNew, /workspaceNavigation\.css\?v=20261125-work1/);
 // 2026-11-25 업무 관리(task/) = 네 번째 버튼, 네 화면 모두 같은 순서
 const work = readFileSync("task/index.html", "utf8");
-for (const html of [index, csNew, purchase, work]) assert.match(html, /id="workspace-purchase-link"[^>]*>상품 관리<\/a>\s*<a id="workspace-work-link"[^>]*>업무 관리<\/a>/);
+for (const html of [index, csNew, purchase, work]) assert.match(html, /id="workspace-purchase-link"[^>]*>주문\/상품<\/a>\s*<a id="workspace-work-link"[^>]*>업무 관리<\/a>/);
 assert.match(work, /id="workspace-work-link" class="workspace-link is-current"[^>]*aria-current="page"/);
 // 2026-11-02: 연결 상태(러너·수집기 PC·CS 시트) = 두 화면 상단 오른쪽 끝 같은 자리, 150% 크기(16px)
 assert.match(navCss, /\.workspace-status > span \{[^}]*font-size: 16px;/);

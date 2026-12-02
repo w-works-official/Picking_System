@@ -580,6 +580,18 @@ export function csLoginStatus(vendor, { jobs = [], last = null, saved = false } 
   return { ok, resolved: ok === true || (ok === null && saved), changed: !!note, note, text, saved: !!saved };
 }
 
+// 12-02 로그 한 줄 = 머릿글 + 세부내용 (사장님: 세부내용이 머릿글만큼 눈에 띄면 정신없음 → 세부는 작고 흐리게 · 한 줄만)
+//   첫 구분자(": " · " — " · " → " · " · ") 앞이 머릿글, 구분자부터가 세부. 구분자가 없거나 머릿글이 너무 길면 통째로 머릿글
+export function csLogParts(message) {
+  const text = String(message ?? "").replace(/\s+/g, " ").trim();
+  let cut = -1;
+  for (const sep of [": ", " — ", " → ", " · "]) {
+    const i = text.indexOf(sep);
+    if (i >= 2 && i <= 40 && (cut < 0 || i < cut)) cut = i;
+  }
+  return cut < 0 ? { title: text, detail: "" } : { title: text.slice(0, cut), detail: text.slice(cut) };
+}
+
 // 메이크샵 리뷰 적립금 설정 (시트 v10 point)
 export function normalizeCsPoint(raw = {}) {
   const pct = Number(raw.pct);

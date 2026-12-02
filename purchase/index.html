@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>System V3 · 상품 관리</title>
+    <title>System V3 · 주문/상품</title>
     <meta name="theme-color" content="#fffbe8">
     <link rel="icon" href="../assets/system-v3-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" sizes="180x180" href="../assets/system-v3-icon-180.png">
@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/static/pretendard.css">
     <link rel="stylesheet" href="../src/styles/workspaceNavigation.css?v=20261125-work1">
-    <link rel="stylesheet" href="../src/styles/purchase.css?v=20261110-new3">
+    <link rel="stylesheet" href="../src/styles/purchase.css?v=20261202-menu1">
     <link rel="stylesheet" href="../src/styles/pickingNotice.css?v=20261125-roll1">
   </head>
   <body class="purchase-workspace">
@@ -24,13 +24,13 @@
           <span class="purchase-brand-icon" aria-hidden="true">PM</span>
           <div>
             <h1>System V3</h1>
-            <p>상품 관리</p>
+            <p>주문/상품</p>
           </div>
         </div>
         <nav class="workspace-navigation" aria-label="상위 업무" data-workspace-base="../">
-          <a id="workspace-picking-link" class="workspace-link" href="../?write=0&amp;events=0">피킹시스템</a>
+          <a id="workspace-picking-link" class="workspace-link" href="../?write=0&amp;events=0">배송시스템</a>
           <a id="workspace-cs-link" class="workspace-link" href="../cs/?write=0&amp;events=0">CS 관리</a>
-          <a id="workspace-purchase-link" class="workspace-link is-current" href="./?write=0&amp;events=0" aria-current="page">상품 관리</a>
+          <a id="workspace-purchase-link" class="workspace-link is-current" href="./?write=0&amp;events=0" aria-current="page">주문/상품</a>
           <a id="workspace-work-link" class="workspace-link" href="../task/?write=0&amp;events=0">업무 관리</a>
         </nav>
         <!-- 2026-11-18: 공지 메모 = 세 화면 같은 자리 (src/app/pickingNoticeBoot.mjs) -->
@@ -48,20 +48,17 @@
       <main id="purchase-main" class="purchase-main">
         <aside id="purchase-sidebar" class="purchase-sidebar">
           <button id="purchase-sidebar-toggle" class="purchase-sidebar-toggle" type="button" aria-expanded="true" title="사이드바 접기">◀</button>
-          <!-- 11-10 사이드 메뉴 묶음: 상품주문 · 상품 · 상품가격 · 영수증 · 자사코드(11-27) (상품 가격 수정 · 영수증 정리 = 목업) -->
-          <nav class="purchase-tabs" aria-label="상품 관리 메뉴">
-            <h3 class="purchase-tab-group">상품주문</h3>
+          <!-- 12-02 사이드 메뉴 묶음 두 개: 주문(발주 · 입고) · 상품(나머지) — 사장님 요청 (11-10 다섯 묶음 → 둘) (상품 가격 수정 · 영수증 정리 = 목업) -->
+          <nav class="purchase-tabs" aria-label="주문/상품 메뉴">
+            <h3 class="purchase-tab-group">주문</h3>
             <button class="purchase-tab active" type="button" data-purchase-tab="order" aria-current="page">발주</button>
             <button class="purchase-tab" type="button" data-purchase-tab="receiving">입고</button>
             <h3 class="purchase-tab-group">상품</h3>
             <button class="purchase-tab" type="button" data-purchase-tab="products">상품 현황</button>
             <button class="purchase-tab" type="button" data-purchase-tab="naming">신상품 등록</button>
             <button class="purchase-tab" type="button" data-purchase-tab="finder">상품찾기</button>
-            <h3 class="purchase-tab-group">상품가격</h3>
             <button class="purchase-tab is-mock" type="button" data-purchase-tab="price">상품 가격 수정</button>
-            <h3 class="purchase-tab-group">영수증</h3>
             <button class="purchase-tab is-mock" type="button" data-purchase-tab="receipt">영수증 정리</button>
-            <h3 class="purchase-tab-group">자사코드</h3>
             <button class="purchase-tab" type="button" data-purchase-tab="slots">자사코드 자리</button>
           </nav>
           <!-- 2026-11-05: 운영 허브(Operation_Hub) 바로가기 — 사이드바 맨 아래 -->

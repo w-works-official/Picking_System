@@ -584,10 +584,17 @@ export function csLoginStatus(vendor, { jobs = [], last = null, saved = false } 
 export function normalizeCsPoint(raw = {}) {
   const pct = Number(raw.pct);
   const unit = Math.max(1, Math.trunc(Number(raw.unit)) || CS_POINT_DEFAULT.unit);
+  // 12-02 사진 리뷰 값(시트 v46 pctPhoto · msgPhoto)을 여기서 버려서, 저장해도 화면이 글 리뷰 값으로 되돌아가던 것 고침
+  //   시트가 사진 값을 안 주면(옛 시트) 글 리뷰와 같게
+  const rawPhoto = raw.pctPhoto;
+  const pp = rawPhoto === undefined || rawPhoto === null || rawPhoto === "" ? NaN : Number(rawPhoto);
+  const pctOk = pct >= 0 && pct <= 100 ? Math.round(pct * 10) / 10 : 0;
   return {
-    pct: pct >= 0 && pct <= 100 ? Math.round(pct * 10) / 10 : 0,
+    pct: pctOk,
     unit,
     msg: line(raw.msg, 60) || CS_POINT_DEFAULT.msg,
+    pctPhoto: pp >= 0 && pp <= 100 ? Math.round(pp * 10) / 10 : pctOk,
+    msgPhoto: line(raw.msgPhoto, 60) || CS_POINT_DEFAULT.msgPhoto,
     max: Math.max(1, Number(raw.max) || CS_POINT_DEFAULT.max),
     by: line(raw.by, 40),
     at: line(raw.at, 40),

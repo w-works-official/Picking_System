@@ -165,9 +165,9 @@ console.log("freeSlots ok");
   const page = readFileSync(new URL("../purchase/index.html", import.meta.url), "utf8");
   if (!/data-purchase-tab="receipt">영수증 정리<\/button>\s*<button class="purchase-tab" type="button" data-purchase-tab="slots">자사코드 자리<\/button>/.test(page)) throw new Error("메뉴: 영수증 정리 밑 자사코드 자리 (12-02 상품 묶음 안)");
   if (!/data-purchase-panel="slots"[\s\S]*?<div data-fs-root><\/div>/.test(page)) throw new Error("자사코드 자리 패널");
-  if (!/freeSlotsBoot\.mjs\?v=20261202-ownxx1/.test(page)) throw new Error("boot 스크립트");
+  if (!/freeSlotsBoot\.mjs\?v=20261202-split1/.test(page)) throw new Error("boot 스크립트");
   const boot = readFileSync(new URL("../src/app/freeSlotsBoot.mjs", import.meta.url), "utf8");
-  if (!/freeSlotsPanel\.mjs\?v=20261202-ownxx1/.test(boot)) throw new Error("패널 버전");
+  if (!/freeSlotsPanel\.mjs\?v=20261202-split1/.test(boot)) throw new Error("패널 버전");
   console.log("freeSlots V3 연결: OK");
 }
 
@@ -269,4 +269,30 @@ console.log("freeSlots ok");
   const panel = await fs.readFile(new URL("../src/app/freeSlotsPanel.mjs", import.meta.url), "utf8");
   if ((panel.match(/remember\(\);/g) || []).length < 2) throw new Error("허브 · 엑셀 읽은 뒤 마지막 정보 저장");
   console.log("freeSlots 마지막 정보: OK");
+}
+
+// 12-02 신상품 자리: 연결된 코드(끊기지 않은 한 줄만) / 분리된 코드(같은 매대의 가까운 2~3 블럭)
+{
+  const g = [];
+  for (let c = 1; c <= 6; c++) g.push({ shelf: "C", row: 3, col: c, key: `C-3-${c}`, freed: false });      // C-3-1~6
+  for (let c = 10; c <= 12; c++) g.push({ shelf: "C", row: 5, col: c, key: `C-5-${c}`, freed: false });    // C-5-10~12
+  for (let c = 4; c <= 5; c++) g.push({ shelf: "C", row: 6, col: c, key: `C-6-${c}`, freed: false });      // C-6-4~5
+  g.push({ shelf: "E", row: 1, col: 1, key: "E-1-1", freed: false }, { shelf: "E", row: 2, col: 1, key: "E-2-1", freed: false });
+  const line = suggestSlots(g, 3, { mode: "line" });
+  assert.ok(line.length && line.every((s) => s.kind === "line"), "연결: 한 줄만");
+  assert.equal(suggestSlots(g, 2, { shelf: "E", mode: "line" }).length, 0, "연결: 한 줄이 없으면 가까이 모인 칸으로 대신하지 않음");
+  assert.equal(suggestSlots(g, 7, { mode: "line" }).length, 0);
+  const sp = suggestSlots(g, 7, { mode: "split" });
+  assert.ok(sp.length >= 1 && sp[0].kind === "split");
+  assert.ok(sp[0].blocks.length >= 2 && sp[0].blocks.length <= 3, "분리: 2~3 블럭");
+  assert.equal(sp[0].blocks.flat().length, 7); assert.deepEqual(sp[0].blocks.flat(), sp[0].codes);
+  assert.equal(new Set(sp[0].codes.map((c) => c.slice(4, 5))).size, 1, "분리: 같은 매대 안에서");
+  assert.ok(sp[0].label.includes(" + "), "분리: 블럭마다 이름");
+  const e2 = suggestSlots(g, 2, { shelf: "E", mode: "split" });
+  assert.deepEqual(e2[0].blocks, [["[P] E-01-01 ]"], ["[P] E-02-01 ]"]]);
+  assert.equal(suggestSlots(g, 1, { mode: "split" }).length, 0, "분리는 2개부터");
+  assert.equal(suggestSlots(g, 30, { mode: "split" }).length, 0, "자리가 모자라면 없음");
+  const all = suggestSlots(g, 5, { mode: "split" }).flatMap((s) => s.codes);
+  assert.equal(new Set(all).size, all.length, "분리: 추천끼리 칸이 겹치지 않음");
+  console.log("freeSlots 연결·분리 코드 추천: OK");
 }

@@ -211,7 +211,10 @@ export function freeCells(options = [], { vacated = new Set(), shelves = FS_SHEL
 // 신상품 옵션 n개 → 최대한 붙은 자리 추천 (최대 limit 개 안)
 //  1순위: 한 줄(같은 매대·같은 행)에 연속으로 n칸 — 남는 칸이 적은 줄 먼저 (큰 빈 줄은 아껴 둠)
 //  2순위: 같은 매대 안에서 행·열 순서로 가장 가깝게 모인 n칸
-export function suggestSlots(free = [], n = 1, { shelf = "", limit = 3, prefix = FS_PREFIX } = {}) {
+//  12-02 mode (사장님): "line" = 연결된 코드 — 끊기지 않은 한 줄만 (가까이 모인 칸은 안 냄)
+//                       "split" = 분리된 코드 — 한 줄이 아니어도 됨, 같은 매대에서 가까운 2~3 블럭으로 나눠 제시 (블럭 하나 = 한 줄로 이어진 칸)
+//         mode 를 안 주면 예전 그대로 (한 줄 먼저 → 모자라면 가까이)
+export function suggestSlots(free = [], n = 1, { shelf = "", limit = 3, prefix = FS_PREFIX, mode = "" } = {}) {
   n = Math.max(1, Math.floor(num(n)) || 1);
   const list = free.filter((f) => !shelf || f.shelf === shelf)
     .sort((a, b) => shelfOrder(a.shelf) - shelfOrder(b.shelf) || a.row - b.row || a.col - b.col);
@@ -221,10 +224,11 @@ export function suggestSlots(free = [], n = 1, { shelf = "", limit = 3, prefix =
     if (cur && cur.shelf === f.shelf && cur.row === f.row && cur.cells.at(-1).col === f.col - 1) cur.cells.push(f);
     else { cur = { shelf: f.shelf, row: f.row, cells: [f] }; runs.push(cur); }
   }
+  if (mode === "split") return splitSlots(runs, n, { limit, prefix });
   const pick = [];
   for (const r of runs) if (r.cells.length >= n) pick.push({ kind: "line", spare: r.cells.length - n, cells: r.cells.slice(0, n) });
   pick.sort((a, b) => a.spare - b.spare || shelfOrder(a.cells[0].shelf) - shelfOrder(b.cells[0].shelf) || a.cells[0].row - b.cells[0].row || a.cells[0].col - b.cells[0].col);
-  if (pick.length < limit) {
+  if (pick.length < limit && mode !== "line") {
     const near = [];
     const byShelf = new Map();
     for (const f of list) { if (!byShelf.has(f.shelf)) byShelf.set(f.shelf, []); byShelf.get(f.shelf).push(f); }
@@ -257,6 +261,49 @@ export function suggestSlots(free = [], n = 1, { shelf = "", limit = 3, prefix =
     freed: p.cells.filter((c) => c.freed).length,
     codes: p.cells.map((c) => upperCode(c.shelf, c.row, c.col, prefix)),
   }));
+}
+
+// 분리된 코드: n칸을 같은 매대의 가까운 2~3 블럭으로 (블럭 = 한 줄로 이어진 칸). 한 줄로 n칸이 다 되는 줄은 안 씀(그건 '연결된 코드')
+//  기준 블럭 하나를 잡고 가까운 줄(행 차이 먼저, 그다음 열 차이)에서 채움 → 블럭 수가 적고 서로 가까운 안부터, 겹치지 않게 limit 개
+function splitSlots(runs = [], n = 1, { limit = 3, prefix = FS_PREFIX, maxBlocks = 3 } = {}) {
+  if (n < 2) return [];
+  const byShelf = new Map();
+  for (const r of runs) { if (r.cells.length >= n) continue; if (!byShelf.has(r.shelf)) byShelf.set(r.shelf, []); byShelf.get(r.shelf).push(r); }
+  const gap = (a, b) => Math.abs(a.row - b.row) * 100 + Math.max(0, Math.max(a.cells[0].col, b.cells[0].col) - Math.min(a.cells.at(-1).col, b.cells.at(-1).col));
+  const cands = [];
+  for (const list of byShelf.values()) {
+    if (list.reduce((s, r) => s + r.cells.length, 0) < n) continue;
+    for (const anchor of list) {
+      const near = list.filter((r) => r !== anchor).sort((a, b) => gap(anchor, a) - gap(anchor, b) || b.cells.length - a.cells.length);
+      const blocks = [anchor.cells.slice(0, n)];
+      let left = n - blocks[0].length, cost = 0;
+      for (const r of near) {
+        if (left <= 0 || blocks.length >= maxBlocks) break;
+        const take = r.cells.slice(0, left);
+        blocks.push(take); left -= take.length; cost += gap(anchor, r);
+      }
+      if (left > 0 || blocks.length < 2) continue;
+      blocks.sort((a, b) => a[0].row - b[0].row || a[0].col - b[0].col);
+      cands.push({ cost: blocks.length * 10000 + cost, blocks });
+    }
+  }
+  cands.sort((a, b) => a.cost - b.cost || shelfOrder(a.blocks[0][0].shelf) - shelfOrder(b.blocks[0][0].shelf) || a.blocks[0][0].row - b.blocks[0][0].row || a.blocks[0][0].col - b.blocks[0][0].col);
+  const taken = new Set(), out = [];
+  for (const c of cands) {
+    if (out.length >= limit) break;
+    const cells = c.blocks.flat();
+    if (cells.some((x) => taken.has(x.key))) continue;
+    cells.forEach((x) => taken.add(x.key));
+    out.push({
+      kind: "split",
+      shelf: cells[0].shelf,
+      label: c.blocks.map(slotLabel).join(" + "),
+      freed: cells.filter((x) => x.freed).length,
+      codes: cells.map((x) => upperCode(x.shelf, x.row, x.col, prefix)),
+      blocks: c.blocks.map((b) => b.map((x) => upperCode(x.shelf, x.row, x.col, prefix))),
+    });
+  }
+  return out;
 }
 
 // 'A-04-10~13' · 여러 줄이면 'A-04-20 ~ A-05-02'

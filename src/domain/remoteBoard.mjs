@@ -12,6 +12,16 @@ export const REMOTE_BOARD_TOPICS = {
   receiving: ["재고매칭", "셀피아 주문서 등록"],
 };
 
+// 12-02 사장님: V3 에서는 안 보이게 할 버튼 (보드 원본 · 시트는 그대로) — D_발주 폴더로 이동 · A_5 칸 사진 등록
+export const REMOTE_BOARD_HIDDEN = ["PO_D", "STOCK_REF"];
+// 12-02 [파일 열기] = 그 줄 [적용] 옆 바로가기 버튼. 시트 [작업목록]에 오른쪽 작업코드가 있을 때만 버튼이 생김 (그 작업코드 줄은 따로 안 그림)
+//   사무실 PC 에서 오늘 만든 엑셀을 그대로 엶 (V3 는 파일을 읽거나 고치지 않음 — 매크로 보존)
+export const REMOTE_BOARD_OPEN = { PO_B: "PO_B_OPEN", PO_C: "PO_C_OPEN" };
+export function remoteOpenCode(job = {}, jobs = []) {
+  const open = REMOTE_BOARD_OPEN[String(job?.["작업코드"] ?? "")];
+  return open && (jobs || []).some((entry) => entry?.["작업코드"] === open) ? open : "";
+}
+
 const ACTIVE_STATES = ["대기", "실행중", "중지요청"];
 
 export function isRemoteBoardTokenValid(token) {
@@ -36,7 +46,8 @@ export function remoteBoardSections(jobs = [], topics = []) {
   const wanted = (topics || []).map(String);
   return wanted
     .map((topic) => {
-      const all = (jobs || []).filter((job) => String(job?.["주제"] ?? "") === topic);
+      const skip = [...REMOTE_BOARD_HIDDEN, ...Object.values(REMOTE_BOARD_OPEN)];
+      const all = (jobs || []).filter((job) => String(job?.["주제"] ?? "") === topic && !skip.includes(String(job?.["작업코드"] ?? "")));
       const headJob = all.find((job) => ["그룹", "그룹사진"].includes(String(job["파라미터"] ?? ""))) || null;
       return { topic, headJob, rows: all.filter((job) => job !== headJob) };
     })

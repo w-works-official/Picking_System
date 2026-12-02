@@ -14,7 +14,7 @@ import { buildSales, salesSum } from "../domain/productBoard.mjs?v=20261127-vs2"
 import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261127-slots5";
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
 import { isVirtualStock, realStock } from "../domain/virtualStock.mjs?v=20261127-vs2";
-import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, hasXxx, latestBySku, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261127-slots6";
+import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261202-ownxx1";
 
 const HUB_URL = "https://bpgvqmtsjgegnrdzmpep.supabase.co";
 const HUB_KEY = "sb_publishable__NVp6Ra227_e1TQqQE40oA_O2PVwv5C";
@@ -171,12 +171,10 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       <div class="fs-box">
         <h3>① 뺄 상품 → 아랫칸 서랍</h3>
         <div class="fs-row"><span class="fs-lab">기준</span>
-          <span class="fs-seg"><button type="button" data-fs-xxx>단종·삭제 (XXX)</button></span>
+          <span class="fs-seg"><button type="button" data-fs-xxx>단종·삭제 (자사코드 XX)</button></span>
           <span class="fs-seg"><button type="button" data-fs-slow>판매부진</button></span>
         </div>
-        <div class="fs-row" data-fs-xxxrow><span class="fs-lab">XXX</span>
-          <span class="fs-seg"><button type="button" data-fs-xmode="both">전달사항 · 임의필드 둘 다</button><button type="button" data-fs-xmode="either">둘 중 하나</button></span>
-        </div>
+        <div class="fs-row" data-fs-xxxrow hidden></div>   <!-- 12-02: XXX 둘 다/하나 고르기 없앰 (자사코드 XX 만) -->
         <div class="fs-row" data-fs-slowrow><span class="fs-lab">기간</span>
           <span class="fs-seg">${DAYS.map((d) => `<button type="button" data-fs-days="${d}">${d}일</button>`).join("")}</span>
           <span class="fs-lab">출고</span>
@@ -352,7 +350,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     renderPlan();
     renderSuggest();
     if (st.options.length && !st.loading) {
-      status(`${st.source} · 자사코드 ${fmt(st.options.length)}옵션 · XXX: ${st.xxNote}${st.applied ? ` · 완료 저장 반영 ${fmt(st.applied)}옵션` : ""}${st.slowOn ? ` · 출고: ${st.salesNote}` : ""}`, st.slowOn && !st.sales ? "is-bad" : "");
+      status(`${st.source} · 자사코드 ${fmt(st.options.length)}옵션 · 단종: ${st.xxNote}${st.applied ? ` · 완료 저장 반영 ${fmt(st.applied)}옵션` : ""}${st.slowOn ? ` · 출고: ${st.salesNote}` : ""}`, st.slowOn && !st.sales ? "is-bad" : "");
     }
   }
   const refresh = () => { compute(); render(); };
@@ -382,22 +380,13 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       status("셀피아 재고 불러오는 중…");
       const hub = { apikey: HUB_KEY, Authorization: `Bearer ${HUB_KEY}` };
       const rows = await pagedRest(HUB_URL, "sellpia_stock_latest?select=sellpia_sku_code,sellpia_product_code,sellpia_product_name,sellpia_option_name,own_sku,stock,note:raw_payload->>note,memo:raw_payload->>memo&order=sellpia_sku_code.asc", hub, (n) => status(`셀피아 재고 불러오는 중… ${fmt(n)}줄`));
-      let xxx = new Set();
-      if (csToken()) {
-        try {
-          const js = await csPost({ action: "xxList" });
-          const items = (js.items || []).filter((x) => x.mark === "XXX" || hasXxx(x.text));
-          xxx = new Set(items.map((x) => String(x.sku)));
-          st.xxNote = `${fmt(xxx.size)}옵션${js.at ? ` (${String(js.at).slice(5)} 올림)` : ""}`;
-        } catch (error) { st.xxNote = `못 읽음 (${error.message})`; }
-      } else st.xxNote = "CS 시트 연결 필요 (또는 📥 셀피아 엑셀)";
       st.raw = rows.filter((r) => String(r.own_sku || "").trim()).map((r) => ({
         sku: String(r.sellpia_sku_code || ""), productCode: String(r.sellpia_product_code || ""), product: String(r.sellpia_product_name || ""), option: String(r.sellpia_option_name || ""),
-        ownSku: String(r.own_sku || "").trim(), stock: realStock(r.stock), virtual: isVirtualStock(r.stock), xxx: xxx.has(String(r.sellpia_sku_code || "")),
+        ownSku: String(r.own_sku || "").trim(), stock: realStock(r.stock), virtual: isVirtualStock(r.stock),
         ...(r.note == null && r.memo == null ? {} : { note: String(r.note ?? ""), memo: String(r.memo ?? "") }),   // 12-02 허브 업로드가 전달사항·임의필드도 저장 → 두 칸 그대로 (예전 스냅샷은 XX표시 탭)
       }));
       const withMemo = st.raw.filter((o) => o.note !== undefined).length;
-      if (withMemo) st.xxNote = `허브 전달사항·임의필드 ${fmt(withMemo)}옵션 — ${c2(st.raw)}`;
+      st.xxNote = `자사코드 XX ${fmt(st.raw.filter((o) => ownXx(o.ownSku)).length)}옵션${withMemo ? ` · 전달사항·임의필드 ${fmt(withMemo)}옵션` : ""}`;   // 12-02: XX표시 탭 대신 자사코드 XX
       st.source = "운영 허브";
       await Promise.all([loadSales(), loadSaved()]);
       compute();
@@ -438,7 +427,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       st.raw = opts;
       st.source = names.join(" + ");
       await loadSaved();
-      st.xxNote = `엑셀 ${c2(opts)} · 가상재고 ${fmt(opts.filter((o) => o.virtual).length)}옵션 (1000 단위 뺌)`;
+      st.xxNote = `엑셀 자사코드 XX ${fmt(opts.filter((o) => ownXx(o.ownSku)).length)}옵션 · 가상재고 ${fmt(opts.filter((o) => o.virtual).length)}옵션 (1000 단위 뺌)`;
       if (!st.sales) await loadSales();
       compute();
       remember();
@@ -621,7 +610,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     const IO = window?.IntersectionObserver;
     if (IO) { const io = new IO((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); go(); } }); io.observe(root); } else go();
   }
-  return { state: st, load, loadFile, render, restore, remember, setOptions: (opts, source = "견본") => { st.raw = opts; st.options = opts; st.source = source; st.xxNote = `${fmt(opts.filter((o) => o.xxx).length)}옵션`; compute(); render(); } };
+  return { state: st, load, loadFile, render, restore, remember, setOptions: (opts, source = "견본") => { st.raw = opts; st.options = opts; st.source = source; st.xxNote = `자사코드 XX ${fmt(opts.filter((o) => ownXx(o.ownSku)).length)}옵션`; compute(); render(); } };
 }
 
 // 셀피아 엑셀 표(행 배열) → 옵션 목록 — 머리줄(앞 6줄 안)의 상품코드 · 자사코드 · 재고 · 임의필드 · 상품명 · 옵션명 칸

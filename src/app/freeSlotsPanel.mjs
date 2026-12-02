@@ -5,7 +5,7 @@
 //  · 11-27 2차: 대표코드가 같은 상품은 옵션 전부 같이 움직임 · 한 번에 찾을 상품 수(기본 5) · 간격·목록 높이(끌어서 조절)
 //  · ① 뺄 상품 찾기: 단종·삭제(전달사항 · 임의필드 XXX) · 판매부진(기간 × 출고 개수) → 상품마다 박스(20개 미만 1 · 20개 이상 2 …)에 담아
 //    아랫칸(B·D·F…) 30열 서랍 자리(1자리 = 1박스)로 옮길 목록
-//  · ② 신상품 자리: 옵션 개수 → 비운 칸 + 원래 빈 칸에서 최대한 붙은 자사코드 추천
+//  · ② 신상품 자리: 옵션 갯수 → 빈 칸(통합)에서 연결된 코드(한 줄) 또는 분리된 코드(가까운 2~3 블럭) 추천 (12-02)
 //  · 데이터: 운영 허브 sellpia_stock_latest(자사코드 · 재고) · CS 시트 'XX표시' 탭(xxList) · 피킹 주문(출고)
 //    또는 [📥 셀피아 엑셀] (상품코드 · 자사코드 · 재고 · 임의필드 칸) 한 파일로
 //  · 셀피아에는 쓰지 않음 — 완료 기록만 CS 시트에 더함 · 셀피아 반영은 매칭 CSV 를 사람이(또는 셀피아 세션이) 올림
@@ -14,7 +14,7 @@ import { buildSales, salesSum } from "../domain/productBoard.mjs?v=20261127-vs2"
 import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261127-slots5";
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
 import { isVirtualStock, realStock } from "../domain/virtualStock.mjs?v=20261127-vs2";
-import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261202-ownxx1";
+import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261202-split1";
 
 const HUB_URL = "https://bpgvqmtsjgegnrdzmpep.supabase.co";
 const HUB_KEY = "sb_publishable__NVp6Ra227_e1TQqQE40oA_O2PVwv5C";
@@ -120,7 +120,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
   const st = {
     options: [], source: "", loading: false, note: "", xxNote: "", salesNote: "", sales: null,
     xxx: true, xxxMode: "both", slowOn: false, days: 90, maxQ: 0, only: new Set(), limit: 5, raw: [], sp: { step: "", ids: [], rows: {}, chunks: [], lines: 0, error: "" }, saved: new Map(), savedNote: "", checked: new Set(), colW: COL_W.slice(), gap: 14, listH: 320,
-    n: 3, shelf: "", onlyFreed: false, plan: null, free: [], copied: "",
+    n: 3, shelf: "", mode: "line", plan: null, free: [], copied: "",
   };
   const getNum = (k) => { for (const s of storages) { try { const v = Number(s?.getItem?.(k)); if (v) return v; } catch { /* 없음 */ } } return 0; };
   const setNum = (k, v) => { for (const s of storages) { try { s?.setItem?.(k, String(Math.round(v))); } catch { /* 없음 */ } } };
@@ -190,15 +190,14 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       </div>
       <div class="fs-box">
         <h3>② 신상품 자리</h3>
-        <div class="fs-row"><span class="fs-lab">옵션</span>
-          <span class="fs-num"><button type="button" class="fs-btn" data-fs-n="-1">－</button><b data-fs-nval></b><button type="button" class="fs-btn" data-fs-n="1">＋</button></span>
+        <div class="fs-row"><span class="fs-lab">옵션 갯수</span>
           <span class="fs-seg">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<button type="button" data-fs-nset="${n}">${n}</button>`).join("")}</span>
         </div>
         <div class="fs-row"><span class="fs-lab">매대</span>
           <span class="fs-seg"><button type="button" data-fs-shelf="">전체</button>${FS_SHELVES.map((s) => `<button type="button" data-fs-shelf="${s}">${s}</button>`).join("")}</span>
         </div>
-        <div class="fs-row"><span class="fs-lab">칸</span>
-          <span class="fs-seg"><button type="button" data-fs-freed="0">비운 칸 + 원래 빈 칸</button><button type="button" data-fs-freed="1">비운 칸만</button></span>
+        <div class="fs-row"><span class="fs-lab">코드</span>
+          <span class="fs-seg"><button type="button" data-fs-mode="line" title="끊기지 않고 한 줄로 이어진 자사코드만 보여 줍니다">연결된 코드</button><button type="button" data-fs-mode="split" title="한 줄이 아니어도 됩니다 — 같은 매대에서 가까운 2~3 블럭으로 나눠 보여 줍니다">분리된 코드</button></span>
         </div>
         <div data-fs-suggest></div>
       </div>
@@ -316,19 +315,22 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
 
   function renderSuggest() {
     const box = $("[data-fs-suggest]");
-    $("[data-fs-nval]").textContent = st.n;
     if (!st.options.length) { box.innerHTML = ""; return; }
-    const free = st.onlyFreed ? st.free.filter((f) => f.freed) : st.free;
-    const list = suggestSlots(free, st.n, { shelf: st.shelf });
-    const sum = shelfSummary(st.free, st.options).filter((x) => !st.shelf || x.shelf === st.shelf);
+    // 12-02 (사장님): 빈 칸은 '비운 칸 · 원래 빈 칸' 구분 없이 통합 · 고르는 것은 연결된 코드(끊기지 않은 한 줄) / 분리된 코드(가까운 2~3 블럭)
+    const free = st.free;
+    const list = suggestSlots(free, st.n, { shelf: st.shelf, mode: st.mode });
     const nFree = free.filter((f) => !st.shelf || f.shelf === st.shelf).length;
+    const codesHtml = (s) => (s.blocks ? s.blocks.map((b) => b.map(loose).join("\n")).join("\n\n") : s.codes.map(loose).join("\n"));
+    const none = st.mode === "split"
+      ? (st.n < 2 ? "분리된 코드는 옵션 2개부터입니다" : `${fmt(st.n)}칸을 2~3 블럭으로 나눠 둘 자리가 없습니다 — [연결된 코드]를 보거나 매대를 바꿔 보세요`)
+      : `한 줄로 이어진 ${fmt(st.n)}칸이 없습니다 — [분리된 코드]를 눌러 보세요`;
     box.innerHTML = `
-      <p class="fs-status">빈 칸 ${fmt(nFree)}개 (비운 칸 ${fmt(sum.reduce((a, x) => a + x.freed, 0))} · 원래 빈 칸 ${fmt(sum.reduce((a, x) => a + x.empty, 0))})</p>
+      <p class="fs-status">빈 칸 ${fmt(nFree)}개</p>
       ${list.length ? `<div class="fs-cards">${list.map((s, i) => `
-        <div class="fs-card"><b>${esc(s.label)}</b><span class="fs-tag ${s.kind === "near" ? "is-near" : ""}">${s.kind === "line" ? "한 줄" : "가까이"}</span>${s.freed ? `<span class="fs-tag">비운 칸 ${s.freed}</span>` : ""}
-          <div class="fs-codes">${s.codes.map(loose).join("\n")}</div>
+        <div class="fs-card"><b>${esc(s.label)}</b><span class="fs-tag ${s.kind === "line" ? "" : "is-near"}">${s.kind === "line" ? "연결" : `분리 ${s.blocks ? s.blocks.length : 2}블럭`}</span>
+          <div class="fs-codes">${codesHtml(s)}</div>
           <button type="button" class="fs-btn" data-fs-copy="${i}">${st.copied === s.label ? "✓ 복사됨" : "📋 복사"}</button></div>`).join("")}</div>`
-        : `<p class="fs-status">${fmt(st.n)}칸을 둘 자리가 없습니다 — 매대를 넓히거나 정리 기준을 바꿔 보세요</p>`}`;
+        : `<p class="fs-status">${none}</p>`}`;
     box._list = list;
   }
 
@@ -338,7 +340,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     for (const b of root.querySelectorAll("[data-fs-only]")) b.classList.toggle("is-on", b.dataset.fsOnly ? st.only.has(b.dataset.fsOnly) : !st.only.size);
     for (const b of root.querySelectorAll("[data-fs-shelf]")) b.classList.toggle("is-on", b.dataset.fsShelf === st.shelf);
     for (const b of root.querySelectorAll("[data-fs-nset]")) b.classList.toggle("is-on", Number(b.dataset.fsNset) === st.n);
-    for (const b of root.querySelectorAll("[data-fs-freed]")) b.classList.toggle("is-on", (b.dataset.fsFreed === "1") === st.onlyFreed);
+    for (const b of root.querySelectorAll("[data-fs-mode]")) b.classList.toggle("is-on", b.dataset.fsMode === st.mode);
     $("[data-fs-xxx]").classList.toggle("is-on", st.xxx);
     for (const b of root.querySelectorAll("[data-fs-xmode]")) b.classList.toggle("is-on", b.dataset.fsXmode === st.xxxMode);
     for (const b of root.querySelectorAll("[data-fs-limit]")) b.classList.toggle("is-on", Number(b.dataset.fsLimit) === st.limit);
@@ -546,10 +548,9 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     else if (d.fsDays) { st.days = Number(d.fsDays); refresh(); }
     else if (d.fsMaxq !== undefined) { st.maxQ = Number(d.fsMaxq); refresh(); }
     else if (d.fsOnly !== undefined) { if (!d.fsOnly) st.only.clear(); else if (st.only.has(d.fsOnly)) st.only.delete(d.fsOnly); else st.only.add(d.fsOnly); refresh(); }
-    else if (d.fsN) { st.n = Math.max(1, Math.min(60, st.n + Number(d.fsN))); st.copied = ""; render(); }
     else if (d.fsNset) { st.n = Number(d.fsNset); st.copied = ""; render(); }
     else if (d.fsShelf !== undefined) { st.shelf = d.fsShelf; st.copied = ""; render(); }
-    else if (d.fsFreed !== undefined) { st.onlyFreed = d.fsFreed === "1"; st.copied = ""; render(); }
+    else if (d.fsMode) { st.mode = d.fsMode === "split" ? "split" : "line"; st.copied = ""; render(); }
     else if (d.fsExcel !== undefined) exportExcel();
     else if (d.fsSave !== undefined) saveChecked();
     else if (d.fsCsv !== undefined) exportCsv();

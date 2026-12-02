@@ -59,7 +59,11 @@ export function indexOptions(options = [], { shelves = FS_SHELVES, maxRow = FS_U
   return { cells, drawerUsed, colMax, rowMax };
 }
 
-// 옵션의 XXX 표시 (11-27 대표님: 전달사항 · 임의필드 모두에 XXX)
+// 12-02 대표님: XXX 메모 다는 방식이 바뀜 → 단종·삭제는 자사코드에 XX 가 있는지만 봄
+//  (xx[P] C-07-10 ] · XX[PG-19-01] · 1203_990XX끝[P] P-22-02 ] · 1202_990XXXX[P] … 모두 해당, 대소문자 무관)
+export const ownXx = (own) => /xx/i.test(String(own ?? ""));
+
+// (11-27, 12-02부터 안 씀) 옵션의 XXX 표시 — 전달사항 · 임의필드 모두에 XXX
 //  mode "both" = 두 칸 모두 · "either" = 둘 중 하나. 칸 글이 없으면(허브 + XX표시 탭) o.xxx 그대로
 export function optionXxx(o, mode = "both") {
   const fields = [o.note, o.memo].filter((v) => v != null);   // 있는 칸만 (엑셀에 전달사항 칸이 없으면 임의필드만)
@@ -73,7 +77,7 @@ export function optionXxx(o, mode = "both") {
 //  rule: { xxx: true, xxxMode: "both"|"either", slow: { days, max } | null } · salesOf(sku, days) → 옵션 기간 출고 수량
 export function productReason(opts = [], rule = {}, salesOf = () => 0) {
   const out = [];
-  if (rule.xxx && opts.length && opts.every((o) => optionXxx(o, rule.xxxMode || "both"))) out.push("단종·삭제");
+  if (rule.xxx && opts.length && opts.every((o) => ownXx(o.ownSku))) out.push("단종·삭제");   // 12-02: 자사코드 XX 만
   if (rule.slow && rule.slow.days > 0) {
     const q = opts.reduce((a, o) => a + num(salesOf(o.sku, rule.slow.days)), 0);
     if (q <= num(rule.slow.max)) out.push(`판매부진 ${rule.slow.days}일 ${q}개`);

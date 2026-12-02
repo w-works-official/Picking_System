@@ -54,7 +54,8 @@ import {
   csPointPayload,
   CS_POINT_DEFAULT,
   csShotPoint,
-} from "../domain/csBoard.mjs?v=20261202-pt3";
+  csLogParts,
+} from "../domain/csBoard.mjs?v=20261202-log1";
 import { CS_SAMPLE_BOARD_ROWS, CS_SAMPLE_MESSENGER, CS_SAMPLE_REVIEW_ROWS } from "../domain/csBoardSamples.mjs?v=20261029-cs-board1";
 import { collectorSettingsView, guideStepsHtml, setupProgress, setupSteps } from "./csSetupGuide.mjs?v=20261111-nosample1";
 import { lockForPc } from "./csPcLock.mjs?v=20261029-cs-update1";
@@ -406,9 +407,33 @@ export function createCsBoardApp({ document, window, endpoint = CS_BOARD_ENDPOIN
   }
 
   function log(message, warn = false) {
-    const line = `${clock()}  ${message}\n`;
-    $$('[data-log="all"]').forEach((box) => { box.textContent += line; box.scrollTop = box.scrollHeight; });
-    if (warn) $$('[data-log="warn"]').forEach((box) => { box.textContent += line; box.scrollTop = box.scrollHeight; });
+    // 12-02 머릿글(시각 · 제목)만 또렷하게, 세부내용은 작고 흐리게 한 줄 (줄을 누르면 전체) · 같은 내용이 연달아 오면 한 줄로 (×N)
+    const text = String(message ?? "").replace(/\s+/g, " ").trim();
+    const { title, detail } = csLogParts(text);
+    const add = (box) => {
+      const last = box.lastElementChild;
+      if (last && last.dataset.msg === text) {
+        const n = (Number(last.dataset.n) || 1) + 1;
+        last.dataset.n = String(n);
+        last.querySelector(".cs-log-time").textContent = `${clock()}  `;
+        last.querySelector(".cs-log-count").textContent = ` ×${n}`;
+      } else {
+        const row = document.createElement("div");
+        row.className = "cs-log-line";
+        row.dataset.msg = text;
+        row.title = detail ? "누르면 전체 내용" : "";
+        for (const [cls, value] of [["cs-log-time", `${clock()}  `], ["cs-log-title", title], ["cs-log-count", ""], ["cs-log-detail", detail]]) {
+          const span = document.createElement("span");
+          span.className = cls; span.textContent = value;
+          row.appendChild(span);
+        }
+        row.addEventListener("click", () => row.classList.toggle("is-open"));
+        box.appendChild(row);
+      }
+      box.scrollTop = box.scrollHeight;
+    };
+    $$('[data-log="all"]').forEach(add);
+    if (warn) $$('[data-log="warn"]').forEach(add);
   }
 
   // ---------- 탭·접기 ----------

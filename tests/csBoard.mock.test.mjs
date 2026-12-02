@@ -1309,3 +1309,14 @@ console.log("csBoard.mock.test (ss board api): OK");
   assert.match(app, /const pick = \[\.\.\.new Set\(\[\.\.\.\(vendor \? .*\), "토스"\]\)\];/);
   console.log("csBoard 로그인 대상 토스 기본 체크: OK");
 }
+
+// 12-02 💰 적립금: 사진 리뷰 값(pctPhoto · msgPhoto)이 시트 응답에서 화면까지 그대로 와야 함 (버리면 저장해도 글 리뷰 값으로 되돌아감)
+{
+  const p = parseCsBoardResponse({ ok: true, point: { pct: 3, unit: 10, msg: "[PRODUCT_NAME] 글리뷰 적립금", pctPhoto: 5, msgPhoto: "[PRODUCT_NAME] 포토리뷰 적립금" } }).point;
+  assert.deepEqual([p.pct, p.pctPhoto, p.msg, p.msgPhoto], [3, 5, "[PRODUCT_NAME] 글리뷰 적립금", "[PRODUCT_NAME] 포토리뷰 적립금"]);
+  const zero = parseCsBoardResponse({ ok: true, point: { pct: 3, pctPhoto: 0 } }).point;
+  assert.equal(zero.pctPhoto, 0, "사진 0% 는 0 그대로");
+  const old = parseCsBoardResponse({ ok: true, point: { pct: 3, msg: "가" } }).point;
+  assert.equal(old.pctPhoto, 3, "옛 시트(사진 값 없음)는 글 리뷰와 같게");
+  console.log("csBoard 적립금 사진 리뷰 값 유지: OK");
+}

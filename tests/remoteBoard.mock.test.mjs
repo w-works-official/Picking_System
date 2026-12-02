@@ -135,3 +135,17 @@ assert.match(files[2], /data-remote-board="receiving"/);
 }
 
 console.log("remoteBoard.mock.test: OK");
+
+// 12-02 V3 에서 숨기는 버튼(D_발주 폴더로 이동 · A_5 칸 사진 등록) + [파일 열기] (열기 작업이 시트에 있을 때만)
+{
+  const { remoteOpenCode, REMOTE_BOARD_HIDDEN } = await import("../src/domain/remoteBoard.mjs");
+  const T = "I 재고 체크 / 주문서";
+  const list = ["PO_A", "PO_B", "PO_B_OPEN", "PO_C", "PO_D", "STOCK_REF"].map((c) => ({ "주제": T, "작업코드": c, "버튼이름": c, "파라미터": "" }));
+  const codes = remoteBoardSections(list, [T])[0].rows.map((j) => j["작업코드"]);
+  assert.deepEqual(codes, ["PO_A", "PO_B", "PO_C"], "숨김 2개 · 열기 작업 줄은 안 그림");
+  assert.deepEqual(REMOTE_BOARD_HIDDEN, ["PO_D", "STOCK_REF"]);
+  assert.equal(remoteOpenCode(list[1], list), "PO_B_OPEN");
+  assert.equal(remoteOpenCode(list[3], list), "", "PO_C_OPEN 이 시트에 없으면 버튼 없음");
+  assert.equal(remoteOpenCode(list[0], list), "");
+  console.log("remoteBoard 숨김 · 파일 열기: OK");
+}

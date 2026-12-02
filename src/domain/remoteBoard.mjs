@@ -22,6 +22,11 @@ export function remoteOpenCode(job = {}, jobs = []) {
   return open && (jobs || []).some((entry) => entry?.["작업코드"] === open) ? open : "";
 }
 
+// 12-02 오후: 러너를 거치면 15초쯤 걸려 → 이 PC 에 등록한 전용 링크(v3open:)로 바로 엶. 등록 = 진행중 파일 보관\\V3_폴더열기_링크등록.bat
+//   링크는 B(주문서 만드는 폴더) · C(발주 폴더) 둘뿐. 등록 안 된 기기에서는 눌러도 아무 일 없음
+export const REMOTE_BOARD_OPEN_LINK = { PO_B: "v3open:B", PO_C: "v3open:C" };
+export const remoteOpenLink = (job = {}) => REMOTE_BOARD_OPEN_LINK[String(job?.["작업코드"] ?? "")] || "";
+
 const ACTIVE_STATES = ["대기", "실행중", "중지요청"];
 
 export function isRemoteBoardTokenValid(token) {

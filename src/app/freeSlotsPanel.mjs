@@ -14,7 +14,7 @@ import { buildSales, salesSum } from "../domain/productBoard.mjs?v=20261127-vs2"
 import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261127-slots5";
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
 import { isVirtualStock, realStock } from "../domain/virtualStock.mjs?v=20261127-vs2";
-import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261202-split1";
+import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261202-xx30a";
 
 const HUB_URL = "https://bpgvqmtsjgegnrdzmpep.supabase.co";
 const HUB_KEY = "sb_publishable__NVp6Ra227_e1TQqQE40oA_O2PVwv5C";
@@ -77,7 +77,7 @@ const CSS = `
 .fs-btn:disabled{opacity:.5;cursor:default}
 .fs-btn-main{background:#2f6fde;border-color:#2f6fde;color:#fff}
 .fs-status{color:#556;font-size:13px}
-.fs-guide{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;background:#fffbeb;color:#556;font-size:12.5px}
+.fs-guide{display:grid;gap:3px;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;background:#fffbeb;color:#556;font-size:12.5px}
 .fs-guide b{color:#111827;font-size:13px}
 .fs-guide i{font-style:normal;font-weight:800;color:#b91c1c;font-family:ui-monospace,Consolas,monospace;margin-right:5px}
 .fs-guide u{text-decoration:none;font-weight:700;color:#111827}
@@ -166,10 +166,10 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
   root.innerHTML = `
     <div class="fs-wrap">
       <div class="fs-guide" title="2026-12-02 사장님 정리">
-        <b>자사코드 X 표기</b>
-        <span><i>X[자사코드]</i> 재고가 어느 정도 남음 — 판매 유지, 재고 소진 뒤 단종 · <u>자사코드 그대로</u></span>
-        <span><i>XX[자사코드]</i> 재고가 거의 없음 — 판매는 유지하지만 <u>30열로 바로 내려도 되는 상품</u></span>
-        <span><i>XXX[30열 자사코드]</i> XX 에서 <u>판매도 끊긴 상품</u></span>
+        <b>자사코드 X 규칙</b>
+        <span><i>X[자사코드]</i> 재고가 어느 정도 남음 — 판매 유지 + 재고 소진 후 단종 &gt; <u>자사코드 변경 불가</u></span>
+        <span><i>XX[자사코드]</i> 재고가 거의 없음 — 판매는 유지 + 재고 소진 후 단종 &gt; <u>자사코드 변경 가능</u></span>
+        <span><i>XXX[30열 자사코드]</i> XX[30열 코드] + 재고 소진 없음 &gt; <u>사은품 대상</u></span>
       </div>
       <div class="fs-row">
         <button type="button" class="fs-btn fs-btn-main" data-fs-load>⟳ 불러오기</button>

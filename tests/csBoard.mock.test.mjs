@@ -1320,3 +1320,16 @@ console.log("csBoard.mock.test (ss board api): OK");
   assert.equal(old.pctPhoto, 3, "옛 시트(사진 값 없음)는 글 리뷰와 같게");
   console.log("csBoard 적립금 사진 리뷰 값 유지: OK");
 }
+
+// 12-02 로그 한 줄 = 머릿글 + 세부내용 (세부는 화면에서 작고 흐리게)
+{
+  const { csLogParts } = await import("../src/domain/csBoard.mjs");
+  assert.deepEqual(csLogParts('💰 메이크샵 리뷰 적립금: 📷 사진 리뷰 3% · "가"'), { title: "💰 메이크샵 리뷰 적립금", detail: ': 📷 사진 리뷰 3% · "가"' });
+  assert.deepEqual(csLogParts("등록 실패 — 메이크샵 관리자 화면 접근 안 됨"), { title: "등록 실패", detail: " — 메이크샵 관리자 화면 접근 안 됨" });
+  assert.deepEqual(csLogParts("리뷰 수집 요청 (지그재그, 토스)"), { title: "리뷰 수집 요청 (지그재그, 토스)", detail: "" });
+  const p = csLogParts("에이블리: 로그인 필요 → [🔑 로그인]");
+  assert.equal(p.title + p.detail, "에이블리: 로그인 필요 → [🔑 로그인]", "머릿글 + 세부 = 원문 그대로");
+  const app = await readFile(new URL("../src/app/csBoardApp.mjs", import.meta.url), "utf8");
+  assert.match(app, /row\.className = "cs-log-line";/);
+  console.log("csBoard 로그 머릿글·세부 나누기: OK");
+}

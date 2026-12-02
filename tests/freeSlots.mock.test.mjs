@@ -1,6 +1,6 @@
 // 🗄 자사코드 자리 정리 · 신상품 자리 추천 (2026-11-27) — 계산 시험 (견본 데이터)
 import assert from "node:assert/strict";
-import { splitEven, parseOwn, lowerShelf, hasXxx, upperCode, drawerCode, retireReason, productReason, optionXxx, planRetire, freeCells, suggestSlots, slotLabel, shelfSummary, moveRows, FS_MOVE_COLUMNS } from "../src/domain/freeSlots.mjs";
+import { splitEven, parseOwn, lowerShelf, hasXxx, upperCode, drawerCode, retireReason, productReason, optionXxx, ownXx, planRetire, freeCells, suggestSlots, slotLabel, shelfSummary, moveRows, FS_MOVE_COLUMNS } from "../src/domain/freeSlots.mjs";
 
 // 자사코드 읽기 — 섞인 모양 · 앞뒤 표시 무시 · 행열 정수
 assert.deepEqual(parseOwn("[P] A-04-13 ]"), { shelf: "A", row: 4, col: 13, sub: 0 });
@@ -30,30 +30,30 @@ assert.equal(optionXxx({ note: "", memo: "ㅁ[xxx]" }), false, "둘 다여야 �
 assert.equal(optionXxx({ note: "", memo: "ㅁ[xxx]" }, "either"), true);
 assert.equal(optionXxx({ memo: "ㅁ[xxx]" }), true, "전달사항 칸이 없으면 임의필드만");
 assert.equal(optionXxx({ xxx: true }), true, "허브 + XX표시 탭");
-assert.equal(retireReason({ sku: "1-1", memo: "ㅁ[xxx]" }, { xxx: true }), "단종·삭제");
+assert.equal(retireReason({ sku: "1-1", ownSku: "xx[P] A-01-01 ]", memo: "ㅁ[xxx]" }, { xxx: true }), "단종·삭제");
 assert.equal(retireReason({ sku: "1-1", memo: "" }, { xxx: true }), "");
 // 상품 단위: 모든 옵션이 XXX · 판매부진은 상품 출고 합계
-assert.equal(productReason([{ sku: "1-1", memo: "[xxx]" }, { sku: "1-2", memo: "" }], { xxx: true }), "", "옵션 하나라도 XXX 아니면 아님");
+assert.equal(productReason([{ sku: "1-1", ownSku: "xx[P] A-01-01 ]" }, { sku: "1-2", ownSku: "[P] A-01-02 ]" }], { xxx: true }), "", "옵션 하나라도 XXX 아니면 아님");
 assert.equal(productReason([{ sku: "1-1" }, { sku: "1-2" }], { slow: { days: 90, max: 5 } }, salesOf), "판매부진 90일 5개", "0 + 5 = 5개");
 assert.equal(productReason([{ sku: "1-1" }, { sku: "1-2" }], { slow: { days: 90, max: 4 } }, salesOf), "");
-assert.equal(retireReason({ sku: "1-1", memo: "[xxx]" }, { xxx: true, slow: { days: 30, max: 0 } }, salesOf), "단종·삭제 · 판매부진 30일 0개");
+assert.equal(retireReason({ sku: "1-1", ownSku: "xx[P] A-01-01 ]", memo: "[xxx]" }, { xxx: true, slow: { days: 30, max: 0 } }, salesOf), "단종·삭제 · 판매부진 30일 0개");
 
 // 견본 매대: A 위 칸 · B 위 칸 · B 서랍(30열 일부 사용 중)
 const opts = [
-  { sku: "10-1", ownSku: "[P] A-01-01 ]", memo: "ㅁ[xxx]", product: "링", option: "1", stock: 2 },
+  { sku: "10-1", ownSku: "xx[P] A-01-01 ]", memo: "ㅁ[xxx]", product: "링", option: "1", stock: 2 },
   { sku: "10-2", ownSku: "[P] A-01-02 ]", memo: "" },                // 상품 10: 옵션 하나가 XXX 아님 → 상품 통째로 그대로
-  { sku: "10-3", ownSku: "[P] A-01-03 ]", memo: "[xxx]" },
-  { sku: "11-1", ownSku: "[P] A-02-01 ]", memo: "[xxx]" },          // 상품 11 → 옮김, A-2-1 칸 비움
-  { sku: "11-2", ownSku: "[P] A-02-01 ]", memo: "[xxx]" },
-  { sku: "12-1", ownSku: "[P] A-02-02 ]", memo: "[xxx]" },          // 상품 12 → 옮김, 칸엔 상품 14 가 남음
+  { sku: "10-3", ownSku: "xx[P] A-01-03 ]", memo: "[xxx]" },
+  { sku: "11-1", ownSku: "xx[P] A-02-01 ]", memo: "[xxx]" },          // 상품 11 → 옮김, A-2-1 칸 비움
+  { sku: "11-2", ownSku: "xx[P] A-02-01 ]", memo: "[xxx]" },
+  { sku: "12-1", ownSku: "xx[P] A-02-02 ]", memo: "[xxx]" },          // 상품 12 → 옮김, 칸엔 상품 14 가 남음
   { sku: "14-1", ownSku: "[P] A-02-02 ]", memo: "" },
   { sku: "13-1", ownSku: "[P] A-02-04 ]", memo: "" },
-  { sku: "20-1", ownSku: "[P] B-01-01 ]", memo: "[xxx]" },
-  { sku: "21-1", ownSku: "[P] B-01-02 ]", memo: "[xxx]" },          // 상품 21: 다른 매대(EA)에도 있음 → 그대로
-  { sku: "21-2", ownSku: "[EA-01-17]", memo: "[xxx]" },
+  { sku: "20-1", ownSku: "xx[P] B-01-01 ]", memo: "[xxx]" },
+  { sku: "21-1", ownSku: "xx[P] B-01-02 ]", memo: "[xxx]" },          // 상품 21: 다른 매대(EA)에도 있음 → 그대로
+  { sku: "21-2", ownSku: "xx[EA-01-17]", memo: "[xxx]" },
   { sku: "30-1", ownSku: "###[P] B-30-01_1 ]", memo: "" },          // 서랍 자리 이미 씀
   { sku: "30-2", ownSku: "###[P] B-30-01_3 ]", memo: "" },
-  { sku: "40-1", ownSku: "[EA-01-18]", memo: "[xxx]" },              // 피어싱 매대 아님 → 안 봄
+  { sku: "40-1", ownSku: "xx[EA-01-18]", memo: "[xxx]" },              // 피어싱 매대 아님 → 안 봄
 ];
 const plan = planRetire(opts, { xxx: true });
 assert.equal(plan.found, 3);
@@ -67,13 +67,16 @@ assert.deepEqual(plan.moves.map((m) => [m.sku, m.to, m.box]), [
   ["20-1", "[P] B-30-01_5 ]", "1/1"],
 ], "상품 단위로 한 박스(같은 자사코드) · 쓰는 자리 건너뜀");
 assert.ok(!plan.moves.some((m) => m.productCode === "10"), "옵션 단위로 빠지지 않음");
-assert.equal(plan.moves[0].from, "[P] A-02-01 ]");
+assert.equal(plan.moves[0].from, "xx[P] A-02-01 ]");
 assert.deepEqual(plan.byShelf.B, { cells: 2, products: 3, boxes: 3, options: 4, overflow: 0, left: 100 - 2 - 3 });
 assert.equal(plan.overflow.length, 0);
 assert.equal(planRetire(opts, { xxx: true, xxxMode: "either" }).found, 3, "임의필드만 있는 견본은 같음");
 const opts2 = opts.map((o) => ({ ...o, note: o.sku === "11-1" || !hasXxx(o.memo) ? "" : "[xxx]" }));
-assert.deepEqual(planRetire(opts2, { xxx: true }).moves.map((m) => m.productCode), ["12", "20"], "둘 다: 11-1 전달사항에 XXX 없음 → 상품 11 그대로");
-assert.deepEqual([...new Set(planRetire(opts2, { xxx: true, xxxMode: "either" }).moves.map((m) => m.productCode))], ["11", "12", "20"]);
+assert.deepEqual([...new Set(planRetire(opts2, { xxx: true }).moves.map((m) => m.productCode))], ["11", "12", "20"], "12-02: 전달사항·임의필드는 안 봄 — 자사코드 XX 만");
+// 12-02 자사코드 XX: 실제 셀피아 모양들
+for (const own of ["xx[P] C-07-10 ]", "XX[PG-19-01]", "1203_990XX끝[P] P-22-02 ]", "1202_990XXXX[P] P-17-15 ]"]) assert.equal(ownXx(own), true, own);
+for (const own of ["[P] C-07-10 ]", "###[P] B-30-01_1 ]", "", null]) assert.equal(ownXx(own), false, String(own));
+assert.equal(planRetire([{ sku: "60-1", ownSku: "[P] A-01-01 ]", memo: "ㅁ[xxx]", note: "[xxx]" }], { xxx: true }).found, 0, "메모에만 XXX 면 아님");
 
 // 한 번에 찾을 상품 수
 const lim = planRetire(opts, { xxx: true }, { limit: 2 });
@@ -83,7 +86,7 @@ assert.deepEqual([...lim.vacated], ["A-2-1"]);
 // 박스 나누기: 20개 미만 1 · 20개 이상 2 · 고르게
 assert.deepEqual(splitEven([1, 2, 3, 4, 5], 2).map((x) => x.length), [3, 2]);
 assert.deepEqual(splitEven(Array(69).fill(0), 4).map((x) => x.length), [18, 17, 17, 17]);
-const big = (n, shelf = "C", pc = "77") => Array.from({ length: n }, (_, i) => ({ sku: `${pc}-${i + 1}`, ownSku: `[P] ${shelf}-${String(Math.floor(i / 21) + 1).padStart(2, "0")}-${String((i % 21) + 1).padStart(2, "0")} ]`, memo: "[xxx]" }));
+const big = (n, shelf = "C", pc = "77") => Array.from({ length: n }, (_, i) => ({ sku: `${pc}-${i + 1}`, ownSku: `xx[P] ${shelf}-${String(Math.floor(i / 21) + 1).padStart(2, "0")}-${String((i % 21) + 1).padStart(2, "0")} ]`, memo: "[xxx]" }));
 const p19 = planRetire(big(19), { xxx: true });
 assert.equal(new Set(p19.moves.map((m) => m.to)).size, 1, "19개 → 1박스"); assert.equal(planRetire(big(40), { xxx: true }).byShelf.D.boxes, 3, "40개 → 3박스");
 const p20 = planRetire(big(20), { xxx: true });
@@ -93,15 +96,15 @@ const p69 = planRetire(big(69), { xxx: true });
 assert.equal(p69.byShelf.D.boxes, 4); assert.equal(p69.moves.filter((m) => m.box === "1/4").length, 18);
 
 // 서랍 자리 모자람 → overflow (상품 12개, 자리 10개)
-const many = Array.from({ length: 12 }, (_, i) => ({ sku: `9${i}-1`, ownSku: `[P] C-01-${String(i + 1).padStart(2, "0")} ]`, memo: "[xxx]" }));
+const many = Array.from({ length: 12 }, (_, i) => ({ sku: `9${i}-1`, ownSku: `xx[P] C-01-${String(i + 1).padStart(2, "0")} ]`, memo: "[xxx]" }));
 const small = planRetire(many, { xxx: true }, { drawer: { cols: [30], drawers: 1, slots: 10 } });
 assert.equal(small.moves.length, 10); assert.equal(small.overflow.length, 2); assert.equal(small.byShelf.D.overflow, 2);
 assert.equal(small.moves[9].to, "[P] D-30-01_10 ]");
 
 // 흩어진 상품: 30열이 덜 찬 아랫칸으로
 const spread = [
-  { sku: "50-1", ownSku: "[P] A-01-01 ]", memo: "[xxx]" }, { sku: "50-2", ownSku: "[P] A-01-02 ]", memo: "[xxx]" },
-  { sku: "50-3", ownSku: "[P] C-01-01 ]", memo: "[xxx]" },
+  { sku: "50-1", ownSku: "xx[P] A-01-01 ]", memo: "[xxx]" }, { sku: "50-2", ownSku: "xx[P] A-01-02 ]", memo: "[xxx]" },
+  { sku: "50-3", ownSku: "xx[P] C-01-01 ]", memo: "[xxx]" },
   { sku: "60-1", ownSku: "[P] B-30-01_1 ]" }, { sku: "60-2", ownSku: "[P] B-30-01_2 ]" },   // B 30열 2자리 씀 · D 는 비어 있음
 ];
 const sp = planRetire(spread, { xxx: true });
@@ -143,7 +146,7 @@ assert.equal(slotLabel([]), "");
 const sum = shelfSummary(free, opts).find((x) => x.shelf === "A");
 assert.deepEqual(sum, { shelf: "A", used: 6, empty: 2, freed: 1, rows: 2, cols: 4 });
 assert.equal(FS_MOVE_COLUMNS.length, moveRows(plan)[0].length);
-assert.deepEqual(moveRows(small).at(-1).slice(4, 7), ["[P] C-01-12 ]", "자리 없음", "1/1"]);
+assert.deepEqual(moveRows(small).at(-1).slice(4, 7), ["xx[P] C-01-12 ]", "자리 없음", "1/1"]);
 // 셀피아 엑셀 → 옵션 (화면 파일의 순수 함수)
 const { optionsFromRows } = await import("../src/app/freeSlotsPanel.mjs");
 const xl = optionsFromRows([
@@ -186,9 +189,9 @@ console.log("freeSlots ok");
 {
   const fs = await import("../src/domain/freeSlots.mjs");
   const o3 = [
-    { sku: "1-1", ownSku: "[P] A-01-01 ]", memo: "[xxx]", note: "ㅁ[xxx]" }, { sku: "1-2", ownSku: "[P] A-01-02 ]", memo: "[xxx]", note: "[xxx]" },
-    { sku: "2-1", ownSku: "[P] C-01-01 ]", memo: "[xxx]", note: "[xxx]" },
-    { sku: "3-1", ownSku: "[P] E-01-01 ]", memo: "[xxx]", note: "[xxx]" },
+    { sku: "1-1", ownSku: "xx[P] A-01-01 ]", memo: "[xxx]", note: "ㅁ[xxx]" }, { sku: "1-2", ownSku: "xx[P] A-01-02 ]", memo: "[xxx]", note: "[xxx]" },
+    { sku: "2-1", ownSku: "xx[P] C-01-01 ]", memo: "[xxx]", note: "[xxx]" },
+    { sku: "3-1", ownSku: "xx[P] E-01-01 ]", memo: "[xxx]", note: "[xxx]" },
   ];
   const two = fs.planRetire(o3, { xxx: true }, { only: ["B", "D"] });
   assert.deepEqual([...new Set(two.moves.map((m) => m.productCode))], ["1", "2"], "매대 여러 개 (A·B + C·D)");
@@ -198,13 +201,13 @@ console.log("freeSlots ok");
   assert.deepEqual(lines.map((m) => (m ? m.sku : "-")), ["1-1", "1-2", "-", "2-1"], "상품 사이 빈 줄");
   const rows = fs.sheetRows(two.moves, new Set(["2-1"]));
   assert.equal(rows.length, 4); assert.deepEqual(rows[2], fs.FS_SHEET_COLUMNS.map(() => ""));
-  assert.deepEqual(rows[0].slice(6), ["[P] A-01-01 ]", "[P] B-30-01_1 ]", "☐"]);
+  assert.deepEqual(rows[0].slice(6), ["xx[P] A-01-01 ]", "[P] B-30-01_1 ]", "☐"]);
   assert.equal(rows[3][8], "☑");
   assert.equal(fs.FS_SHEET_COLUMNS.length, rows[0].length);
   for (const v of ["☑", "✓", "O", "o", "v", "1", "TRUE", " 완료 "]) assert.equal(fs.isDoneMark(v), true, v);
   for (const v of ["☐", "", "x", "0", "아니오"]) assert.equal(fs.isDoneMark(v), false, v);
   const up = [["제목 줄"], fs.FS_SHEET_COLUMNS, ...rows.map((r, i) => (i === 0 ? [...r.slice(0, 8), "☑"] : r)), ["9-9", "", "", "", "", "", "", "자리 없음", "☑"], ["9-8", "", "", "", "", "", "", "주문제작", "☑"]];
-  assert.deepEqual(fs.doneFromRows(up).map((x) => [x.sku, x.to, x.from]), [["1-1", "[P] B-30-01_1 ]", "[P] A-01-01 ]"], ["2-1", "[P] D-30-01_1 ]", "[P] C-01-01 ]"]], "완료(☑) 줄만 · 빈 줄 · 자리 없음 · 이상한 코드 뺌");
+  assert.deepEqual(fs.doneFromRows(up).map((x) => [x.sku, x.to, x.from]), [["1-1", "[P] B-30-01_1 ]", "xx[P] A-01-01 ]"], ["2-1", "[P] D-30-01_1 ]", "xx[P] C-01-01 ]"]], "완료(☑) 줄만 · 빈 줄 · 자리 없음 · 이상한 코드 뺌");
   assert.deepEqual(fs.doneFromRows([["셀피아 코드", "지금"]]), [], "머리줄 없으면 빈 목록");
   const latest = fs.latestBySku([{ sku: "1-1", to: "[P] B-30-01_1 ]", at: "2026-11-27 10:00:00" }, { sku: "1-1", to: "[P] B-30-02_3 ]", at: "2026-11-27 11:00:00" }, { sku: "2-1", to: "[P] D-30-01_1 ]", at: "2026-11-27 09:00:00" }, { sku: "", to: "x" }]);
   assert.equal(latest.get("1-1").to, "[P] B-30-02_3 ]", "옵션마다 최신");
@@ -212,7 +215,7 @@ console.log("freeSlots ok");
   assert.equal(fs.matchingCsv(new Map()), "");
   assert.equal(fs.matchingCsv(new Map([["5-1", { sku: "5-1", to: 'a,"b' }]])), '5-1,"a,""b"\r\n', "쉼표 · 따옴표 감싸기");
   const ap = fs.applySaved(o3, latest);
-  assert.equal(ap.applied, 2); assert.equal(ap.options[0].ownSku, "[P] B-30-02_3 ]"); assert.equal(ap.options[0].savedFrom, "[P] A-01-01 ]");
+  assert.equal(ap.applied, 2); assert.equal(ap.options[0].ownSku, "[P] B-30-02_3 ]"); assert.equal(ap.options[0].savedFrom, "xx[P] A-01-01 ]");
   const after = fs.planRetire(ap.options, { xxx: true });
   assert.deepEqual(after.moves.map((m) => [m.sku, m.to]), [["3-1", "[P] F-30-01_1 ]"]], "저장한 이동은 옮긴 것으로 (1-2 는 상품 1의 남은 옵션 — 다른 자리라 그대로)");
   // 엑셀 고르기 목록(☐/☑)

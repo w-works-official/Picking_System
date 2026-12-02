@@ -1060,14 +1060,15 @@ body.purchase-workspace {
 
 /* ---- 11-10 상품 현황 목업 배치 ---- */
 /* 사이드 메뉴 묶음 제목 · 목업 메뉴 */
-.purchase-tab-group { margin: 14px 4px 0; font-size: 17px; font-weight: 900; color: #111827; }
+.purchase-tab-group { margin: 22px 4px 0; font-size: 17px; font-weight: 900; color: #111827; }   /* 12-02 묶음 둘(주문 · 상품) — 사이 간격 넓힘 */
 .purchase-tab-group:first-child { margin-top: 2px; }
 .purchase-tab.is-mock { border-style: dashed; color: #6b7280; }
 .purchase-tab.is-mock::after { content: " · 준비 중"; font-size: 11px; font-weight: 700; color: #9ca3af; }
 .purchase-tab.is-mock.active { color: #fff; border-style: solid; }
 .purchase-tab.is-mock.active::after { color: #d9f5e6; }
 .purchase-mock { margin: 20px auto; max-width: 520px; padding: 28px 20px; border: 2px dashed var(--purchase-line); border-radius: 12px; background: #fffdf2; text-align: center; font-weight: 800; color: var(--purchase-muted); }
-@media (max-width: 960px) { .purchase-tab-group { display: none; } .purchase-tab.is-mock::after { content: ""; } }
+@media (max-width: 960px) { .purchase-tab.is-mock::after { content: ""; } }
+@media (max-width: 720px) { .purchase-tab-group { display: none; } }   /* 12-02 좁은 창(721~960)에서도 묶음 제목 보이게 — 메뉴가 가로 3칸이 되는 폰 폭에서만 숨김 */
 
 /* 검색 · 조건(왼쪽) + 상품 사진 관리(오른쪽) — 위에 붙이지 않음 (사진 관리 칸이 커서 목록을 가리지 않게) */
 .pb-bar { position: static; margin: 0 0 4px; padding: 0 0 10px; }

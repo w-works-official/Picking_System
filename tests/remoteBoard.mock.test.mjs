@@ -149,3 +149,12 @@ console.log("remoteBoard.mock.test: OK");
   assert.equal(remoteOpenCode(list[0], list), "");
   console.log("remoteBoard 숨김 · 파일 열기: OK");
 }
+
+// 12-02 오후 [폴더 열기] = 이 PC 전용 링크(v3open:B · v3open:C) — B_·C_ 줄에만
+{
+  const { remoteOpenLink } = await import("../src/domain/remoteBoard.mjs");
+  assert.equal(remoteOpenLink({ "작업코드": "PO_B" }), "v3open:B");
+  assert.equal(remoteOpenLink({ "작업코드": "PO_C" }), "v3open:C");
+  assert.equal(remoteOpenLink({ "작업코드": "PO_A" }), "");
+  console.log("remoteBoard 폴더 열기 링크: OK");
+}

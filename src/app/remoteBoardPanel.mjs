@@ -14,8 +14,8 @@ import {
   remoteJobKind,
   remoteQueueByCode,
   remoteRunnerStates,
-  remoteOpenCode,
-} from "../domain/remoteBoard.mjs?v=20261202-open2";
+  remoteOpenLink,
+} from "../domain/remoteBoard.mjs?v=20261202-link1";
 
 const POLL_MS = 10000;
 
@@ -117,8 +117,8 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
   //   [적용] 버튼 줄맞춤은 그대로 두고 그 오른쪽 칸(상태 칸 맨 앞)에 둠 — 사장님: 적용 버튼 기준, 한 줄 유지
   function openButton(job) {
     if (remoteJobKind(job) !== "run") return "";
-    const open = remoteOpenCode(job, state.jobs);
-    return open ? `<button type="button" class="rb-btn rb-btn-open" data-remote-run="${esc(open)}" data-remote-quiet title="사무실 PC 에서 이 작업의 폴더를 탐색기로 엽니다" ${state.busyCodes.has(open) ? "disabled" : ""}>폴더 열기</button>` : "";
+    const link = remoteOpenLink(job);   // 12-02 오후: 러너(15초) 대신 이 PC 전용 링크로 바로
+    return link ? `<button type="button" class="rb-btn rb-btn-open" data-remote-openlink="${esc(link)}" title="이 PC 탐색기로 폴더를 바로 엽니다 (처음 한 번 크롬이 물으면 [항상 허용])">폴더 열기</button>` : "";
   }
 
   function boardHtml(tab) {
@@ -153,7 +153,7 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
         const desc = job["설명"] ? `<span class="rb-desc">${esc(job["설명"])}</span>` : "";
         return `<div class="rb-row${isRemoteSubJob(job) ? " rb-sub" : ""}${kind === "title" ? " rb-title" : ""}">
             <div class="rb-job"><span class="rb-name" title="${esc(job["설명"] || job["버튼이름"])}">${esc(job["버튼이름"])}${desc}</span>${jobButton(job)}</div>
-            <div class="rb-stat">${openButton(job)}${kind === "title" ? "" : chipsHtml(byCode[job["작업코드"]], job["작업코드"])}${remoteOpenCode(job, state.jobs) ? chipsHtml(byCode[remoteOpenCode(job, state.jobs)], remoteOpenCode(job, state.jobs)) : ""}</div>
+            <div class="rb-stat">${openButton(job)}${kind === "title" ? "" : chipsHtml(byCode[job["작업코드"]], job["작업코드"])}</div>
           </div>`;
       }).join("");
       return `<section class="rb-group">
@@ -259,6 +259,12 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
 
   function onClick(event) {
     const target = event.target;
+    const openBtn = target.closest("[data-remote-openlink]");
+    if (openBtn) {   // 전용 링크(v3open:) — 등록된 PC 에서는 탐색기가 바로 열림
+      const link = String(openBtn.dataset.remoteOpenlink || "");
+      if (/^v3open:[BC]$/.test(link)) { window.location.href = link; toast("폴더를 엽니다 — 크롬이 물으면 [항상 허용] · 안 열리면 이 PC 에 링크 등록이 필요합니다"); }
+      return;
+    }
     const runBtn = target.closest("[data-remote-run]");
     if (runBtn) { if (!runBtn.disabled) void run(runBtn.dataset.remoteRun, runBtn.hasAttribute("data-remote-quiet")); return; }
     const cancelBtn = target.closest("[data-remote-cancel]");

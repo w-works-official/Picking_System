@@ -110,10 +110,15 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
     if (kind === "title") return "";
     if (kind === "board") return `<a class="rb-btn" href="${REMOTE_BOARD_PAGE}" target="_blank" rel="noopener" title="카메라·사진이 필요한 작업이라 원격 실행 보드에서 엽니다">보드에서</a>`;
     if (kind === "mock") return `<button type="button" class="rb-btn" data-remote-mock="${code}">적용</button>`;
-    // 12-02 [폴더 열기]: 사무실 PC 탐색기로 B_ = 주문서 만드는 폴더 · C_ = 발주 폴더 (시트에 열기 작업이 등록돼 있을 때만 보임 · 처음엔 파일 열기였음)
+    return `<button type="button" class="rb-btn" data-remote-run="${code}" ${busy}>적용</button>`;
+  }
+
+  // 12-02 [폴더 열기]: 사무실 PC 탐색기로 B_ = 주문서 만드는 폴더 · C_ = 발주 폴더 (시트에 열기 작업이 등록돼 있을 때만 보임 · 처음엔 파일 열기였음)
+  //   [적용] 버튼 줄맞춤은 그대로 두고 그 오른쪽 칸(상태 칸 맨 앞)에 둠 — 사장님: 적용 버튼 기준, 한 줄 유지
+  function openButton(job) {
+    if (remoteJobKind(job) !== "run") return "";
     const open = remoteOpenCode(job, state.jobs);
-    const openBtn = open ? `<button type="button" class="rb-btn rb-btn-open" data-remote-run="${esc(open)}" data-remote-quiet title="사무실 PC 에서 이 작업의 폴더를 탐색기로 엽니다" ${state.busyCodes.has(open) ? "disabled" : ""}>폴더 열기</button>` : "";
-    return `<button type="button" class="rb-btn" data-remote-run="${code}" ${busy}>적용</button>${openBtn}`;
+    return open ? `<button type="button" class="rb-btn rb-btn-open" data-remote-run="${esc(open)}" data-remote-quiet title="사무실 PC 에서 이 작업의 폴더를 탐색기로 엽니다" ${state.busyCodes.has(open) ? "disabled" : ""}>폴더 열기</button>` : "";
   }
 
   function boardHtml(tab) {
@@ -148,7 +153,7 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
         const desc = job["설명"] ? `<span class="rb-desc">${esc(job["설명"])}</span>` : "";
         return `<div class="rb-row${isRemoteSubJob(job) ? " rb-sub" : ""}${kind === "title" ? " rb-title" : ""}">
             <div class="rb-job"><span class="rb-name" title="${esc(job["설명"] || job["버튼이름"])}">${esc(job["버튼이름"])}${desc}</span>${jobButton(job)}</div>
-            <div class="rb-stat">${kind === "title" ? "" : chipsHtml(byCode[job["작업코드"]], job["작업코드"])}${remoteOpenCode(job, state.jobs) ? chipsHtml(byCode[remoteOpenCode(job, state.jobs)], remoteOpenCode(job, state.jobs)) : ""}</div>
+            <div class="rb-stat">${openButton(job)}${kind === "title" ? "" : chipsHtml(byCode[job["작업코드"]], job["작업코드"])}${remoteOpenCode(job, state.jobs) ? chipsHtml(byCode[remoteOpenCode(job, state.jobs)], remoteOpenCode(job, state.jobs)) : ""}</div>
           </div>`;
       }).join("");
       return `<section class="rb-group">

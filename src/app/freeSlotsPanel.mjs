@@ -25,7 +25,7 @@ const PAGE = 1000;
 const DAYS = [30, 60, 90, 180];
 const MAXQ = [0, 1, 2, 3, 5];
 const LIST_MAX = 300;
-const LIMITS = [5, 10, 20, 50, 0];           // 한 번에 찾을 상품 수 (0 = 전체) — 11-27 대표님: 기본 5상품
+// 한 번에 찾을 상품 수 (0 = 전체) — 11-27 기본 5상품 · 12-02 버튼(5·10·20·50) 대신 직접 입력
 const GAP_KEY = "system_v3_fs_gap";          // 11-27: 간격 · 목록 높이 — 끌어서 조절, 이 브라우저에 기억
 const LIST_KEY = "system_v3_fs_list";
 const COLS_KEY = "system_v3_fs_cols";
@@ -69,6 +69,8 @@ const CSS = `
 .fs-row[hidden]{display:none}
 .fs-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0}
 .fs-lab{color:#556;min-width:52px}
+.fs-limit{display:inline-flex;align-items:center;gap:5px;margin-right:6px}
+.fs-limit input{width:74px;padding:5px 8px;border:1px solid #c8ced6;border-radius:8px;font:inherit;text-align:right}
 .fs-seg{display:inline-flex;border:1px solid #c8ced6;border-radius:8px;overflow:hidden}
 .fs-seg button{border:0;background:#fff;padding:5px 10px;cursor:pointer;font:inherit}
 .fs-seg button+button{border-left:1px solid #e1e5ea}
@@ -191,7 +193,8 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
           <span class="fs-seg">${MAXQ.map((q) => `<button type="button" data-fs-maxq="${q}">${q ? `${q}개 이하` : "0개"}</button>`).join("")}</span>
         </div>
         <div class="fs-row"><span class="fs-lab">상품 수</span>
-          <span class="fs-seg">${LIMITS.map((n) => `<button type="button" data-fs-limit="${n}">${n ? `${n}상품` : "전체"}</button>`).join("")}</span>
+          <span class="fs-limit"><input type="number" min="1" max="9999" step="1" inputmode="numeric" data-fs-limit-in aria-label="한 번에 찾을 상품 수" placeholder="전체"> 상품</span>
+          <span class="fs-seg"><button type="button" data-fs-limit="0" title="갯수 제한 없이 조건에 맞는 상품 전부">전체</button></span>
         </div>
         <div class="fs-row"><span class="fs-lab">매대</span>
           <span class="fs-seg" title="여러 개 고를 수 있음"><button type="button" data-fs-only="">전체</button>${LOWER.map((s) => `<button type="button" data-fs-only="${s}">${FS_SHELVES[FS_SHELVES.indexOf(s) - 1]}·${s}</button>`).join("")}</span>
@@ -354,6 +357,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     $("[data-fs-xxx]").classList.toggle("is-on", st.xxx);
     for (const b of root.querySelectorAll("[data-fs-xmode]")) b.classList.toggle("is-on", b.dataset.fsXmode === st.xxxMode);
     for (const b of root.querySelectorAll("[data-fs-limit]")) b.classList.toggle("is-on", Number(b.dataset.fsLimit) === st.limit);
+    { const li = $("[data-fs-limit-in]"); const want = st.limit > 0 ? String(st.limit) : ""; if (li && root.ownerDocument.activeElement !== li && li.value !== want) li.value = want; }
     applySize();
     $("[data-fs-xxxrow]").hidden = !st.xxx;
     $("[data-fs-slow]").classList.toggle("is-on", st.slowOn);
@@ -589,6 +593,13 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
   });
   // 완료 체크: 상품(대표코드) 단위로 같이 · 머리줄 = 모두
+  // 12-02 상품 수 = 직접 입력 (사장님: 5개 단위 버튼 말고 주관식) — 비우거나 0 이면 전체
+  root.querySelector("[data-fs-limit-in]").addEventListener("change", (e) => {
+    const n = Math.floor(Number(String(e.target.value).replace(/[^\d]/g, "")) || 0);
+    st.limit = Math.max(0, Math.min(9999, n));
+    refresh();
+  });
+  root.querySelector("[data-fs-limit-in]").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
   root.addEventListener("change", (e) => {
     const t = e.target;
     if (t.matches?.("[data-fs-up]")) { uploadDone(t.files?.[0]); t.value = ""; return; }

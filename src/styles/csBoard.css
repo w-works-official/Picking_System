@@ -604,6 +604,24 @@ body.cs-board-workspace {
   max-height: 72px;
 }
 
+/* 12-02 로그 한 줄: 머릿글만 또렷하게 · 세부내용은 작고 흐리게 한 줄 (누르면 전체) */
+.cs-log-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: default;
+}
+.cs-log-line.is-open { white-space: normal; }
+.cs-log-time { color: #9ca3af; font-size: 10px; font-weight: 400; white-space: pre; }
+.cs-log-title { color: #374151; font-weight: 600; }
+.cs-log-count { color: #6b7280; font-size: 10px; font-weight: 700; }
+.cs-log-detail { color: #9ca3af; font-size: 10px; font-weight: 400; }
+.cs-log-line.is-open .cs-log-detail { color: #6b7280; }
+.cs-log-warn .cs-log-title { color: #b91c1c; font-weight: 700; }
+.cs-log-warn .cs-log-detail { color: #c2410c; opacity: 0.75; }
+
 .cs-log-warn {
   min-height: 40px;
   max-height: 120px;

@@ -381,7 +381,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     try {
       status("셀피아 재고 불러오는 중…");
       const hub = { apikey: HUB_KEY, Authorization: `Bearer ${HUB_KEY}` };
-      const rows = await pagedRest(HUB_URL, "sellpia_stock_latest?select=sellpia_sku_code,sellpia_product_code,sellpia_product_name,sellpia_option_name,own_sku,stock&order=sellpia_sku_code.asc", hub, (n) => status(`셀피아 재고 불러오는 중… ${fmt(n)}줄`));
+      const rows = await pagedRest(HUB_URL, "sellpia_stock_latest?select=sellpia_sku_code,sellpia_product_code,sellpia_product_name,sellpia_option_name,own_sku,stock,note:raw_payload->>note,memo:raw_payload->>memo&order=sellpia_sku_code.asc", hub, (n) => status(`셀피아 재고 불러오는 중… ${fmt(n)}줄`));
       let xxx = new Set();
       if (csToken()) {
         try {
@@ -394,7 +394,10 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       st.raw = rows.filter((r) => String(r.own_sku || "").trim()).map((r) => ({
         sku: String(r.sellpia_sku_code || ""), productCode: String(r.sellpia_product_code || ""), product: String(r.sellpia_product_name || ""), option: String(r.sellpia_option_name || ""),
         ownSku: String(r.own_sku || "").trim(), stock: realStock(r.stock), virtual: isVirtualStock(r.stock), xxx: xxx.has(String(r.sellpia_sku_code || "")),
+        ...(r.note == null && r.memo == null ? {} : { note: String(r.note ?? ""), memo: String(r.memo ?? "") }),   // 12-02 허브 업로드가 전달사항·임의필드도 저장 → 두 칸 그대로 (예전 스냅샷은 XX표시 탭)
       }));
+      const withMemo = st.raw.filter((o) => o.note !== undefined).length;
+      if (withMemo) st.xxNote = `허브 전달사항·임의필드 ${fmt(withMemo)}옵션 — ${c2(st.raw)}`;
       st.source = "운영 허브";
       await Promise.all([loadSales(), loadSaved()]);
       compute();

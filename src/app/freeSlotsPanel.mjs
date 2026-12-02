@@ -118,6 +118,12 @@ const CSS = `
 .fs-sp pre{max-height:220px;overflow:auto;background:#f6f8fa;border-radius:6px;padding:6px 8px;font-size:12px;white-space:pre-wrap;margin:6px 0 0}
 .fs-btn-go{background:#1f9d55;border-color:#1f9d55;color:#fff}
 .fs-drop.is-over{background:#e3edff;border-color:#2f6fde}
+.fs-acts{margin:6px 0}.fs-acts .fs-row{margin:4px 0}.fs-acts .fs-lab{min-width:60px;font-weight:600}
+.fs-act{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;min-width:150px;padding:0 12px;border-radius:8px;font-size:13px;line-height:1;white-space:nowrap}
+.fs-act small{font-size:11px;opacity:.75}.fs-drop.fs-act{border-width:1px}
+.fs-cnt{color:#dc2626;font-weight:700}
+.fs-wrap .fs-tbl.is-list tbody tr:not(.fs-blank) td{height:26px;padding-top:0;padding-bottom:0;line-height:26px;vertical-align:middle}
+.fs-tbl.is-list td input[type=checkbox],.fs-tbl.is-list th input[type=checkbox]{margin:0;vertical-align:middle}
 .fs-grip:hover{background:repeating-linear-gradient(90deg,#2f6fde 0 6px,transparent 6px 10px)}
 `;
 
@@ -238,18 +244,21 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     const all = [...p.moves, ...p.overflow];
     const lines = sheetLines(all.slice(0, LIST_MAX));
     const nCheck = st.checked.size;
-    const head = FS_SHEET_COLUMNS.map((t, i) => `<th class="${i === 7 ? "to" : i === 3 || i === 8 ? "c" : ""}">${i === 8 ? `<input type="checkbox" data-fs-checkall title="모두 체크" ${all.length && all.every((m) => !m.to || st.checked.has(m.sku)) ? "checked" : ""}> 완료` : esc(t)}<span class="fs-rz" data-fs-rz="${i}"></span></th>`).join("");
+    const head = FS_SHEET_COLUMNS.map((t, i) => `<th class="${i === 7 ? "to" : i === 3 || i === 8 ? "c" : ""}">${i === 8 ? `<input type="checkbox" data-fs-checkall title="모두 체크" ${all.length && all.every((m) => !m.to || st.checked.has(m.sku)) ? "checked" : ""}> 완료` : i === 2 ? `${esc(t)} <b class="fs-cnt">(${fmt(all.length)}개)</b>` : esc(t)}<span class="fs-rz" data-fs-rz="${i}"></span></th>`).join("");
     const row = (m) => m ? `<tr><td>${esc(m.sku)}</td><td title="${esc(m.product)}">${esc(m.product)}</td><td title="${esc(m.option)}">${esc(m.option)}</td><td class="c">${fmt(m.stock)}</td><td title="${esc(m.note)}">${esc(m.note)}</td><td title="${esc(m.memo)}">${esc(m.memo)}</td><td>${loose(m.from)}</td><td class="to">${m.to ? loose(m.to) : '<span class="fs-bad">자리 없음</span>'}</td><td class="c">${m.to ? `<input type="checkbox" data-fs-check="${esc(m.productCode)}" ${st.checked.has(m.sku) ? "checked" : ""}>` : ""}</td></tr>`
       : `<tr class="fs-blank"><td colspan="${FS_SHEET_COLUMNS.length}"></td></tr>`;
     box.innerHTML = `
-      <div class="fs-row">
-        <button type="button" class="fs-btn" data-fs-excel ${all.length ? "" : "disabled"}>📄 엑셀 다운로드</button>
-        <label class="fs-drop" data-fs-drop title="완료(☑)를 고른 엑셀을 여기에 끌어다 놓거나 눌러서 고르기">📤 엑셀 업로드 <small>(끌어다 놓기)</small><input type="file" accept=".xlsx,.xlsm,.xls" data-fs-up hidden></label>
-        <button type="button" class="fs-btn fs-btn-main" data-fs-save ${nCheck ? "" : "disabled"}>✓ 완료 저장${nCheck ? ` (${fmt(nCheck)})` : ""}</button>
-        <span style="flex:1"></span>
-        <button type="button" class="fs-btn" data-fs-csv title="V3에 저장된 완료 기록 중 바뀐 것 → 셀피아 자사코드 일괄 CSV (옵션코드,자사코드 · 머리줄 없음)">⬇ 매칭엑셀다운로드 (CSV)</button>
-        <button type="button" class="fs-btn fs-btn-main" data-fs-sp-check ${spBusy() ? "disabled" : ""} title="완료 저장한 자사코드를 사무실 PC 가 셀피아와 비교 (업로드 안 함) → 확인 뒤 [셀피아에 적용]">🔄 셀피아 업데이트</button>
-        <span class="fs-status">${esc(st.savedNote)}</span>
+      <div class="fs-acts">
+        <div class="fs-row"><span class="fs-lab">다운로드</span>
+          <button type="button" class="fs-btn fs-act" data-fs-excel ${all.length ? "" : "disabled"} title="화면의 정리 목록 그대로 (완료 칸 ☐/☑ 고르기)">📄 엑셀다운로드 <small>(정리 목록)</small></button>
+          <button type="button" class="fs-btn fs-act" data-fs-csv title="V3에 저장된 완료 기록 중 바뀐 것 → 셀피아 자사코드 일괄 CSV (옵션코드,자사코드 · 머리줄 없음)">📄 엑셀다운로드 <small>(셀피아 CSV)</small></button>
+        </div>
+        <div class="fs-row"><span class="fs-lab">업로드</span>
+          <label class="fs-drop fs-act" data-fs-drop title="완료(☑)를 고른 엑셀을 여기에 끌어다 놓거나 눌러서 고르기">📤 엑셀 업로드 <small>(끌어다 놓기)</small><input type="file" accept=".xlsx,.xlsm,.xls" data-fs-up hidden></label>
+          <button type="button" class="fs-btn fs-btn-main fs-act" data-fs-save ${nCheck ? "" : "disabled"}>✓ 완료 저장${nCheck ? ` (${fmt(nCheck)})` : ""}</button>
+          <button type="button" class="fs-btn fs-btn-main fs-act" data-fs-sp-check ${spBusy() ? "disabled" : ""} title="완료 저장한 자사코드를 사무실 PC 가 셀피아와 비교 (업로드 안 함) → 확인 뒤 [셀피아에 적용]">🔄 셀피아 업데이트</button>
+          <span class="fs-status">${esc(st.savedNote)}</span>
+        </div>
       </div>
       ${spHtml()}
       ${lines.length ? `<div class="fs-scroll"><table class="fs-tbl is-list" style="width:${st.colW.reduce((a, x) => a + x, 0)}px"><colgroup>${st.colW.map((w) => `<col style="width:${w}px">`).join("")}</colgroup><thead><tr>${head}</tr></thead><tbody>
@@ -510,7 +519,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       st.checked.clear();
       await loadSaved();
       compute(); render();
-      status(`✓ ${how}: ${fmt(js.saved)}옵션 완료 저장 (${String(js.at || "").slice(5, 16)}) — [⬇ 매칭엑셀다운로드]로 셀피아에 올리세요`);
+      status(`✓ ${how}: ${fmt(js.saved)}옵션 완료 저장 (${String(js.at || "").slice(5, 16)}) — [엑셀다운로드 (셀피아 CSV)]로 셀피아에 올리세요`);
     } catch (error) { status(`${how} 실패: ${error.message}`, "is-bad"); }
   }
   function saveChecked() {
@@ -538,7 +547,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     const latest = changedLatest(st.saved, st.raw);
     if (!latest.size) { status("셀피아에 올릴 바뀐 자사코드가 없습니다", "is-bad"); render(); return; }
     download(matchingCsv(latest), `자사코드매칭_${stamp()}.csv`, "text/csv");   // 셀피아 세션 규격: 이름에 「자사코드」·「매칭」 · 옵션코드,자사코드 · 머리줄 없음
-    status(`⬇ 매칭 CSV ${fmt(latest.size)}옵션 — 다운로드 폴더 · 작업센터 「셀피아_자사코드적용_점검」으로 확인 가능`);
+    status(`⬇ 셀피아 CSV ${fmt(latest.size)}옵션 — 다운로드 폴더 · 작업센터 「셀피아_자사코드적용_점검」으로 확인 가능`);
     render();
   }
 

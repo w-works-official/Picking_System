@@ -77,6 +77,10 @@ const CSS = `
 .fs-btn:disabled{opacity:.5;cursor:default}
 .fs-btn-main{background:#2f6fde;border-color:#2f6fde;color:#fff}
 .fs-status{color:#556;font-size:13px}
+.fs-guide{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;background:#fffbeb;color:#556;font-size:12.5px}
+.fs-guide b{color:#111827;font-size:13px}
+.fs-guide i{font-style:normal;font-weight:800;color:#b91c1c;font-family:ui-monospace,Consolas,monospace;margin-right:5px}
+.fs-guide u{text-decoration:none;font-weight:700;color:#111827}
 .fs-loose{background:#ffeb3b;color:inherit;padding:0 2px;border-radius:3px;font-weight:800}
 .fs-status.is-bad{color:#c0392b}
 .fs-tbl{border-collapse:collapse;width:100%;font-size:13px}
@@ -161,6 +165,12 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
 
   root.innerHTML = `
     <div class="fs-wrap">
+      <div class="fs-guide" title="2026-12-02 사장님 정리">
+        <b>자사코드 X 표기</b>
+        <span><i>X[자사코드]</i> 재고가 어느 정도 남음 — 판매 유지, 재고 소진 뒤 단종 · <u>자사코드 그대로</u></span>
+        <span><i>XX[자사코드]</i> 재고가 거의 없음 — 판매는 유지하지만 <u>30열로 바로 내려도 되는 상품</u></span>
+        <span><i>XXX[30열 자사코드]</i> XX 에서 <u>판매도 끊긴 상품</u></span>
+      </div>
       <div class="fs-row">
         <button type="button" class="fs-btn fs-btn-main" data-fs-load>⟳ 불러오기</button>
         <label class="fs-btn" title="DB1 PC LIST · DB2 AC-LIST 파일 그대로 (둘 다 한 번에 골라도 됨)">📥 셀피아 엑셀 (DB1 · DB2)<input type="file" accept=".xlsx,.xlsm,.xls" multiple data-fs-file hidden></label>

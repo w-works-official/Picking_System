@@ -14,7 +14,8 @@ import {
   remoteJobKind,
   remoteQueueByCode,
   remoteRunnerStates,
-} from "../domain/remoteBoard.mjs?v=20261103-autohide2";
+  remoteOpenCode,
+} from "../domain/remoteBoard.mjs?v=20261202-open1";
 
 const POLL_MS = 10000;
 
@@ -109,7 +110,10 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
     if (kind === "title") return "";
     if (kind === "board") return `<a class="rb-btn" href="${REMOTE_BOARD_PAGE}" target="_blank" rel="noopener" title="카메라·사진이 필요한 작업이라 원격 실행 보드에서 엽니다">보드에서</a>`;
     if (kind === "mock") return `<button type="button" class="rb-btn" data-remote-mock="${code}">적용</button>`;
-    return `<button type="button" class="rb-btn" data-remote-run="${code}" ${busy}>적용</button>`;
+    // 12-02 [파일 열기]: 사무실 PC 에서 오늘 만든 엑셀을 엶 (시트에 열기 작업이 등록돼 있을 때만 보임)
+    const open = remoteOpenCode(job, state.jobs);
+    const openBtn = open ? `<button type="button" class="rb-btn rb-btn-open" data-remote-run="${esc(open)}" data-remote-quiet title="사무실 PC 에서 오늘 만든 파일을 엑셀로 엽니다" ${state.busyCodes.has(open) ? "disabled" : ""}>파일 열기</button>` : "";
+    return `<button type="button" class="rb-btn" data-remote-run="${code}" ${busy}>적용</button>${openBtn}`;
   }
 
   function boardHtml(tab) {
@@ -144,7 +148,7 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
         const desc = job["설명"] ? `<span class="rb-desc">${esc(job["설명"])}</span>` : "";
         return `<div class="rb-row${isRemoteSubJob(job) ? " rb-sub" : ""}${kind === "title" ? " rb-title" : ""}">
             <div class="rb-job"><span class="rb-name" title="${esc(job["설명"] || job["버튼이름"])}">${esc(job["버튼이름"])}${desc}</span>${jobButton(job)}</div>
-            <div class="rb-stat">${kind === "title" ? "" : chipsHtml(byCode[job["작업코드"]], job["작업코드"])}</div>
+            <div class="rb-stat">${kind === "title" ? "" : chipsHtml(byCode[job["작업코드"]], job["작업코드"])}${remoteOpenCode(job, state.jobs) ? chipsHtml(byCode[remoteOpenCode(job, state.jobs)], remoteOpenCode(job, state.jobs)) : ""}</div>
           </div>`;
       }).join("");
       return `<section class="rb-group">
@@ -204,10 +208,10 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
     }
   }
 
-  async function run(code) {
+  async function run(code, quiet = false) {
     const job = state.jobs.find((entry) => entry["작업코드"] === code);
     if (!job) return;
-    if (!window.confirm(`'${job["버튼이름"]}' 을(를) 실행할까요?\n(사무실 PC 에서 실행됩니다)`)) return;
+    if (!quiet && !window.confirm(`'${job["버튼이름"]}' 을(를) 실행할까요?\n(사무실 PC 에서 실행됩니다)`)) return;
     state.busyCodes.add(code);
     render();
     try {
@@ -251,7 +255,7 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
   function onClick(event) {
     const target = event.target;
     const runBtn = target.closest("[data-remote-run]");
-    if (runBtn) { if (!runBtn.disabled) void run(runBtn.dataset.remoteRun); return; }
+    if (runBtn) { if (!runBtn.disabled) void run(runBtn.dataset.remoteRun, runBtn.hasAttribute("data-remote-quiet")); return; }
     const cancelBtn = target.closest("[data-remote-cancel]");
     if (cancelBtn) { void cancel(cancelBtn.dataset.remoteCancel, cancelBtn.dataset.remoteStatus); return; }
     const manyBtn = target.closest("[data-remote-cancel-many]");

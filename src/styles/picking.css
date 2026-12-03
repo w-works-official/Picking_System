@@ -6726,13 +6726,13 @@ button.metric-toggle {
 /* 검품 표: 셀피아코드를 자사코드 밑으로 (2026-10-27 대표님 요청). 글자 크기·색은 그대로.
    셀피아코드 칸(92px)이 빠진 만큼 표 최소 폭도 102px 줄어듭니다. 작업완료 표는 그대로. */
 .inspection-item-table.is-code-stacked .workflow-item-row {
-  min-width: 1778px;
-  grid-template-columns: 52px 168px 380px 50px 260px 84px 148px 74px 180px 180px 96px;
+  min-width: 1908px;
+  grid-template-columns: 52px 168px 380px 50px 260px 84px 148px 74px 180px 180px 96px 130px;
 }
 
 .inspection-item-table.is-code-stacked.has-label-number .workflow-item-row {
-  min-width: 1868px;
-  grid-template-columns: 52px 82px 168px 380px 50px 260px 84px 148px 74px 180px 180px 96px;
+  min-width: 1998px;
+  grid-template-columns: 52px 82px 168px 380px 50px 260px 84px 148px 74px 180px 180px 96px 130px;
 }
 
 .workflow-code-stack {
@@ -7034,11 +7034,13 @@ button.photo-viewer-star:hover { background: rgba(15, 23, 42, .85); color: #facc
 .photo-viewer-strip-note { align-self: center; font-size: 12px; color: #64748b; white-space: nowrap; }
 
 /* 11-09 검품 주문창: 상품순서번호 칸 — 머리글 한 줄 · 번호 밑 [바변경] 미니메모 */
-.inspection-item-table .workflow-item-row { grid-template-columns: 84px 168px 380px 50px 260px 84px 148px 92px 74px 180px 180px 96px; min-width: 1912px; }
-.inspection-item-table.has-label-number .workflow-item-row { grid-template-columns: 84px 82px 168px 380px 50px 260px 84px 148px 92px 74px 180px 180px 96px; min-width: 2002px; }
-.inspection-item-table.is-code-stacked .workflow-item-row { grid-template-columns: 84px 168px 380px 50px 260px 84px 148px 74px 180px 180px 96px; min-width: 1810px; }
-.inspection-item-table.is-code-stacked.has-label-number .workflow-item-row { grid-template-columns: 84px 82px 168px 380px 50px 260px 84px 148px 74px 180px 180px 96px; min-width: 1900px; }
+.inspection-item-table .workflow-item-row { grid-template-columns: 84px 168px 380px 50px 260px 84px 148px 92px 74px 180px 180px 96px 130px; min-width: 2042px; }
+.inspection-item-table.has-label-number .workflow-item-row { grid-template-columns: 84px 82px 168px 380px 50px 260px 84px 148px 92px 74px 180px 180px 96px 130px; min-width: 2132px; }
+.inspection-item-table.is-code-stacked .workflow-item-row { grid-template-columns: 84px 168px 380px 50px 260px 84px 148px 74px 180px 180px 96px 130px; min-width: 1940px; }
+.inspection-item-table.is-code-stacked.has-label-number .workflow-item-row { grid-template-columns: 84px 82px 168px 380px 50px 260px 84px 148px 74px 180px 180px 96px 130px; min-width: 2030px; }
 .inspection-item-table .workflow-item-header > span:first-child { white-space: nowrap; }
+/* 12-03 검품 표 맨 끝 「업체」(셀피아 매입처) 칸 */
+.inspection-item-table .workflow-vendor-cell { font-size: 13px; font-weight: 600; color: #334155; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
 .inspection-item-table .workflow-seq-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .bar-change-memo { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 8px; border: 1.5px solid #fca5a5; border-radius: 8px; background: #fff1f2; color: #dc2626; font-style: normal; font-size: 13px; font-weight: 1000; line-height: 1.15; white-space: nowrap; box-shadow: 0 1px 2px rgba(220, 38, 38, .12); }
 .bar-change-memo b { color: #dc2626 !important; font-size: 12px; font-weight: 1000; }

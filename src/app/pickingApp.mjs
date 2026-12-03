@@ -34,6 +34,7 @@ import {
 } from "../domain/skuInboundSchedule.mjs?v=20261001-sku-schedule1";
 import { createAlimtalkSendAdapter } from "../adapters/alimtalkSendAdapter.mjs?v=20260728-alimtalk-history2";
 import { isBareGpaOwnCode, isGoldOwnCode, isOrGoldItem } from "../domain/gold.mjs?v=20261012-or-badge1";
+import { supplierName } from "../domain/shipOrderMatch.mjs?v=20261111-name5";   // 12-03 검품 표 맨 끝 「업체」 칸
 import { alimtalkSendLogAnchor, alimtalkSendLogCode, alimtalkSendNaturalKey, appendAlimtalkSendLog, formatAlimtalkInboundExpectedDate, hasTomorrowShippingManagementMemo, normalizeAlimtalkSendLog, resolveAlimtalkTemplate } from "../domain/alimtalk.mjs?v=20260804-send-log-anchor2";
 import { receiptBusinessDayKeys, receiptBusinessDaysSince } from "../domain/businessDays.mjs?v=20260728-receipt-business-days1";
 import { inspectionHoldCsAction } from "../domain/csHoldTransition.mjs?v=20260731-inspection-hold-cs1";
@@ -2903,6 +2904,7 @@ function renderInspectionItemHeader(includeLabelNo = false, totalQty = null) {
     <span>셀피아 주문메모</span>
     <span>상품 확인메모</span>
     <span>상태</span>
+    <span>업체</span>
   </div>`;
 }
 
@@ -4830,6 +4832,7 @@ function renderInspectionPanels(options = {}) {
               ${reopenButton}
               ${partialHoldReleaseButton}
             </small>
+            <span class="workflow-vendor-cell" title="${escapeHtml(item.raw?.sellpia_supplier_cell_raw || "")}">${escapeHtml(supplierName(item.raw?.sellpia_supplier_cell_raw) || "-")}</span>
           </div>`;
         })
         .join("")}

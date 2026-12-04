@@ -14,7 +14,7 @@ assert.equal(MENT_SAVED, 3);
 
 // 화면: 가짜 DOM 없이 계약만
 const html = readFileSync(new URL("../cs/index.html", import.meta.url), "utf8");
-assert.match(html, /<div class="vo-row">\s*<div class="vo-box" data-vendor-order>[\s\S]*?<div class="vm-box" data-vendor-ment><\/div>\s*<\/div>/, "주문서 올리기 옆");
+assert.match(html, /<div class="vo-row">[\s\S]*?<div class="vm-box" data-vendor-ment><\/div>\s*<div class="vo-box" data-vendor-order>/, "12-04 전체 멘트(왼쪽) · 주문서 올리기(오른쪽)");
 const slots = readFileSync(new URL("../src/app/msnSlots.mjs", import.meta.url), "utf8");
 assert.match(slots, /placeholder="Tab\(\+←→ 또는 숫자\)"/, "안내는 Tab 만");
 assert.ok(!/placeholder="보낼 답변/.test(slots), "나머지 설명 지움");

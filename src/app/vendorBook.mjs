@@ -42,7 +42,10 @@ export function vendorBookHtml(book, { dirty = new Map(), pendingDel = "", me = 
   }).join("");
   return `${mine}<div class="vb-head"><div class="vb-users">${head}</div>
       <button type="button" class="cs-btn cs-btn-primary vb-save" data-vb-act="save"${dirty.size ? "" : " disabled"}>저장</button></div>
-    <div class="vb-add"><input data-vb-new placeholder="업체명" maxlength="40"><button type="button" class="cs-btn" data-vb-act="add">추가</button></div>
+    <div class="vb-add"><input data-vb-new placeholder="업체명" maxlength="40"><button type="button" class="cs-btn" data-vb-act="add">추가</button>
+      <button type="button" class="cs-btn vb-xl" data-vb-act="xlsdown" title="지금 목록을 엑셀 양식으로 받기 (업체명 · 사용자 1~4 카톡방 이름)">⬇ 엑셀</button>
+      <button type="button" class="cs-btn vb-xl" data-vb-act="xlsup" title="고친 엑셀 올리기 — 없는 업체는 추가 · 적힌 카톡방 이름만 바꿈 (빈 칸·삭제는 그대로)">⬆ 업로드</button>
+      <input type="file" data-vb-file accept=".xlsx" hidden></div>
     <div class="vb-list">${rows || '<p class="cs-note">등록된 업체 없음</p>'}</div>`;
 }
 
@@ -131,6 +134,8 @@ export function mountVendorBook({ document, window, root, post, isLive = () => t
     const delName = e.target.closest("[data-vb-del]")?.dataset.vbDel;
     if (st.busy) return;
     if (act === "save") { await save(); return; }
+    if (act === "xlsdown") { await xlsDown(); return; }
+    if (act === "xlsup") { if (!isLive()) { note("시트 연결 후", "bad"); return; } box.querySelector("[data-vb-file]")?.click(); return; }
     if (act === "add") {
       const inp = box.querySelector("[data-vb-new]");
       const name = String(inp?.value || "").replace(/\s+/g, " ").trim();
@@ -153,6 +158,50 @@ export function mountVendorBook({ document, window, root, post, isLive = () => t
       await call({ action: "vendorEdit", ops: [{ op: "del", name: delName }] }, `${delName} 삭제됨`);
     }
   });
+  // 12-04 엑셀 양식 받기 · 올리기 (업체명 | 사용자 1~4 카톡방 이름)
+  async function xlsDown() {
+    const { buildXlsx } = await import("../domain/xlsxWriter.mjs?v=20261201-tax3");
+    const users = Array.from({ length: VENDOR_SLOTS }, (_, i) => st.book.users?.[i] || `사용자 ${i + 1}`);
+    const rows = sortVendors(st.book.vendors).map((v) => [v.name, ...Array.from({ length: VENDOR_SLOTS }, (_, i) => v.rooms?.[i] || "")]);
+    const bytes = buildXlsx({ sheetName: "거래처 등록", columns: [{ title: "업체명", width: 22 }, ...users.map((u) => ({ title: u, width: 22 }))], rows: rows.length ? rows : [["", "", "", "", ""]] });
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const a = document.createElement("a");
+    const d = new Date();
+    a.href = url; a.download = `거래처등록_${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.xlsx`;
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 3000);
+    note(`엑셀 양식 받음 — ${rows.length}곳 (다운로드 폴더)`, "ok");
+  }
+  async function xlsUp(file) {
+    if (!file) return;
+    const { readSheetGrid } = await import("../domain/orderSheet.mjs?v=20261201-tax1");
+    let grid;
+    try { grid = await readSheetGrid(new Uint8Array(await file.arrayBuffer())); } catch (error) { note(`엑셀을 읽지 못함: ${error?.message || error}`, "bad"); return; }
+    const head = (grid[0] || []).map((x) => String(x || "").trim());
+    if (head[0] !== "업체명") { note("첫 줄 첫 칸이 '업체명'인 양식이 아닙니다 — [⬇ 엑셀]로 받은 양식을 써 주세요", "bad"); return; }
+    const ops = []; let adds = 0, rooms = 0;
+    const seen = new Set();
+    for (const row of grid.slice(1)) {
+      const name = String(row[0] || "").replace(/\s+/g, " ").trim();
+      if (!name || seen.has(vendorKey(name))) continue;
+      seen.add(vendorKey(name));
+      const cur = st.book.vendors.find((v) => vendorKey(v.name) === vendorKey(name));
+      if (!cur) { ops.push({ op: "add", name }); adds++; }
+      for (let i = 0; i < VENDOR_SLOTS; i++) {
+        const room = String(row[i + 1] || "").trim().slice(0, 60);
+        if (room && room !== String(cur?.rooms?.[i] || "").trim()) { ops.push({ op: "room", name: cur?.name || name, i, room }); rooms++; }
+      }
+    }
+    if (!ops.length) { note("엑셀과 지금 목록이 같습니다 — 바꿀 것 없음", "ok"); return; }
+    if (!window.confirm(`엑셀 반영: 새 업체 ${adds}곳 추가 · 카톡방 이름 ${rooms}칸 바꿈\n(빈 칸과 엑셀에 없는 업체는 그대로 둡니다 · 삭제는 화면의 [삭제]로만)\n반영할까요?`)) { note("엑셀 반영을 취소했습니다"); return; }
+    await call({ action: "vendorEdit", ops }, `엑셀 반영 — 추가 ${adds}곳 · 카톡방 ${rooms}칸`);
+  }
+  box.addEventListener("change", (e) => {
+    if (!e.target.hasAttribute("data-vb-file")) return;
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!st.busy) xlsUp(f);
+  });
+
   // 주문서를 올리면 (vendorOrder) 그 업체들 사용 기록 · 새 업체 자동 추가
   window.addEventListener(VENDOR_USED_EVENT, (e) => {
     const names = (e.detail?.names || []).filter(Boolean);

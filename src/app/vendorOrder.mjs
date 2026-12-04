@@ -277,9 +277,13 @@ export function mountVendorOrder({ document, window, storage, panel }) {
     const nomatch = st.vendors.filter((v) => slotOf(v, nm) < 0).map((v) => v.vendor);
     const matched = st.vendors.filter((v) => slotOf(v, nm) >= 0);
     const picked = matched.filter((v) => !v.off).length;
-    for (const [act, on] of [["pickall", picked < matched.length], ["picknone", picked > 0]]) {
-      const b = $(`[data-vo-act=${act}]`);
-      if (b) b.disabled = st.busy || !matched.length || !on;
+    const pa = panel.root.querySelector("[data-vo-act=pickall]");   // 12-04 전체 선택 하나로 — 다 선택돼 있으면 색 반전, 누르면 전체 해제
+    if (pa) {
+      const all = matched.length > 0 && picked === matched.length;
+      pa.disabled = st.busy || !matched.length;
+      pa.classList.toggle("is-on", all);
+      pa.setAttribute("aria-pressed", String(all));
+      pa.title = all ? "모두 선택됨 — 누르면 전체 해제" : "업체 전체 선택 — 한 번 더 누르면 전체 해제";
     }
     const pickInfo = $("[data-vo-picked]");
     if (pickInfo) pickInfo.textContent = matched.length ? `선택 ${picked} / ${matched.length}곳` : "";
@@ -449,15 +453,19 @@ export function mountVendorOrder({ document, window, storage, panel }) {
     else if (b.dataset.voAct === "taxform") taxForm();
     else if (b.dataset.voAct === "restore") { if (window.confirm("이 화면에서 F 리스트에 넣은 입고를 모두 취소하고, 처음 올린 파일 그대로 되돌립니다. 되돌릴까요?")) reader.restore().catch((error) => say(`되돌리지 못했습니다: ${error?.message || error} — 엑셀에서 파일을 닫고 다시`, "is-bad")); }
     else if (b.dataset.voAct === "apply") apply();
-    else if (b.dataset.voAct === "pickall" || b.dataset.voAct === "picknone") {   // 전체 선택 / 선택 해제
-      const off = b.dataset.voAct === "picknone";
-      st.vendors.forEach((v) => { v.off = off; });
-      renderList();
-    }
     else if (b.dataset.voAct === "memo-reset") { memoEl.value = DEFAULT_ORDER_MEMO; memoEl.dispatchEvent(new window.Event("input")); }
   });
   // 슬롯 번호를 누르면 그 업체를 빼기/넣기 (초록 테두리 = 보냄 대상)
   panel.root.addEventListener("click", (e) => {
+    if (e.target.closest("[data-vo-act=pickall]")) {    // 12-04 전체 선택 ↔ 전체 해제 (한 버튼)
+      if (st.busy) return;
+      const nm = names();
+      const matched = st.vendors.filter((v) => slotOf(v, nm) >= 0);
+      const all = matched.length > 0 && matched.every((v) => !v.off);
+      st.vendors.forEach((v) => { v.off = all; });
+      renderList();
+      return;
+    }
     const rd = e.target.closest("[data-vo-read]");
     if (rd) { const v = st.vendors[Number(rd.dataset.voRead)]; if (v) reader.open(v, slotOf(v, names())); return; }
     const no = e.target.closest(".msn-no");

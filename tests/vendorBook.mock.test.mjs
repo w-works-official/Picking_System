@@ -28,7 +28,7 @@ assert.doesNotMatch(vendorPanel.slice(0, vendorPanel.indexOf("거래처 카톡 �
 
 const app = readFileSync(new URL("../src/app/csBoardApp.mjs", import.meta.url), "utf8");
 assert.match(app, /if \(tab === "vendor"\) openVendorBook\(\);/);
-assert.match(app, /import\("\.\/vendorBook\.mjs\?v=20261126-vb2"\)/);
+assert.match(app, /import\("\.\/vendorBook\.mjs\?v=20261204-xl1"\)/);
 const order = readFileSync(new URL("../src/app/vendorOrder.mjs", import.meta.url), "utf8");
 assert.match(order, /system-v3-vendor-used/);
 

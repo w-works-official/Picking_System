@@ -154,6 +154,7 @@
   · 수집기 본체 파일은 그대로 — 수집이 끝난 결과 파일에 토스 줄을 덧붙임 (자동 수집도 같음) · 읽기(GET)만
   · 키 파일이 없으면 업체 결과 '키 없음' 으로 알림
 
+1.51 (2026-12-04) 스마트스토어 로그인에 '현재 로그인 중인 네이버 아이디' 화면이 나오면 그 아이디 상자를 자동으로 누름 (그 뒤 퀴즈·인증은 예전처럼 원격 로그인 창)
 1.50 (2026-12-04) 메이크샵 리뷰 목록이 '불러오는 중'에서 멈춰 '파워리뷰 표를 못 읽음' 오류가 하루 종일 나던 것 → 한 번 더 읽고, 그래도 안 되면 '로그인 필요'로 알림 ([🔑 로그인] 메이크샵으로 풀림)
 1.49 (2026-11-30) 올린 기록에서 빠진 옛 파일(가장 최근에 올린 파일보다 오래된 것)은 다시 올리지 않고 기록만 채움 — 1.48 로 바꾼 직후 한 바퀴(15~30분)도 없앰
 1.48 (2026-11-30) 결과 파일이 200개를 넘으면 옛 파일을 매번 처음부터 다시 올려 한 바퀴에 15~30분씩 웹 요청(로그인 · 업데이트)을 못 받던 것 → 폴더에 남아 있는 파일의 올린 기록은 지우지 않음
@@ -200,7 +201,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-LINK_VER = "1.50 (2026-12-04)"
+LINK_VER = "1.51 (2026-12-04)"
 LINK_NOTE = "옛 결과 파일을 매번 다시 올리던 것 고침 (올린 기록을 200개만 남기던 것 → 폴더에 있는 파일은 모두 기억) · 결과를 시트에 올리는 동안에도 웹에 '바쁨' 신호를 보냄 (웹이 'PC 꺼짐'으로 착각하지 않게) · 톡톡 방 목록을 못 받으면 '정상 · 0개' 대신 이유(톡톡 요청 수 · 마지막 주소 · 화면)를 웹에 표시 · 기다리는 시간 30초 · 메이크샵 리뷰 적립금을 리뷰마다 (사진 리뷰 · 글 리뷰 % 따로) · 상담톡에 스마트스토어 톡톡 읽기 상태(로그인 필요 · 방 개수 · 시각)를 웹으로 보냄 · 지난 답변 모으기 6개월까지(메이크샵 글 700 · 리뷰 150쪽 · 지그재그 주문문의 400 · 에이블리 방 400) · 스마트스토어 톡톡 방 목록 → 💬 상담톡(5분마다 · 방을 열지 않음 · 마지막 메시지만) · 지난 게시판·리뷰 답변 모으기(요청 파일이 있을 때 한 번 · 읽기만 · 수집\\_이력\\ 에 글만) · 게시판·리뷰 자동 수집 기본 켜짐(20분마다 · 08:30부터, 한 번만 켜 둠 — 웹 설정에서 끄거나 간격 바꾸면 그대로) · 스마트스토어 톡톡 구조 확인(한 번만 · 읽기만 · 요청 주소와 칸 이름만 _talk_probe.json 에, 고객 이름·대화 글은 안 남김) · 에이블리 로그인 판정을 실제 판매자 API 응답으로 (풀린 세션을 로그인됨으로 착각하던 것) · 사람 로그인 15분 · 원격 로그인: 퀴즈가 네이버 로그인 창(팝업)이나 화면 아래에 떠도 그 화면을 보여 줌 · 아트피어스/14K 구분 · 리포트 입력칸 비우기"
 POLL_SEC = 15
 HOT_POLL_SEC = 3          # 1.9: CS 화면이 열려 있으면(시트 v8 이 hot 으로 알려 줌) 3초마다 — 요청한 창이 빨리 뜨게
@@ -3238,8 +3239,15 @@ def native_login(G, v, progress, say, creds=None, d=None, wait_sec=None, auto_se
             return dict(state="ok", note="이미 로그인됨")
         progress(f"{v}: 자동 로그인 한 번 시도 중… (막히면 그 창에서 직접 로그인하시면 됩니다)")
         use = given or (lambda c: (c["id"], c["pw"]) if c else None)(load_cred(d, v) if d is not None else None)
+        picked = v == "스마트스토어" and pick_current_naver_account(pg)   # 1.51: '현재 로그인 중인 네이버 아이디' 화면이면 그 아이디를 누름
+        if picked:
+            say(f"🔑 {v}: '현재 로그인 중인 네이버 아이디' 상자를 누름")
+            sleep(2)
         try:
-            how = (fill_login(pg, use[0], use[1]) or "아이디·비밀번호 입력 후 로그인") if use else autologin_saved(pg)
+            if picked and logged_in_somewhere(br, v):
+                how = "현재 로그인 중인 네이버 아이디로 들어감"
+            else:
+                how = (fill_login(pg, use[0], use[1]) or "아이디·비밀번호 입력 후 로그인") if use else autologin_saved(pg)
         except Exception as e:
             how = f"자동 입력 못 함 ({str(e)[:60]})"
         say(f"🔑 {v}: {how}")
@@ -3259,7 +3267,11 @@ def native_login(G, v, progress, say, creds=None, d=None, wait_sec=None, auto_se
                 progress(f"{v}: 자동 로그인이 막혔습니다 — V3 CS 관리에 뜬 [🧩 원격 로그인] 창에서 퀴즈 정답을 넣거나, 수집기 PC 크롬 창에서 직접 로그인 (최대 {mins}분)")
             t1 = time.time()
             try:
+                n_pick = 0
                 while time.time() - t1 < wait_sec and not logged_in_somewhere(br, v):
+                    if v == "스마트스토어" and n_pick < 3 and pick_current_naver_account(pg):   # 1.51: 기다리는 동안 그 화면이 다시 나오면 또 누름 (최대 3번)
+                        n_pick += 1
+                        say(f"🔑 {v}: '현재 로그인 중인 네이버 아이디' 상자를 누름 ({n_pick})")
                     if use:                            # 1.18: 칸이 비어 있으면 저장된 아이디·비밀번호를 다시 얹어 둠 (로그인은 사람이)
                         prefill_login(pg, use[0], use[1])
                     remote.step(pg)
@@ -3451,6 +3463,43 @@ def submit_login(pg):
         pass
     pg.locator("input[type=password]").first.press("Enter")
     return "Enter 로 로그인"
+
+
+NAVER_CUR_ACCOUNT_JS = r"""() => {
+  // 1.51: 커머스ID 로그인의 '현재 로그인 중인 네이버 아이디' 상자 — 그 제목 아래의 누를 수 있는 칸(계정 카드) 가운데 좌표
+  const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 40 && r.height > 20 && getComputedStyle(el).visibility !== 'hidden'; };
+  const heads = [...document.querySelectorAll('body *')].filter((el) => el.children.length <= 3 && /현재 로그인 중인 네이버 아이디/.test(el.textContent || '') && (el.textContent || '').length < 60);
+  for (const h of heads) {
+    let box = h.parentElement;
+    for (let up = 0; box && up < 4; up++, box = box.parentElement) {
+      const hb = h.getBoundingClientRect();
+      const cands = [...box.querySelectorAll('a, button, [role=button], li, [onclick]')]
+        .filter((el) => vis(el) && !el.contains(h) && el.getBoundingClientRect().top >= hb.bottom - 2 && /네이버|@|\*/.test(el.textContent || ''));
+      if (cands.length) {
+        const el = cands.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height)[0];
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2, text: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30) };
+      }
+    }
+  }
+  return null;
+}"""
+
+
+def pick_current_naver_account(pg):
+    """1.51 스마트스토어(커머스ID) 로그인에 '현재 로그인 중인 네이버 아이디' 상자가 있으면 눌러서 그 아이디로 들어감 (아이디·비번 입력 없음). 누르면 True"""
+    try:
+        hit = pg.evaluate(NAVER_CUR_ACCOUNT_JS)
+    except Exception:
+        return False
+    if not hit:
+        return False
+    try:
+        pg.mouse.click(hit["x"], hit["y"])
+        pg.wait_for_timeout(3000)
+        return True
+    except Exception:
+        return False
 
 
 def autologin_saved(pg):

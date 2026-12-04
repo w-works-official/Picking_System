@@ -2693,3 +2693,4 @@ body.cs-board-workspace { font-weight: 500; -webkit-font-smoothing: antialiased;
 /* 12-04 거래처 둘째 줄 버튼 · 전체 멘트(왼쪽) : 주문서(오른쪽) · 전체 선택 켜짐 = 색 반전 */
 .vo-btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 12px 2px; }
 .vo-btnrow .vo-pickall.is-on { background: #fff; color: #15803d; border: 2px solid #16a34a; }
+.vb-add .vb-xl { padding: 4px 8px; font-size: 12px; white-space: nowrap; }   /* 12-04 거래처 등록 엑셀 받기·올리기 */

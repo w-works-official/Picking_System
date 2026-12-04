@@ -2113,7 +2113,13 @@ function barChangeInfo(item) {
   if (ably) return ably;
   const raw = `${item?.optionName || ""} ${item?.raw?.p_option || ""} ${item?.raw?.option_name || ""}`;
   const m = /바\s*(?:길이\s*)?변경([^,;|\r\n]{0,48})/i.exec(raw);
-  if (!m) return null;
+  if (!m) {
+    // 12-04 "바길이 6,라블렛으로 변경" · "바 길이 6, 롱바로 변경" — 바길이 숫자 뒤에 '변경' 이 붙은 꼴 (사장님 12-04)
+    const b = /바\s*길이\s*[:：]?\s*(\d{1,2}(?:\.\d)?)\s*(?:mm)?\s*[,，]?\s*([^,;|\/\r\n]{0,16}?)\s*변경/i.exec(raw);
+    if (!b || /(?:없음|안\s*함|미\s*변경)/.test(b[2])) return null;
+    if (/^\s*[:：]?\s*(?:없음|안\s*함|x\b|no\b)/i.test(raw.slice(b.index + b[0].length))) return null;
+    return { length: `${b[1]}mm` };
+  }
   if (/^\s*(?:\([^)]*\))?\s*[:：]?\s*(?:없음|안\s*함|미사용|선택\s*안|x\b|no\b)/i.test(m[1])) return null;
   if (/\(\s*기본\s*\)/.test(m[1])) return null;
   const len = /(\d+(?:\.\d+)?)\s*mm/i.exec(m[1]);
@@ -2137,8 +2143,10 @@ function setAblyBarOrders(orders = [], { keep = false } = {}) {
 function ablyBarOption(item) {
   const ord = String(item?.orderGroupNo || item?.raw?.ord_no || "").trim();
   if (!item?.ably && !(ord && ABLY_BAR_ORDERS.has(ord))) return null;
-  const m = /^\s*(\d{1,2}(?:\.\d)?)\s*(?:mm)?\s*,\s*([^,]{1,12}?)\s*$/i.exec(String(item?.optionName || item?.raw?.p_option || ""));
-  if (!m || !/일반|바|롱|숏/.test(m[2])) return null;
+  // 12-04 "실버/2개↑구매시 증정/바 길이 6,라블렛" 처럼 앞에 다른 옵션이 붙어 오면 맨 끝 칸만 봄
+  const last = String(item?.optionName || item?.raw?.p_option || "").split("/").pop();
+  const m = /^\s*(?:바\s*길이\s*[:：]?\s*)?(\d{1,2}(?:\.\d)?)\s*(?:mm)?\s*,\s*([^,]{1,12}?)\s*$/i.exec(last);
+  if (!m || !/일반|바|롱|숏|라블렛/.test(m[2])) return null;
   const n = Number(m[1]);
   return n >= 4 && n <= 20 ? { length: `${m[1]}mm` } : null;
 }
@@ -10768,6 +10776,30 @@ async function toggleSelectedInspectionHold(orderGroupNo = state.selectedInspect
   focusInspectionInvoiceInputForNextScan();
 }
 
+// 12-04 검품 화면 어디서나 오른쪽 버튼 두 번(0.6초 안) → 지금 열린 주문의 [배송보류 해제] 와 똑같이 처리 (사장님 12-04)
+//  · 화면에 [배송보류 해제] 버튼이 보일 때만 동작 · 입력칸 안의 오른쪽 클릭(붙여넣기)은 그대로 둠
+let holdRightClickAt = 0;
+function visibleHoldReleaseButton() {
+  return [...document.querySelectorAll('button[data-action="inspection-hold-release"]')]
+    .find((b) => !b.disabled && b.offsetParent !== null && b.getClientRects().length > 0) || null;
+}
+function releaseHoldByDoubleRightClick(event) {
+  if (event.defaultPrevented) return;
+  const target = event.target instanceof Element ? event.target : null;
+  if (target?.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]')) return;
+  const button = visibleHoldReleaseButton();
+  if (!button) { holdRightClickAt = 0; return; }
+  event.preventDefault();
+  const now = Date.now();
+  if (now - holdRightClickAt <= 600) {
+    holdRightClickAt = 0;
+    button.click();
+    return;
+  }
+  holdRightClickAt = now;
+  toast("오른쪽 버튼을 한 번 더 누르면 배송보류가 해제됩니다.");
+}
+
 // 검품 배송보류 ON/해제가 끝나면 송장입력창으로 이동 + 전체 선택 → 다음 송장을 바로 찍을 수 있게 (2026-10-28).
 function focusInspectionInvoiceInputForNextScan() {
   window.setTimeout(() => {
@@ -12321,6 +12353,7 @@ function bindEvents() {
   // Capture this before thumbnail/modal handlers so a photo-card right click is
   // never mistaken for the normal image-click interaction in a browser.
   document.addEventListener("contextmenu", openProductPhotoLibraryContextMenuFromEvent, true);
+  document.addEventListener("contextmenu", releaseHoldByDoubleRightClick);
   document.addEventListener("click", (event) => {
     const action = event.target.closest("[data-photo-library-context-action]");
     if (action) {

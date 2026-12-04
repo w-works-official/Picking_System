@@ -70,15 +70,17 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
   const $ = (sel) => root.querySelector(sel);
   const prefs = readMsnPrefs(storage, prefKey, slotsMax);
   if (vendor) prefs.names = [];   // 11-06: 거래처 슬롯 메모(업체명)는 기억하지 않음 — 매일 주문서로 새로
-  // 거래처: 슬롯 수는 5 · 10 · 20 · 30 중에서
-  const countOptions = vendor ? [5, 10, 20, 30] : Array.from({ length: slotsMax }, (_, k) => k + 1);
-  const fitCount = (n) => (vendor ? countOptions.find((c) => c >= (Number(n) || 10)) || 30 : Number(n) || 3);
-  prefs.count = fitCount(prefs.count);
+  // 거래처: 슬롯 수는 5칸 단위 (5 ~ 30) · 기본 20 (12-04)
+  const countOptions = vendor ? [5, 10, 15, 20, 25, 30] : Array.from({ length: slotsMax }, (_, k) => k + 1);
+  const fitCount = (n) => (vendor ? countOptions.find((c) => c >= (Number(n) || 20)) || 30 : Number(n) || 3);
+  let countV2 = true;
+  if (vendor) { try { countV2 = JSON.parse(storage?.getItem(prefKey) || "{}")?.countV === 2; } catch { countV2 = false; } }
+  prefs.count = vendor && !countV2 ? 20 : fitCount(prefs.count);   // 12-04 사장님: 거래처 기본 20칸 — 한 번만 20으로 맞춤 (그 뒤 고른 값은 기억)
   const st = { stream: null, video: null, timer: 0, slots: [], prev: [], snaps: [], fit: prefs.fit, helper: { on: false, ver: "", sent: "", n: 0, busy: false }, notes: {} };
   const can = !!navigator?.mediaDevices?.getDisplayMedia;
 
   function save() {
-    try { storage?.setItem(prefKey, JSON.stringify({ count: prefs.count, height: prefs.height, width: prefs.width, names: vendor ? [] : prefs.names, stars: vendor ? [] : prefs.stars, fit: st.fit })); } catch { /* 이번 화면에서만 */ }
+    try { storage?.setItem(prefKey, JSON.stringify({ countV: 2, count: prefs.count, height: prefs.height, width: prefs.width, names: vendor ? [] : prefs.names, stars: vendor ? [] : prefs.stars, fit: st.fit })); } catch { /* 이번 화면에서만 */ }
   }
   function say(text, tone = "") {
     const el = $("[data-msn-msg]");

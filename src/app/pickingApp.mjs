@@ -3692,6 +3692,14 @@ function renderTray() {
 }
 
 function renderGroups() {
+  // 12-04 사장님: 조 이동 옆에 오늘 피킹할 송장 수 — 총 N건 (14K M건) · 14K 송장 = 골드(14K) 상품이 든 송장
+  const totalEl = document.getElementById("group-total");
+  if (totalEl) {
+    const all = state.groups.flat();
+    const gold = all.filter((invoice) => invoiceHasGold(invoice)).length;
+    totalEl.textContent = all.length ? `총 ${all.length.toLocaleString("ko-KR")}건${gold ? ` (14K ${gold.toLocaleString("ko-KR")}건)` : ""}` : "";
+    totalEl.title = all.length ? `오늘 피킹할 송장 ${all.length}건 = 14K 아닌 송장 ${all.length - gold}건 + 14K 든 송장 ${gold}건` : "";
+  }
   els.groupList.innerHTML = state.groups
     .map((group, index) => {
       const info = state.groupInfos[index] || { label: `${index + 1}조`, kind: "normal" };

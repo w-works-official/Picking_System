@@ -7057,3 +7057,6 @@ button.photo-viewer-star:hover { background: rgba(15, 23, 42, .85); color: #facc
 
 /* 11-27 자사코드 '낱' 글자 강조 (밝은 노랑) */
 .own-code-loose { background: #ffeb3b; color: inherit; padding: 0 2px; border-radius: 3px; font-weight: 800; }
+
+/* 12-04 조 이동 옆 오늘 피킹 송장 수 — 총 N건 (14K M건) */
+.side-title .group-total { margin-left: 6px; font-size: 13px; font-weight: 800; color: #0f172a; }

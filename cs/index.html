@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/static/pretendard.css">
     <link rel="stylesheet" href="../src/styles/workspaceNavigation.css?v=20261125-work1">
-    <link rel="stylesheet" href="../src/styles/csBoard.css?v=20261204-conn1">
+    <link rel="stylesheet" href="../src/styles/csBoard.css?v=20261204-btn1">
     <link rel="stylesheet" href="../src/styles/pickingNotice.css?v=20261125-roll1">
   </head>
   <body class="cs-board-workspace">
@@ -498,9 +498,6 @@
             <div class="msn-panel" data-msn-panel="vendor">
               <div class="cs-answer-top">
                 <button type="button" class="cs-btn cs-btn-primary" data-msn-act="connect">🖥 연결하기</button>
-                <button type="button" class="cs-btn cs-btn-green cs-btn-batch" data-msn-act="arrange" disabled title="슬롯 메모(업체명)마다 카톡 대화방을 찾아 열고(열린 창이 없으면 카톡 검색) 그 슬롯에 붙인 뒤, 선택(초록)된 업체 카톡 창에 주문 그림을 붙여넣음">📐 일괄 붙이기</button>
-                <button type="button" class="cs-btn cs-btn-send cs-btn-batch" data-vo-act="sendall" disabled title="선택(초록)된 업체의 카톡 [이미지 전송] 창마다 [전송]을 누름">📨 선택 보내기</button>
-                <button type="button" class="cs-btn cs-btn-batch" data-vo-act="clearall" title="주문서·그림 · 슬롯 메모·★·안내 · 보낼 답변 칸 · 붙은 카톡 창과 이미지 전송 창까지 처음 상태로 (연결은 그대로)">🗑 일괄 비우기</button>
                 <span class="msn-conn" data-msn-conn hidden>○ 연결 안 됨</span>
                 <button type="button" class="msn-helper" data-msn-helper data-msn-act="helper" hidden>🪄 창 도우미 ○ 확인 중</button>
                 <span class="cs-flex"></span>
@@ -509,6 +506,13 @@
                   <label>높이 <select data-msn-height aria-label="슬롯 높이"><option value="550">1단계</option><option value="730">2단계</option><option value="910">3단계</option><option value="1090">4단계</option></select></label>
                   <label>폭 <select data-msn-width aria-label="슬롯 폭"><option value="410">보통</option><option value="520">넓게</option></select></label>
                 </span>
+              </div>
+              <!-- 12-04 사장님 구성: 첫 줄 [연결하기] · 둘째 줄 일괄 붙이기 / 전체 선택(한 번 더 = 전체 해제) / 선택 보내기 / 선택지우기 -->
+              <div class="vo-btnrow">
+                <button type="button" class="cs-btn cs-btn-green cs-btn-batch" data-msn-act="arrange" disabled title="슬롯 메모(업체명)마다 카톡 대화방을 찾아 열고(열린 창이 없으면 카톡 검색) 그 슬롯에 붙인 뒤, 선택(초록)된 업체 카톡 창에 주문 그림을 붙여넣음">📐 일괄 붙이기</button>
+                <button type="button" class="cs-btn cs-btn-green cs-btn-batch vo-pickall" data-vo-act="pickall" disabled title="업체 전체 선택 — 한 번 더 누르면 전체 해제">☑ 전체 선택</button>
+                <button type="button" class="cs-btn cs-btn-send cs-btn-batch" data-vo-act="sendall" disabled title="선택(초록)된 업체의 카톡 [이미지 전송] 창마다 [전송]을 누름">📨 선택 보내기</button>
+                <button type="button" class="cs-btn cs-btn-batch" data-vo-act="clearall" title="주문서·그림 · 슬롯 메모·★·안내 · 보낼 답변 칸 · 붙은 카톡 창과 이미지 전송 창까지 처음 상태로 (연결은 그대로)">🗑 선택지우기</button>
               </div>
               <div class="msn-cta" data-msn-cta hidden>
                 <div>
@@ -522,6 +526,8 @@
                 </div>
               </div>
               <div class="vo-row">
+              <!-- 💬 전체 멘트 (2026-11-11 — src/app/vendorMent.mjs): 모든 슬롯 보낼 답변 칸에 붙이기 · 저장 3칸 · 최근 -->
+              <div class="vm-box" data-vendor-ment></div>
               <div class="vo-box" data-vendor-order>
                 <div class="vo-drop" data-vo-drop>
                   <button type="button" class="cs-btn cs-btn-primary" data-vo-act="upload">📥 주문서업로드</button>
@@ -530,14 +536,10 @@
                   <span class="vo-stock" data-vo-stock></span>
                   <button type="button" class="cs-btn cs-btn-mini" data-vo-act="restore" hidden title="이 화면에서 F 리스트에 넣은 입고를 모두 취소">↩ 입고 되돌리기</button>
                   <span class="vo-picked" data-vo-picked></span>
-                  <button type="button" class="cs-btn cs-btn-green" data-vo-act="pickall" disabled>☑ 전체 선택</button>
-                  <button type="button" class="cs-btn" data-vo-act="picknone" disabled>☐ 선택 해제</button>
                   <input type="file" data-vo-file accept=".xlsx,.xlsm,.jpg,.jpeg,.png" multiple hidden>
                 </div>
                 <p class="vo-msg" data-vo-msg hidden></p>
               </div>
-              <!-- 💬 전체 멘트 (2026-11-11 — src/app/vendorMent.mjs): 모든 슬롯 보낼 답변 칸에 붙이기 · 저장 3칸 · 최근 -->
-              <div class="vm-box" data-vendor-ment></div>
               </div>
               <p class="msn-msg" data-msn-msg>거래처 카톡 창을 올려놓을 슬롯입니다. 메모에 업체명을 적고 [📐 일괄 붙이기].</p>
               <div class="msn-slots" data-msn-slots></div>
@@ -585,7 +587,7 @@
     <script type="module" src="../src/app/workspaceNavigation.mjs?v=20261125-work1"></script>
     <script type="module" src="../src/app/csBoardApp.mjs?v=20261202-log1"></script>
     <script type="module" src="../src/app/workspaceStatus.mjs?v=20261105-point1"></script>
-    <script type="module" src="../src/app/msnSlots.mjs?v=20261204-conn1"></script>
+    <script type="module" src="../src/app/msnSlots.mjs?v=20261204-btn1"></script>
     <script type="module" src="../src/app/pickingNoticeBoot.mjs?v=20261125-roll1"></script>
   </body>
 </html>

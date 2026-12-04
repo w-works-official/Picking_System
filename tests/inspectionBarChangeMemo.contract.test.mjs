@@ -57,4 +57,13 @@ assert.equal(barChangeInfo({ orderGroupNo: "A1", optionName: "골드,일반" }),
 assert.equal(barChangeInfo({ orderGroupNo: "A1", optionName: "1,골드" }), null, "숫자 뒤가 바 종류가 아니면 아님");
 assert.equal(barChangeInfo({ orderGroupNo: "A1", optionName: "100,일반" }), null, "바 길이가 아닌 숫자");
 assert.equal(optionHasBarChange({ ably: true, optionName: "12,일반" }), true);
+// 12-04 에이블리 "바길이 6,라블렛으로 변경" (앞에 다른 옵션이 붙어 와도)
+assert.deepEqual(barChangeInfo(opt("실버[PK-8-15]/2개↑구매시 증정(공지확인)/바길이 6,라블렛으로 변경")), { length: "6mm" });
+assert.deepEqual(barChangeInfo(opt("실버/2개↑구매시 증정(공지확인)/바 길이 6,라블렛으로 변경")), { length: "6mm" });
+assert.deepEqual(barChangeInfo({ orderGroupNo: "A1", optionName: "실버/2개↑구매시 증정/바 길이 8,라블렛" }), { length: "8mm" });
+assert.equal(barChangeInfo(opt("실버/바길이 6,변경 없음")), null);
+assert.equal(barChangeInfo(opt("실버/바길이 6")), null, "변경 글자 없으면 아님(에이블리 외)");
+// 12-04 오른쪽 버튼 두 번 → 배송보류 해제
+assert.match(app, /document\.addEventListener\("contextmenu", releaseHoldByDoubleRightClick\)/);
+assert.match(app, /function releaseHoldByDoubleRightClick[\s\S]{0,900}now - holdRightClickAt <= 600[\s\S]{0,80}button\.click\(\)/);
 console.log("inspectionBarChangeMemo.contract.test: OK");

@@ -2683,3 +2683,9 @@ body.cs-board-workspace { font-weight: 500; -webkit-font-smoothing: antialiased;
 }
 .cs-sparkle { position: relative; animation: cs-sparkle-glow 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .cs-sparkle { animation: none; } .cs-sparkle { box-shadow: 0 0 0 3px rgba(250, 204, 21, .95); } }
+
+/* 12-04 화면 연결 + 창 도우미 = 버튼 하나 · 상태 하나 / 보내는 중 표시 */
+.msn-panel [data-msn-act="connect"].is-linked { background: #16a34a; border-color: #16a34a; color: #fff; }
+.msn-panel [data-msn-act="connect"]:not(.is-linked) { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.msn-slot.is-sending { outline: 3px solid #60a5fa; outline-offset: -2px; }
+.msn-slot.is-sending [data-msn-act="send"] { background: #93c5fd; border-color: #93c5fd; cursor: progress; }

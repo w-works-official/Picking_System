@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/static/pretendard.css">
     <link rel="stylesheet" href="../src/styles/workspaceNavigation.css?v=20261125-work1">
-    <link rel="stylesheet" href="../src/styles/csBoard.css?v=20261202-log1">
+    <link rel="stylesheet" href="../src/styles/csBoard.css?v=20261204-conn1">
     <link rel="stylesheet" href="../src/styles/pickingNotice.css?v=20261125-roll1">
   </head>
   <body class="cs-board-workspace">
@@ -497,12 +497,12 @@
           <div class="cs-right-panel" data-right-panel="vendor" hidden>
             <div class="msn-panel" data-msn-panel="vendor">
               <div class="cs-answer-top">
-                <button type="button" class="cs-btn cs-btn-primary" data-msn-act="connect">🖥 화면 연결</button>
+                <button type="button" class="cs-btn cs-btn-primary" data-msn-act="connect">🖥 연결하기</button>
                 <button type="button" class="cs-btn cs-btn-green cs-btn-batch" data-msn-act="arrange" disabled title="슬롯 메모(업체명)마다 카톡 대화방을 찾아 열고(열린 창이 없으면 카톡 검색) 그 슬롯에 붙인 뒤, 선택(초록)된 업체 카톡 창에 주문 그림을 붙여넣음">📐 일괄 붙이기</button>
                 <button type="button" class="cs-btn cs-btn-send cs-btn-batch" data-vo-act="sendall" disabled title="선택(초록)된 업체의 카톡 [이미지 전송] 창마다 [전송]을 누름">📨 선택 보내기</button>
                 <button type="button" class="cs-btn cs-btn-batch" data-vo-act="clearall" title="주문서·그림 · 슬롯 메모·★·안내 · 보낼 답변 칸 · 붙은 카톡 창과 이미지 전송 창까지 처음 상태로 (연결은 그대로)">🗑 일괄 비우기</button>
-                <span class="msn-conn" data-msn-conn>○ 화면 연결 안 됨</span>
-                <button type="button" class="msn-helper" data-msn-helper data-msn-act="helper">🪄 창 도우미 ○ 확인 중</button>
+                <span class="msn-conn" data-msn-conn hidden>○ 연결 안 됨</span>
+                <button type="button" class="msn-helper" data-msn-helper data-msn-act="helper" hidden>🪄 창 도우미 ○ 확인 중</button>
                 <span class="cs-flex"></span>
                 <span class="msn-size">
                   <label>슬롯 <select data-msn-count aria-label="슬롯 수"></select></label>
@@ -512,12 +512,12 @@
               </div>
               <div class="msn-cta" data-msn-cta hidden>
                 <div>
-                  <strong>창 도우미가 아직 연결되지 않았습니다 — [🖥 화면 연결] 하나로 켜기 · 설치 · 업데이트 · 연결까지</strong>
-                  <div data-msn-cta-note><small>[🖥 화면 연결]을 누르면 크롬 위쪽에 승인 창이 차례로 뜹니다 — [허용] · [열기] (처음 한 번만)</small></div>
+                  <strong>창 도우미가 아직 연결되지 않았습니다 — [🖥 연결하기] 하나로 켜기 · 설치 · 업데이트 · 연결까지</strong>
+                  <div data-msn-cta-note><small>[🖥 연결하기]을 누르면 크롬 위쪽에 승인 창이 차례로 뜹니다 — [허용] · [열기] (처음 한 번만)</small></div>
                 </div>
                 <div class="msn-cta-launch">
                   <a href="v3msn://start" data-msn-launch hidden aria-hidden="true" tabindex="-1">창 도우미 켜기</a>
-                  <a class="cs-btn cs-btn-mini" href="../tools/msn_helper.bat" download="msn_helper.bat" title="보통은 [🖥 화면 연결]이 알아서 받습니다 — 직접 받을 때만">설치 파일 직접 받기</a>
+                  <a class="cs-btn cs-btn-mini" href="../tools/msn_helper.bat" download="msn_helper.bat" title="보통은 [🖥 연결하기]이 알아서 받습니다 — 직접 받을 때만">설치 파일 직접 받기</a>
                   <small>C:\SystemV3 · 창 없이 뒤에서 · 컴퓨터 켤 때 자동 시작 · 새 버전은 자동</small>
                 </div>
               </div>
@@ -585,7 +585,7 @@
     <script type="module" src="../src/app/workspaceNavigation.mjs?v=20261125-work1"></script>
     <script type="module" src="../src/app/csBoardApp.mjs?v=20261202-log1"></script>
     <script type="module" src="../src/app/workspaceStatus.mjs?v=20261105-point1"></script>
-    <script type="module" src="../src/app/msnSlots.mjs?v=20261201-tax4"></script>
+    <script type="module" src="../src/app/msnSlots.mjs?v=20261204-conn1"></script>
     <script type="module" src="../src/app/pickingNoticeBoot.mjs?v=20261125-roll1"></script>
   </body>
 </html>

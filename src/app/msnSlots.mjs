@@ -1,6 +1,6 @@
 // 💬 메신저 슬롯 (11-25: 💬 메신저 탭은 없어지고 📦 거래처 탭만 이 슬롯을 씀) — 슬롯(빈 틀)에 메신저 창을 끌어다 놓고, 그 영역만 감지 (2026-11-03 1단계: 디자인·기본 셋팅·카톡창 시험)
 //  · 슬롯 위쪽 = 메신저 창을 올려놓을 틀 (네 모서리 분홍 표시) / 아래쪽 = 대답 영역(보낼 답변·복사)
-//  · [🖥 화면 연결] → 전체 화면 공유 → 슬롯 영역만 1초마다 작게 잘라 비교 → 바뀌면 "🔔 새 변화"
+//  · [🖥 연결하기] → 전체 화면 공유 → 슬롯 영역만 1초마다 작게 잘라 비교 → 바뀌면 "🔔 새 변화"
 //  · 화면 그림은 이 브라우저 안에서만 씀 (어디에도 보내거나 저장하지 않음). AI 읽기·추천은 다음 단계
 import { MSN_LIMITS, cornerMarks, fitFromMarks, frameDiff, markBox, readMsnPrefs, regionOnVideo, screenCss, stepSlot } from "../domain/msnCapture.mjs?v=20261105-vendor1";
 import { CS_BOARD_ENDPOINT, CS_BOARD_STORAGE_KEY } from "../domain/csBoard.mjs?v=20261105-point1";
@@ -133,7 +133,7 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
     const el = $("[data-msn-conn]");
     el.textContent = on ? "● 화면 연결됨 — 감시 중" : "○ 화면 연결 안 됨";
     el.className = `msn-conn ${on ? "is-on" : ""}`;
-    $("[data-msn-act=connect]").textContent = on ? "■ 연결 끊기" : "🖥 화면 연결";
+    renderConnBtn();
     const fitBtn = $("[data-msn-act=fit]"); if (fitBtn) fitBtn.disabled = !on;   // 거래처 탭엔 영역 맞춤 버튼 없음 (11-06)
     root.classList.toggle("msn-live", on);       // 화면 연결 중에만 슬롯 상태(창 없음·감시 중) 표시 — 그 자리엔 평소 ★ 주목 버튼
   }
@@ -202,7 +202,7 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
       if (vendor) { await fit({ quiet: true }); return; }   // 11-06: 거래처는 [🎯 영역 맞춤] 버튼 없이 연결할 때 자동으로
       say(st.fit ? "연결됨 — 메신저 창을 슬롯 틀에 올려 주세요." : "연결됨 — 먼저 슬롯 위에 다른 창이 없는 상태에서 [🎯 영역 맞춤]을 눌러 주세요.", "is-ok");
     } catch (error) {
-      say(launched ? "창 도우미를 켜는 중입니다 — 화면 공유 창이 안 떴으면 [🖥 화면 연결]을 한 번 더 눌러 주세요." : error?.name === "NotAllowedError" ? "화면 공유를 취소했습니다." : `화면 연결 실패: ${error?.message || error}`, launched ? "" : "is-bad");
+      say(launched ? "창 도우미를 켜는 중입니다 — 화면 공유 창이 안 떴으면 [🖥 연결하기]을 한 번 더 눌러 주세요." : error?.name === "NotAllowedError" ? "화면 공유를 취소했습니다." : `화면 연결 실패: ${error?.message || error}`, launched ? "" : "is-bad");
     }
   }
 
@@ -228,7 +228,7 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
       const r0 = frameRect(0), bw = 2;               // 분홍 점은 점선 테두리(2px) 안쪽 모서리에 있음
       const css = screenCss({ left: r0.left + bw, top: r0.top + bw, width: r0.width - 2 * bw, height: r0.height - 2 * bw }, window, window.screen);
       const f = fitFromMarks(css, box);
-      if (!f) { say(quiet ? (st.fit ? "" : "화면 연결됨 — 슬롯 1 위를 덮은 창이 있어 영역을 못 맞췄습니다 (치우고 [🖥 화면 연결]을 다시)") : "슬롯 1 의 분홍 점을 화면에서 찾지 못했습니다 — 슬롯 1 위를 덮은 창을 치우고 다시 눌러 주세요.", st.fit ? "" : "is-bad"); return; }
+      if (!f) { say(quiet ? (st.fit ? "" : "화면 연결됨 — 슬롯 1 위를 덮은 창이 있어 영역을 못 맞췄습니다 (치우고 [🖥 연결하기]을 다시)") : "슬롯 1 의 분홍 점을 화면에서 찾지 못했습니다 — 슬롯 1 위를 덮은 창을 치우고 다시 눌러 주세요.", st.fit ? "" : "is-bad"); return; }
       st.fit = f; save();
       st.slots = st.slots.map(() => ({})); st.prev = [];
       say(quiet ? "" : "영역 맞춤 완료 — 이제 카톡 대화창을 슬롯 틀에 끌어다 놓아 보세요. (브라우저 창을 옮기거나 확대 비율을 바꾸면 다시 맞춤)", "is-ok");
@@ -289,7 +289,7 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
     if (on && !was && st.helper.waiting) { st.helper.waiting = false; say(`창 도우미 연결됨 ✓ ${String(js.ver || "").split(" ")[0]} — 이제 [📐 일괄 붙이기]·대화창 붙이기를 쓸 수 있습니다`, "is-ok"); syncSlots(true); }
     const el = $("[data-msn-helper]");
     if (el) {
-      el.textContent = on ? "🪄 창 도우미 ● 연결됨" : "🪄 창 도우미 ○ 꺼짐 — [🖥 화면 연결]";
+      el.textContent = on ? "🪄 창 도우미 ● 연결됨" : "🪄 창 도우미 ○ 꺼짐 — [🖥 연결하기]";
       el.className = `msn-helper ${on ? "is-on" : "is-off"}`;
       if (!on) lnaState().then((perm) => {
         if (st.helper.on || !el) return;
@@ -302,6 +302,7 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
     root.querySelectorAll("[data-msn-act=arrange], [data-msn-act=release]").forEach((b) => { b.disabled = !on; });
     const cta = $("[data-msn-cta]");
     if (cta) cta.hidden = on;
+    renderConnBtn();
     if (!on || st.helper.waiting) renderSteps();
   }
   const panelShown = () => document.visibilityState !== "hidden" && !!root.getClientRects?.().length && root.offsetWidth > 0;
@@ -372,7 +373,7 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
     if (btn) { btn.disabled = true; btn.textContent = "💻 읽는 중…"; }
     try {
       const img = await slotImage(i);
-      if (!img) { say(`슬롯 ${i + 1}: 대화창 그림을 가져오지 못했습니다 — 대화창을 슬롯에 붙이거나(창 도우미) [🖥 화면 연결]을 해 주세요.`, "is-bad"); return; }
+      if (!img) { say(`슬롯 ${i + 1}: 대화창 그림을 가져오지 못했습니다 — 대화창을 슬롯에 붙이거나(창 도우미) [🖥 연결하기]을 해 주세요.`, "is-bad"); return; }
       const ta = root.querySelector(`[data-msn-text="${i}"]`);
       const res = await window.fetch(endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ action: "msnSuggest", token, image: img.data, mime: img.mime, name: prefs.names[i] || "", draft: ta?.value || "" }) });
@@ -388,16 +389,34 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
   }
 
   // 🪄 표시를 누르면: 사람이 누른 순간에 접속 → 크롬이 '로컬 네트워크 액세스'를 물음 → [허용]
-  // 11-06: [🖥 화면 연결] 하나로 — 창 도우미가 꺼져 있으면 켜고(v3msn://) 연결 + 화면 공유 (+ 거래처는 영역 자동 맞춤)
+  // 11-06: [🖥 연결하기] 하나로 — 창 도우미가 꺼져 있으면 켜고(v3msn://) 연결 + 화면 공유 (+ 거래처는 영역 자동 맞춤)
   // 11-09: 켜지지 않으면(이 PC 에 없음) 설치 파일을 알아서 받고 → 사람은 받은 파일 [실행]만 → 켜지면 저절로 이어서 연결
+  // 12-04 화면 연결 + 창 도우미를 버튼 하나 · 상태 하나로 (둘 중 하나라도 안 되면 '연결 안 됨' — 작업을 못 하니까)
+  function renderConnBtn() {
+    const btn = $("[data-msn-act=connect]");
+    if (!btn) return;
+    const scr = !!st.stream, hp = !!st.helper.on, ok = scr && hp;
+    btn.textContent = ok ? "● 연결됨" : "🖥 연결하기";
+    btn.classList.toggle("is-linked", ok);
+    const miss = [scr ? "" : "화면 공유", hp ? "" : "창 도우미"].filter(Boolean).join(" · ");
+    btn.title = ok
+      ? "화면·창 도우미 모두 연결됨 — 누르면 화면 연결 끊기 · 오른쪽 클릭: 찾은 대화창 목록(진단)"
+      : `연결 안 됨 (${miss}) — 누르면 둘 다 연결 · 오른쪽 클릭: 진단`;
+    const conn = $("[data-msn-conn]");
+    if (conn) { conn.hidden = true; conn.textContent = ok ? "● 연결됨" : "○ 연결 안 됨"; conn.className = `msn-conn ${ok ? "is-on" : ""}`; }
+    const hEl = $("[data-msn-helper]");
+    if (hEl) hEl.hidden = true;
+  }
   async function connectAll() {
-    if (st.stream) { disconnect(); return; }
+    if (st.stream && st.helper.on) { disconnect(); return; }
     let launched = false;
     if (!st.helper.on) {
       await pingHelper();
       if (!st.helper.on) { launchHelper(); launched = true; }
     }
-    await connect({ launched });
+    if (!st.stream) await connect({ launched });
+    else if (launched) say("창 도우미를 켜는 중입니다 — 켜지면 저절로 '● 연결됨'으로 바뀝니다.");
+    renderConnBtn();
   }
   // 11-09 승인은 크롬 위쪽 한 자리에 차례로 — 화면엔 체크리스트 한 개 (버튼 바로 밑 보라 상자)
   async function renderSteps() {
@@ -411,7 +430,7 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
       `${mark(on)} 같은 자리 <b>'msn_helper 열기'</b> → <b>'항상 허용'</b> 체크 + <b>[열기]</b>`,
     ];
     if (st.helper.installOffered) rows.push(`${mark(on)} (처음 한 번) 받은 <b>msn_helper.bat</b> 실행 → 'PC 보호' 창이면 <b>추가 정보 → 실행</b>`);
-    note.innerHTML = `<ol class="msn-steps">${rows.map((r) => `<li>${r}</li>`).join("")}</ol>${on ? "" : `<small>${st.helper.waiting ? "⏳ 창 도우미 기다리는 중 — 켜지면 저절로 이어서 연결합니다" : "[🖥 화면 연결]을 누르면 위 순서대로 진행됩니다 (처음 한 번만)"}</small>`}`;
+    note.innerHTML = `<ol class="msn-steps">${rows.map((r) => `<li>${r}</li>`).join("")}</ol>${on ? "" : `<small>${st.helper.waiting ? "⏳ 창 도우미 기다리는 중 — 켜지면 저절로 이어서 연결합니다" : "[🖥 연결하기]을 누르면 위 순서대로 진행됩니다 (처음 한 번만)"}</small>`}`;
   }
 
   function launchHelper() {
@@ -441,7 +460,7 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
       }
       renderSteps();
       if (waited < 5 * 60000) window.setTimeout(poll, waited < 20000 ? 2500 : 4000);
-      else { st.helper.waiting = false; say("창 도우미가 아직 켜지지 않았습니다 — 설치 파일을 실행했는지 확인하고 [🖥 화면 연결]을 다시 눌러 주세요.", "is-bad"); }
+      else { st.helper.waiting = false; say("창 도우미가 아직 켜지지 않았습니다 — 설치 파일을 실행했는지 확인하고 [🖥 연결하기]을 다시 눌러 주세요.", "is-bad"); }
     };
     window.setTimeout(poll, 2500);
   }
@@ -474,7 +493,7 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
     const perm = await lnaState();
     say(perm === "denied"
       ? "이 화면의 PC 접속이 막혀 있습니다 — 앱: 오른쪽 위 ⋮ → 앱 정보 → '로컬 네트워크 액세스' 허용 (크롬 탭: 주소창 왼쪽 아이콘 → '로컬 네트워크 액세스' 켜기) → 새로고침(F5)."
-      : "창 도우미에 연결하지 못했습니다 — [🖥 화면 연결]을 누르거나, 처음이면 [⬇ 처음 한 번: 도우미 설치 파일]을 받아 더블클릭하세요 (카톡이 있는 이 PC에서).", "is-bad");
+      : "창 도우미에 연결하지 못했습니다 — [🖥 연결하기]을 누르거나, 처음이면 [⬇ 처음 한 번: 도우미 설치 파일]을 받아 더블클릭하세요 (카톡이 있는 이 PC에서).", "is-bad");
   }
 
   // 🔍 진단 (연결된 상태에서 🪄 표시를 누르면): 도우미가 보는 카톡·네이트온 프로그램 창 목록
@@ -485,7 +504,7 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
       const ok = list.filter((w) => w.ok);
       const lines = list.map((w) => `${w.ok ? "✓" : "✕"} ${w.exe} · ${w.title || "(제목 없음)"} · ${w.w}×${w.h}${w.tool ? " · 도구창" : ""}${w.min ? " · 최소화" : ""}`);
       say(`창 도우미가 찾은 대화창 ${ok.length}개 (✓ = 붙일 수 있음)${lines.length ? `\n${lines.join("\n")}` : " — 카톡 창이 하나도 안 보입니다"}`, ok.length ? "is-ok" : "is-bad");
-    } catch (error) { say(`진단 실패: ${error?.message || error} — [🖥 화면 연결]을 다시 눌러 주세요`, "is-bad"); }
+    } catch (error) { say(`진단 실패: ${error?.message || error} — [🖥 연결하기]을 다시 눌러 주세요`, "is-bad"); }
   }
 
   // 11-06: 크롬 확대 비율이 100%가 아니면 창 자리 계산이 어긋남 → 알려 줌 (Ctrl+0)
@@ -497,7 +516,7 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
   }
   async function arrange() {
     if (!st.helper.on) await pingHelper();
-    if (!st.helper.on) { say("창 도우미가 연결되지 않았습니다 — [🖥 화면 연결]을 누르거나, 처음이면 📦 거래처 탭 → 💻 이 PC 에서 메신저 쓰기.", "is-bad"); return; }
+    if (!st.helper.on) { say("창 도우미가 연결되지 않았습니다 — [🖥 연결하기]을 누르거나, 처음이면 📦 거래처 탭 → 💻 이 PC 에서 메신저 쓰기.", "is-bad"); return; }
     try {
       await syncSlots(true);
       if (vendor) say("카톡에서 업체 대화방을 찾아 여는 중… (업체가 많으면 몇십 초)");
@@ -526,20 +545,33 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
   }
 
   // ↵ 보내기 (2026-11-05): 복사 → 창 도우미가 붙은 대화창에 붙여넣기 + Enter → 커서는 이 칸으로 되돌아옴
+  const sending = new Set();     // 12-04 보내는 중 표시 · 두 번 눌림 막기
+  function markSending(i, on) {
+    const btn = root.querySelector(`[data-msn-act="send"][data-i="${i}"]`);
+    if (btn) { btn.disabled = on; btn.textContent = on ? "⏳ 보내는 중…" : "↵ 보내기"; }
+    root.querySelector(`[data-msn-slot="${i}"]`)?.classList.toggle("is-sending", on);
+  }
   async function send(i) {
+    if (sending.has(i)) return;
     const ta = root.querySelector(`[data-msn-text="${i}"]`);
     const text = ta?.value || "";
     if (!text.trim()) { say(`슬롯 ${i + 1}: 보낼 답변이 없습니다.`, "is-bad"); return; }
-    try { await navigator.clipboard.writeText(text); } catch { ta.select(); document.execCommand?.("copy"); }
-    if (!st.helper.on) { say(`슬롯 ${i + 1}: 창 도우미가 연결되지 않아 복사만 했습니다 — 메신저 창에서 Ctrl+V 후 Enter`, "is-bad"); ta?.focus(); return; }
+    sending.add(i); markSending(i, true);
+    say(`슬롯 ${i + 1}: 보내는 중…`);
     try {
+      try { await navigator.clipboard.writeText(text); } catch { ta.select(); document.execCommand?.("copy"); }
+      if (!st.helper.on) { say(`슬롯 ${i + 1}: 창 도우미가 연결되지 않아 복사만 했습니다 — [🖥 연결하기]를 누르거나 메신저 창에서 Ctrl+V 후 Enter`, "is-bad"); return; }
+      const t0 = Date.now();
       await helperCall("/send", { slot: i, enter: true });
       ta.value = "";
-      say(`슬롯 ${i + 1}: 보냈습니다.`, "is-ok");
+      const sec = (Date.now() - t0) / 1000;
+      say(`슬롯 ${i + 1}: 보냈습니다.${sec >= 2 ? ` (${sec.toFixed(1)}초)` : ""}`, "is-ok");
     } catch (error) {
       say(`슬롯 ${i + 1}: 보내지 못함 — ${error?.message || error} (복사는 됨: 메신저 창에서 Ctrl+V)`, "is-bad");
+    } finally {
+      sending.delete(i); markSending(i, false);
+      ta?.focus();
     }
-    ta?.focus();
   }
 
   // 키보드: Enter = 보내기 · Shift+Enter = 줄바꿈 · Tab = 다음 슬롯 (Shift+Tab 이전) · Tab 누른 채 ←→↑↓ 또는 숫자 = 그 슬롯
@@ -571,6 +603,11 @@ export function mountMsnSlots({ document, window, storage, navigator = window?.n
     if (!kb.used && ta) focusSlot(Number(ta.dataset.msnText) + (kb.shift ? -1 : 1));
     kb.tab = false;
   }
+  root.addEventListener("contextmenu", (e) => {   // 12-04 합친 연결 버튼 오른쪽 클릭 = 창 도우미 진단 (예전 🪄 표시 누르던 것)
+    if (!e.target.closest?.("[data-msn-act=connect]")) return;
+    e.preventDefault();
+    connectHelper();
+  });
   root.addEventListener("keydown", onKeyDown);
   root.addEventListener("keyup", onKeyUp);
   root.addEventListener("focusin", (e) => { const ta = e.target.closest?.("[data-msn-text]"); if (ta) focusSlot(Number(ta.dataset.msnText)); });

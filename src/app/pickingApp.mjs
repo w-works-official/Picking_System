@@ -35,7 +35,7 @@ import {
 import { createAlimtalkSendAdapter } from "../adapters/alimtalkSendAdapter.mjs?v=20260728-alimtalk-history2";
 import { isBareGpaOwnCode, isGoldOwnCode, isOrGoldItem } from "../domain/gold.mjs?v=20261012-or-badge1";
 import { supplierName } from "../domain/shipOrderMatch.mjs?v=20261111-name5";
-import { mountStaffPlanner, v3DeviceId } from "./staffPlanner.mjs?v=20261207-staff1";   // 12-07 대시보드 인원 계산 · 태블릿 번호   // 12-03 검품 표 맨 끝 「업체」 칸
+import { mountStaffPlanner, v3DeviceId } from "./staffPlanner.mjs?v=20261207-staff2";   // 12-07 대시보드 인원 계산 · 태블릿 번호   // 12-03 검품 표 맨 끝 「업체」 칸
 import { alimtalkSendLogAnchor, alimtalkSendLogCode, alimtalkSendNaturalKey, appendAlimtalkSendLog, formatAlimtalkInboundExpectedDate, hasTomorrowShippingManagementMemo, normalizeAlimtalkSendLog, resolveAlimtalkTemplate } from "../domain/alimtalk.mjs?v=20260804-send-log-anchor2";
 import { receiptBusinessDayKeys, receiptBusinessDaysSince } from "../domain/businessDays.mjs?v=20260728-receipt-business-days1";
 import { inspectionHoldCsAction } from "../domain/csHoldTransition.mjs?v=20260731-inspection-hold-cs1";

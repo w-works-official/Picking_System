@@ -29,3 +29,16 @@ assert.equal(requiredPersons({ remaining: 0, rate: 65.5, nowMs: now, targetMs: t
 assert.equal(requiredPersons({ remaining: 10, rate: 65.5, nowMs: tgt + 1, targetMs: tgt }).persons, null);
 assert.equal(kstDayKey("2026-12-06T15:30:00Z"), "2026-12-07");
 console.log("staffPlan.unit.test: OK");
+// 12-07 검품: 컴퓨터별 다음 송장까지 간격 (10분 넘는 공백 뺌)
+import { inspectionDailyStats, inspectionAvgSec } from "../src/domain/staffPlan.mjs";
+const ins = [];
+for (let i = 0; i < 25; i += 1) ins.push({ pc_no: 1, invoice_no: `I${i}`, at: new Date(Date.parse("2026-12-04T13:00:00+09:00") + i * 30000).toISOString() });
+for (let i = 0; i < 25; i += 1) ins.push({ pc_no: 2, invoice_no: `J${i}`, at: new Date(Date.parse("2026-12-04T13:00:10+09:00") + i * 60000).toISOString() });
+ins.push({ pc_no: 1, invoice_no: "late", at: "2026-12-04T06:00:00Z" });   // 15:00 — 공백 1시간 → 뺌
+const [is] = inspectionDailyStats(ins);
+assert.equal(is.invoices, 51);
+assert.equal(is.pcs, 2);
+assert.equal(is.gapCount, 48);
+assert.ok(Math.abs(is.avgSec - 45) < 1e-9, "30초 24번 + 60초 24번 → 평균 45초");
+assert.ok(Math.abs(inspectionAvgSec([is]).avgSec - 45) < 1e-9);
+console.log("staffPlan inspection: OK");

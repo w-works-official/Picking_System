@@ -3913,6 +3913,7 @@ function renderOrderList() {
   }
 
   els.orderList.innerHTML = rows.map(({ invoice, item, invoiceIndex, itemIndex }) => renderPickingRow(invoice, item, invoiceIndex, itemIndex)).join("");
+  loadPickingSellpiaInfo().catch(() => {});
 }
 
 function isGoldGroupedPickingView(invoices = currentVisibleInvoices()) {
@@ -5509,7 +5510,56 @@ function renderPickingRow(invoice, item, invoiceIndex = 0, itemIndex = 0) {
         </div>
       </div>
     </div>
+    ${renderPickingSellpiaInfo(item)}
   </article>`;
+}
+
+// 12-07 피킹 카드 오른쪽: 셀피아 상품코드 · 전달사항 · 임의필드 (필요할 때만 보는 정보, 사장님 12-07)
+//  · 전달사항 · 임의필드 = 허브 sellpia_stock_latest raw_payload 의 note · memo (읽기만) — 화면에 뜬 상품코드만 100개씩 불러옴
+const SELLPIA_INFO = { notes: new Map(), pending: new Set(), loading: false };
+function sellpiaInfoValues(code) {
+  const hit = SELLPIA_INFO.notes.get(code);
+  if (!hit) return { note: SELLPIA_INFO.pending.has(code) || SELLPIA_INFO.loading ? "…" : "", memo: SELLPIA_INFO.pending.has(code) || SELLPIA_INFO.loading ? "…" : "" };
+  return hit;
+}
+function sellpiaInfoInnerHtml(code) {
+  const { note, memo } = sellpiaInfoValues(code);
+  const line = (label, value, cls) => `<div class="psi-line ${cls}"><span class="psi-label">${label}</span><span class="psi-value${value ? "" : " is-empty"}" title="${escapeHtml(value)}">${escapeHtml(value || "-")}</span></div>`;
+  return line("상품코드", code, "psi-code") + line("전달사항", note, "psi-note") + line("임의필드", memo, "psi-memo");
+}
+function renderPickingSellpiaInfo(item) {
+  const code = String(item?.sellpiaProductCode || "").trim();
+  if (code && !SELLPIA_INFO.notes.has(code)) SELLPIA_INFO.pending.add(code);
+  return `<aside class="picking-sellpia-info" data-sellpia-info="${escapeHtml(code)}">${sellpiaInfoInnerHtml(code)}</aside>`;
+}
+async function loadPickingSellpiaInfo() {
+  if (SELLPIA_INFO.loading) return;
+  const want = [...SELLPIA_INFO.pending].filter((c) => c && !SELLPIA_INFO.notes.has(c));
+  SELLPIA_INFO.pending.clear();
+  if (!want.length) return;
+  SELLPIA_INFO.loading = true;
+  try {
+    for (let i = 0; i < want.length; i += 100) {
+      const part = want.slice(i, i + 100);
+      const { data, error } = await imageDb
+        .from("sellpia_stock_latest")
+        .select("sellpia_sku_code,note:raw_payload->>note,memo:raw_payload->>memo")
+        .in("sellpia_sku_code", part);
+      if (error) throw error;
+      for (const row of data || []) {
+        const code = String(row.sellpia_sku_code || "").trim();
+        if (code) SELLPIA_INFO.notes.set(code, { note: String(row.note ?? "").trim(), memo: String(row.memo ?? "").trim() });
+      }
+      for (const code of part) if (!SELLPIA_INFO.notes.has(code)) SELLPIA_INFO.notes.set(code, { note: "", memo: "" });
+    }
+  } catch (error) {
+    console.warn("셀피아 전달사항·임의필드 불러오기 실패", error);
+    for (const code of want) if (!SELLPIA_INFO.notes.has(code)) SELLPIA_INFO.notes.set(code, { note: "(못 읽음)", memo: "(못 읽음)" });
+  } finally {
+    SELLPIA_INFO.loading = false;
+  }
+  document.querySelectorAll("[data-sellpia-info]").forEach((el) => { el.innerHTML = sellpiaInfoInnerHtml(el.dataset.sellpiaInfo || ""); });
+  if (SELLPIA_INFO.pending.size) loadPickingSellpiaInfo();
 }
 
 function renderShell() {

@@ -1,7 +1,8 @@
 // 12-07 대시보드 「인원 계산」 칸 (사장님 12-07) — 마무리 시각을 넣으면 피킹 인원을 계산 (읽기만)
 //  · 기록: workflow_item_events 의 picked (최근 21일)
-//  · 검품: 검품 완료 시각 기록이 아직 없어 계산하지 않음 (기록이 쌓이면 같은 방식으로 붙임)
-import { dailyWorkStats, historyRate, kstClock, kstDayKey, perPersonRate, personHours, requiredPersons, targetMsFromClock } from "../domain/staffPlan.mjs?v=20261207-staff1";
+//  · 검품: 검품 화면 송장 조회 기록(inspection_lookups, 11/18부터) — 같은 컴퓨터에서 다음 송장까지 간격(10분 넘는 공백 뺌) 평균
+//    읽기 함수 inspection_scan_times 가 DB 에 있어야 함 (없으면 안내만)
+import { dailyWorkStats, historyRate, inspectionAvgSec, inspectionDailyStats, kstClock, kstDayKey, perPersonRate, personHours, requiredPersons, targetMsFromClock } from "../domain/staffPlan.mjs?v=20261207-staff2";
 
 const PREF_KEY = "v3_staff_planner";
 const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}") || {}; } catch { return {}; } };
@@ -11,15 +12,16 @@ const n1 = (v) => (Math.round(v * 10) / 10).toLocaleString("ko-KR");
 
 export function mountStaffPlanner({ db, host, getCounts }) {
   if (!host || host.querySelector("[data-staff-planner]")) return;
-  const prefs = { target: "12:00", persons: 2, ...loadPrefs() };
+  const prefs = { target: "12:00", persons: 2, inspectTarget: "15:00", ...loadPrefs() };
   const card = document.createElement("div");
   card.className = "dashboard-card staff-planner";
   card.dataset.staffPlanner = "1";
   card.innerHTML = `
-    <h3>인원 계산 <small>마무리 시각에 맞는 피킹 인원</small></h3>
+    <h3>인원 계산 <small>마무리 시각에 맞는 피킹 · 검품 인원 (대략)</small></h3>
     <div class="sp-inputs">
-      <label>마무리 목표 <input type="time" data-sp-target value="${esc(prefs.target)}"></label>
-      <label title="태블릿 기록이 없는 날·지금 인원을 몇 명으로 볼지">지금(평소) 피킹 인원 <input type="number" min="1" max="20" data-sp-persons value="${esc(prefs.persons)}"> 명</label>
+      <label>피킹 마무리 <input type="time" data-sp-target value="${esc(prefs.target)}"></label>
+      <label title="오늘·지난 날 피킹을 몇 명이 했다고 볼지 (대략)">피킹 인원(평소) <input type="number" min="1" max="20" data-sp-persons value="${esc(prefs.persons)}"> 명</label>
+      <label>검품 마무리 <input type="time" data-sp-inspect-target value="${esc(prefs.inspectTarget)}"></label>
       <button class="btn primary" type="button" data-sp-run>계산</button>
     </div>
     <div class="sp-result" data-sp-result>[계산]을 누르면 오늘 남은 송장과 최근 피킹 기록으로 계산합니다.</div>`;
@@ -44,7 +46,8 @@ export function mountStaffPlanner({ db, host, getCounts }) {
   async function run() {
     const target = $("[data-sp-target]").value || "12:00";
     const persons = Math.max(1, Number($("[data-sp-persons]").value) || 2);
-    savePrefs({ target, persons });
+    const inspectTarget = $("[data-sp-inspect-target]").value || "15:00";
+    savePrefs({ target, persons, inspectTarget });
     const out = $("[data-sp-result]");
     out.textContent = "피킹 기록 불러오는 중…";
     const now = Date.now();
@@ -79,10 +82,33 @@ export function mountStaffPlanner({ db, host, getCounts }) {
     out.innerHTML = `
       <div class="sp-big">피킹: 남은 송장 <b>${left.toLocaleString("ko-KR")}</b>건 / 오늘 ${total.toLocaleString("ko-KR")}건 → ${target} 마무리에 ${needText}</div>
       <div class="sp-sub">1인 시간당 ${n1(rate)}건 (${esc(rateNote)})</div>
-      <div class="sp-sub muted">검품: 검품 완료 시각 기록이 아직 없어 계산하지 않습니다.</div>
       <details class="sp-days"><summary>최근 피킹 기록</summary>
         <table><thead><tr><th>날짜</th><th>송장</th><th>시작~끝</th><th>작업</th><th>인원</th><th>1인 시간당</th></tr></thead><tbody>${dayRows || '<tr><td colspan="6">기록 없음</td></tr>'}</tbody></table>
-        <p class="muted">작업 = 기록 사이 20분 넘는 쉬는 시간은 뺀 시간 · 인원 (괄호) = 태블릿 기록이 없어 「평소 인원」으로 본 날 · 태블릿 기록은 12/7부터 쌓입니다.</p>
+        <p class="muted">작업 = 기록 사이 20분 넘는 쉬는 시간은 뺀 시간 · 인원 (괄호) = 위에 넣은 「피킹 인원(평소)」으로 본 날 (대략)</p>
+      </details>
+      ${await inspectionHtml({ now, total, inspectTarget })}`;
+  }
+
+  async function inspectionHtml({ now, total, inspectTarget }) {
+    const { data, error } = await db.rpc("inspection_scan_times", { p_days: 21 });
+    if (error) return `<div class="sp-sub muted">검품: 검품 조회 기록을 읽는 DB 함수(inspection_scan_times)가 아직 없어 계산하지 못했습니다.</div>`;
+    const stats = inspectionDailyStats(data || []);
+    const todayKey = kstDayKey(now);
+    const today = stats.find((s) => s.day === todayKey);
+    const recent = stats.filter((s) => s.day >= kstDayKey(now - 7 * 86400000));
+    const { avgSec, days } = inspectionAvgSec(recent);
+    const left = Math.max(0, total - (today?.invoices || 0));
+    const rate = avgSec > 0 ? 3600 / avgSec : 0;
+    const need = requiredPersons({ remaining: left, rate, nowMs: now, targetMs: targetMsFromClock(inspectTarget, now) });
+    const needText = need.persons === 0 ? "남은 송장이 없습니다"
+      : need.persons == null ? (need.hours <= 0 ? "마무리 시각이 이미 지났습니다" : "속도 기록이 없어 계산할 수 없습니다")
+      : `<b>${need.persons}명</b> 필요 (${Math.round(need.hours * 60)}분 남음)`;
+    const rows = stats.slice(-10).reverse().map((s) => `<tr><td>${esc(s.day.slice(5))}</td><td>${s.invoices}</td><td>${kstClock(s.first)}~${kstClock(s.last)}</td><td>${s.pcs}대</td><td>${s.avgSec ? `${Math.round(s.avgSec)}초` : "-"}</td></tr>`).join("");
+    return `
+      <div class="sp-big">검품: 남은 송장 <b>${left.toLocaleString("ko-KR")}</b>건 (오늘 조회 ${today?.invoices || 0}건) → ${esc(inspectTarget)} 마무리에 ${needText}</div>
+      <div class="sp-sub">송장 1건 평균 ${avgSec ? `${Math.round(avgSec)}초` : "-"} = 1인 시간당 ${n1(rate)}건 (최근 ${days}일, 같은 컴퓨터에서 다음 송장까지 · 10분 넘는 공백 뺌)</div>
+      <details class="sp-days"><summary>최근 검품 기록</summary>
+        <table><thead><tr><th>날짜</th><th>송장</th><th>처음~끝</th><th>컴퓨터</th><th>1건 평균</th></tr></thead><tbody>${rows || '<tr><td colspan="5">기록 없음</td></tr>'}</tbody></table>
       </details>`;
   }
 }

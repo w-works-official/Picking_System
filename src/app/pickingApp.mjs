@@ -34,7 +34,8 @@ import {
 } from "../domain/skuInboundSchedule.mjs?v=20261001-sku-schedule1";
 import { createAlimtalkSendAdapter } from "../adapters/alimtalkSendAdapter.mjs?v=20260728-alimtalk-history2";
 import { isBareGpaOwnCode, isGoldOwnCode, isOrGoldItem } from "../domain/gold.mjs?v=20261012-or-badge1";
-import { supplierName } from "../domain/shipOrderMatch.mjs?v=20261111-name5";   // 12-03 검품 표 맨 끝 「업체」 칸
+import { supplierName } from "../domain/shipOrderMatch.mjs?v=20261111-name5";
+import { mountStaffPlanner, v3DeviceId } from "./staffPlanner.mjs?v=20261207-staff1";   // 12-07 대시보드 인원 계산 · 태블릿 번호   // 12-03 검품 표 맨 끝 「업체」 칸
 import { alimtalkSendLogAnchor, alimtalkSendLogCode, alimtalkSendNaturalKey, appendAlimtalkSendLog, formatAlimtalkInboundExpectedDate, hasTomorrowShippingManagementMemo, normalizeAlimtalkSendLog, resolveAlimtalkTemplate } from "../domain/alimtalk.mjs?v=20260804-send-log-anchor2";
 import { receiptBusinessDayKeys, receiptBusinessDaysSince } from "../domain/businessDays.mjs?v=20260728-receipt-business-days1";
 import { inspectionHoldCsAction } from "../domain/csHoldTransition.mjs?v=20260731-inspection-hold-cs1";
@@ -8265,6 +8266,7 @@ function buildItemEvent(invoice, item, eventType, overrides = {}) {
     payload: {
       productName: item.productName || "",
       optionName: item.optionName || "",
+      device: v3DeviceId(),   // 12-07 태블릿 번호 (인원 계산용)
     },
   };
 }
@@ -8281,6 +8283,7 @@ function buildInvoiceEvent(invoice, eventType, overrides = {}) {
     payload: {
       displayName: invoice.displayName || invoice.csDisplayName || "",
       itemCount: (invoice.items || []).length,
+      device: v3DeviceId(),   // 12-07 태블릿 번호
     },
   };
 }
@@ -12748,6 +12751,16 @@ function init() {
   loadPhotoRequests().catch(() => {});
   renderMetrics();
   loadPickingData().catch(showError);
+  // 12-07 대시보드 「인원 계산」 — 오늘 송장 수 · 피킹 남은 송장 (취소 상품 빼고 안 집은 상품이 있는 송장)
+  mountStaffPlanner({
+    db,
+    host: document.querySelector("#dashboard-panel .dashboard-tools-grid"),
+    getCounts: () => {
+      const all = (state.groups || []).flat();
+      const pickLeft = all.filter((invoice) => activeWorkflowItems(invoice).some((item) => !isPicked(item))).length;
+      return { total: all.length, pickLeft };
+    },
+  });
 }
 
 init();

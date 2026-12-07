@@ -59,8 +59,8 @@ export function dailyWorkStats(rows = []) {
 }
 
 // 하루의 1인 시간당 송장 — 태블릿 기록이 있으면 태블릿별 작업 시간 합, 없으면 작업 시간 × 평소 인원
+//  · 12-07 사장님: 태블릿은 돌려 쓰므로 의미 없음 → 늘 「피킹 인원(평소)」로 봄 (태블릿 수는 참고로만 남김)
 export function personHours(stat, fallbackPersons = 2) {
-  if (stat.devices > 0 && stat.deviceMin > 0) return { hours: stat.deviceMin / 60, persons: stat.devices, byDevice: true };
   const persons = Math.max(1, Number(fallbackPersons) || 1);
   return { hours: (stat.activeMin / 60) * persons, persons, byDevice: false };
 }

@@ -1,0 +1,31 @@
+// 12-07 인원 계산
+import assert from "node:assert/strict";
+import { dailyWorkStats, historyRate, perPersonRate, requiredPersons, targetMsFromClock, kstDayKey } from "../src/domain/staffPlan.mjs";
+
+const at = (hm, day = "2026-12-04") => new Date(`${day}T${hm}:00+09:00`).toISOString();
+const rows = [];
+for (let i = 0; i < 60; i += 1) rows.push({ event_at: at(`10:${String(i).padStart(2, "0")}`), order_group_no: `A${i}` });
+rows.push({ event_at: at("13:00"), order_group_no: "A0" });          // 2시간 쉬고 → 작업 시간에 안 들어감
+const [d] = dailyWorkStats(rows);
+assert.equal(d.day, "2026-12-04");
+assert.equal(d.invoices, 60);
+assert.equal(d.activeMin, 59);
+assert.equal(d.devices, 0);
+assert.ok(Math.abs(perPersonRate(d, 2) - 60 / (59 / 60 * 2)) < 1e-9, "태블릿 기록 없으면 평소 인원");
+// 태블릿 2대
+const dev = [];
+for (let i = 0; i < 30; i += 1) dev.push({ event_at: at(`11:${String(i * 2).padStart(2, "0")}`, "2026-12-05"), order_group_no: `B${i}`, payload: { device: i % 2 ? "X" : "Y" } });
+const [d2] = dailyWorkStats(dev);
+assert.equal(d2.devices, 2);
+assert.equal(d2.deviceMin, 112);
+assert.ok(Math.abs(perPersonRate(d2, 5) - 30 / (112 / 60)) < 1e-9, "태블릿 기록이 있으면 그걸 씀");
+assert.equal(historyRate([{ invoices: 10, activeMin: 100, devices: 0 }], 2).days, 0, "송장 20건 미만인 날은 뺌");
+// 필요 인원: 남은 166건, 52분, 1인 시간당 65.5건 → 3명
+const now = Date.parse("2026-12-07T11:08:00+09:00");
+const tgt = targetMsFromClock("12:00", now);
+assert.equal(tgt, Date.parse("2026-12-07T12:00:00+09:00"));
+assert.equal(requiredPersons({ remaining: 166, rate: 65.5, nowMs: now, targetMs: tgt }).persons, 3);
+assert.equal(requiredPersons({ remaining: 0, rate: 65.5, nowMs: now, targetMs: tgt }).persons, 0);
+assert.equal(requiredPersons({ remaining: 10, rate: 65.5, nowMs: tgt + 1, targetMs: tgt }).persons, null);
+assert.equal(kstDayKey("2026-12-06T15:30:00Z"), "2026-12-07");
+console.log("staffPlan.unit.test: OK");

@@ -18,7 +18,7 @@ for (let i = 0; i < 30; i += 1) dev.push({ event_at: at(`11:${String(i * 2).padS
 const [d2] = dailyWorkStats(dev);
 assert.equal(d2.devices, 2);
 assert.equal(d2.deviceMin, 112);
-assert.ok(Math.abs(perPersonRate(d2, 5) - 30 / (112 / 60)) < 1e-9, "태블릿 기록이 있으면 그걸 씀");
+assert.ok(Math.abs(perPersonRate(d2, 2) - 30 / (d2.activeMin / 60 * 2)) < 1e-9, "태블릿 기록이 있어도 평소 인원으로 봄 (12-07)");
 assert.equal(historyRate([{ invoices: 10, activeMin: 100, devices: 0 }], 2).days, 0, "송장 20건 미만인 날은 뺌");
 // 필요 인원: 남은 166건, 52분, 1인 시간당 65.5건 → 3명
 const now = Date.parse("2026-12-07T11:08:00+09:00");

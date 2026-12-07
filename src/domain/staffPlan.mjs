@@ -100,3 +100,49 @@ export function targetMsFromClock(clock, nowMs = Date.now()) {
   const day = kstDayKey(nowMs);
   return Date.parse(`${day}T${m[1].padStart(2, "0")}:${m[2]}:00+09:00`);
 }
+
+// 12-07 검품 (사장님 12-07): 완료 개념이 없어 「송장을 찍은 시각 → 같은 컴퓨터에서 다음 송장을 찍은 시각」 간격을 잼
+//  · 10분 넘는 공백은 뺌 · rows: [{ pc_no, invoice_no, at }] (inspection_lookups — 같은 날·같은 컴퓨터·같은 송장은 1번)
+export const INSPECT_GAP_MS = 10 * 60 * 1000;
+export function inspectionDailyStats(rows = []) {
+  const byDay = new Map();
+  for (const r of rows) {
+    const t = new Date(r?.at).getTime();
+    if (!Number.isFinite(t)) continue;
+    const day = kstDayKey(t);
+    if (!byDay.has(day)) byDay.set(day, { invoices: new Set(), pcs: new Map(), first: t, last: t });
+    const d = byDay.get(day);
+    d.invoices.add(String(r.invoice_no || ""));
+    d.first = Math.min(d.first, t);
+    d.last = Math.max(d.last, t);
+    const pc = String(r.pc_no ?? "");
+    if (!d.pcs.has(pc)) d.pcs.set(pc, []);
+    d.pcs.get(pc).push(t);
+  }
+  return [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, d]) => {
+    let gapSum = 0;
+    let gapCount = 0;
+    for (const ts of d.pcs.values()) {
+      ts.sort((a, b) => a - b);
+      for (let i = 1; i < ts.length; i += 1) {
+        const g = ts[i] - ts[i - 1];
+        if (g > 0 && g <= INSPECT_GAP_MS) { gapSum += g; gapCount += 1; }
+      }
+    }
+    return { day, invoices: d.invoices.size, pcs: d.pcs.size, first: d.first, last: d.last, gapSum, gapCount, avgSec: gapCount ? gapSum / gapCount / 1000 : 0 };
+  });
+}
+
+// 여러 날 평균 (송장 1건당 초) — 간격 20개 미만인 날은 뺌
+export function inspectionAvgSec(stats = []) {
+  let sum = 0;
+  let n = 0;
+  let days = 0;
+  for (const s of stats) {
+    if (s.gapCount < 20) continue;
+    sum += s.gapSum;
+    n += s.gapCount;
+    days += 1;
+  }
+  return { avgSec: n ? sum / n / 1000 : 0, days };
+}

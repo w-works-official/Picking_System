@@ -56,3 +56,11 @@ console.log("newProducts.mock.test: OK");
   assert.deepEqual(photoCandidates({ img: "javascript:x", cells: bad }), [], "https 아닌 주소 · 이상한 코드는 안 씀");
   console.log("newProducts.mock.test (photos): OK");
 }
+
+// 12-08 시트 → 화면 자동으로 다시 읽기 (1분마다 · 창에 돌아올 때 · 고치는 중이면 건너뜀)
+{
+  assert.match(panel, /async function quietLoad\(\)[\s\S]{0,200}st\.edit \|\| st\.adding \|\| st\.saving/);
+  assert.match(panel, /setInterval\(\(\) => \{ if \(shown\(\)\) quietLoad\(\); \}, 60000\)/);
+  assert.match(panel, /addEventListener\?\.\("visibilitychange"/);
+  console.log("newProducts.mock.test (auto reload): OK");
+}

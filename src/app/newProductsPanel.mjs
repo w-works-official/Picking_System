@@ -1,5 +1,6 @@
 // 🆕 상품 관리 › 신상품 등록 (2026-11-10) — 구글시트 '업데이트 list' › '업데이트 순서' 탭과 동기화
 //  · 시트는 정보만 (CS 시트 v17 newList · newSave · newAdd) — 화면 모양은 여기서
+//  · 12-08 시트 → 화면: 1분마다 · 창에 돌아올 때 자동으로 다시 읽음 (고치는 중이면 건너뜀) — 화면 → 시트는 [저장] 즉시
 //  · 칸 값을 누르면 고치기 → [저장] (Ctrl+Enter) · [취소] (Esc). 시트에서 먼저 바뀐 칸이면 쓰지 않고 새 값을 보여 줌
 //  · 🤖 Claude: 그 줄 정보를 복사하고 Claude 대화를 엶 (주소는 ⚙ 에서 바꿈 — 이 기기에만 저장)
 //  · 비밀번호는 CS 관리 화면과 같은 것 (이 브라우저에 한 번 넣으면 같이 씀)
@@ -51,6 +52,35 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     <div class="np-list" data-np-list></div>`;
   const $ = (s) => root.querySelector(s);
   const msg = (t, tone = "") => { const el = $("[data-np-msg]"); el.textContent = t || ""; el.className = `np-msg ${tone}`; };
+
+  // 12-08 자동으로 다시 읽기 (사장님 12-08): 화면이 보일 때 1분마다 · 다른 창에서 돌아올 때 — 조용히 읽어 바뀐 게 있을 때만 다시 그림
+  //  · 고치는 중 · 새 상품 넣는 중 · 저장 중이면 건너뜀 · 이미 받은 사진은 그대로 씀
+  async function quietLoad() {
+    if (!st.loaded || st.loading || st.edit || st.adding || st.saving) return;
+    const box = root.querySelector("[data-np-addbox]");
+    if (box && !box.hidden) return;
+    st.loading = true;
+    try {
+      const js = await post({ action: "newList" });
+      if (!js?.ok) return;
+      if (st.edit || st.adding || st.saving) return;
+      const next = js.rows || [];
+      const sig = (rows) => JSON.stringify(rows.map((r) => [r.r, r.cells]));
+      if (sig(next) === sig(st.rows) && JSON.stringify(js.labels || []) === JSON.stringify(st.labels)) return;
+      const imgs = new Map(st.rows.map((r) => [r.r, r.img]));
+      for (const r of next) if (imgs.has(r.r) && imgs.get(r.r) !== undefined) r.img = imgs.get(r.r);
+      const known = new Set(next.filter((r) => imgs.has(r.r)).map((r) => r.r));
+      st.picsAsked = new Set([...st.picsAsked].filter((r) => known.has(r)));
+      st.rows = next; st.labels = js.labels || []; st.sheetUrl = js.sheetUrl || st.sheetUrl;
+      const y = window.scrollY;
+      render();
+      if (typeof window.scrollTo === "function") window.scrollTo(0, y);
+      msg(`시트에서 바뀐 내용을 불러왔습니다 (${new Date().toTimeString().slice(0, 5)})`, "is-ok");
+      loadPics();
+    } catch { /* 다음 번에 다시 */ } finally {
+      st.loading = false;
+    }
+  }
 
   async function load() {
     if (st.loading) return;
@@ -266,7 +296,11 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
   const onPanel = () => { if (panel && !panel.hidden && !st.loaded && !st.loading && !st.error) load(); };
   onPanel();
   if (panel && window.MutationObserver) new window.MutationObserver(onPanel).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
-  return { state: st, load, saveEdit, addRow, toClaude };
+  const shown = () => (!panel || !panel.hidden) && document.visibilityState !== "hidden";
+  if (typeof window.setInterval === "function") window.setInterval(() => { if (shown()) quietLoad(); }, 60000);
+  document.addEventListener?.("visibilitychange", () => { if (shown()) quietLoad(); });
+  window.addEventListener?.("focus", () => { if (shown()) quietLoad(); });
+  return { state: st, load, quietLoad, saveEdit, addRow, toClaude };
 }
 
 if (typeof document !== "undefined" && document.querySelector("[data-new-products]")) {

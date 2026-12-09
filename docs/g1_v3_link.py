@@ -154,6 +154,7 @@
   · 수집기 본체 파일은 그대로 — 수집이 끝난 결과 파일에 토스 줄을 덧붙임 (자동 수집도 같음) · 읽기(GET)만
   · 키 파일이 없으면 업체 결과 '키 없음' 으로 알림
 
+1.52 (2026-12-08) 메이크샵 리뷰 적립금이 '적립금 창을 읽지 못함'으로 빠지던 것 → 숨은 틀의 빈 화면(about:blank)은 기다림에서 건너뜀 · 창을 못 읽으면(지급 전) 2초 뒤 한 번 더 · 그래도 못 읽으면 왜인지(다른 주소로 넘어감 · 빈 화면) 함께 알림 · 스마트스토어 톡톡 '방 0개' 원인을 보려고 목록 요청 조건·방 수를 %APPDATA%\\G1CS\\talk_diag.json 에 남김(대화 내용은 안 남김)
 1.51 (2026-12-04) 스마트스토어 로그인에 '현재 로그인 중인 네이버 아이디' 화면이 나오면 그 아이디 상자를 자동으로 누름 (그 뒤 퀴즈·인증은 예전처럼 원격 로그인 창)
 1.50 (2026-12-04) 메이크샵 리뷰 목록이 '불러오는 중'에서 멈춰 '파워리뷰 표를 못 읽음' 오류가 하루 종일 나던 것 → 한 번 더 읽고, 그래도 안 되면 '로그인 필요'로 알림 ([🔑 로그인] 메이크샵으로 풀림)
 1.49 (2026-11-30) 올린 기록에서 빠진 옛 파일(가장 최근에 올린 파일보다 오래된 것)은 다시 올리지 않고 기록만 채움 — 1.48 로 바꾼 직후 한 바퀴(15~30분)도 없앰
@@ -201,7 +202,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-LINK_VER = "1.51 (2026-12-04)"
+LINK_VER = "1.52 (2026-12-08)"
 LINK_NOTE = "옛 결과 파일을 매번 다시 올리던 것 고침 (올린 기록을 200개만 남기던 것 → 폴더에 있는 파일은 모두 기억) · 결과를 시트에 올리는 동안에도 웹에 '바쁨' 신호를 보냄 (웹이 'PC 꺼짐'으로 착각하지 않게) · 톡톡 방 목록을 못 받으면 '정상 · 0개' 대신 이유(톡톡 요청 수 · 마지막 주소 · 화면)를 웹에 표시 · 기다리는 시간 30초 · 메이크샵 리뷰 적립금을 리뷰마다 (사진 리뷰 · 글 리뷰 % 따로) · 상담톡에 스마트스토어 톡톡 읽기 상태(로그인 필요 · 방 개수 · 시각)를 웹으로 보냄 · 지난 답변 모으기 6개월까지(메이크샵 글 700 · 리뷰 150쪽 · 지그재그 주문문의 400 · 에이블리 방 400) · 스마트스토어 톡톡 방 목록 → 💬 상담톡(5분마다 · 방을 열지 않음 · 마지막 메시지만) · 지난 게시판·리뷰 답변 모으기(요청 파일이 있을 때 한 번 · 읽기만 · 수집\\_이력\\ 에 글만) · 게시판·리뷰 자동 수집 기본 켜짐(20분마다 · 08:30부터, 한 번만 켜 둠 — 웹 설정에서 끄거나 간격 바꾸면 그대로) · 스마트스토어 톡톡 구조 확인(한 번만 · 읽기만 · 요청 주소와 칸 이름만 _talk_probe.json 에, 고객 이름·대화 글은 안 남김) · 에이블리 로그인 판정을 실제 판매자 API 응답으로 (풀린 세션을 로그인됨으로 착각하던 것) · 사람 로그인 15분 · 원격 로그인: 퀴즈가 네이버 로그인 창(팝업)이나 화면 아래에 떠도 그 화면을 보여 줌 · 아트피어스/14K 구분 · 리포트 입력칸 비우기"
 POLL_SEC = 15
 HOT_POLL_SEC = 3          # 1.9: CS 화면이 열려 있으면(시트 v8 이 hot 으로 알려 줌) 3초마다 — 요청한 창이 빨리 뜨게
@@ -1895,6 +1896,19 @@ def smart_talk_collect(G, chrome_cls=None, wait_ms=SMART_TALK_WAIT_MS):
                 if SMART_TALK_LIST_RE.search(resp.url or "") and resp.status == 200:
                     js = resp.json()
                     lists.append(js)
+                    try:                                  # 1.52: 방 0개 원인 보기 — 요청 조건 이름 · 방 수 · 걸러진 수 (값·대화 내용은 안 남김)
+                        body = resp.request.post_data or ""
+                        rv = (js or {}).get("htReturnValue") or {}
+                        cl = rv.get("chatList") or []
+                        diag.setdefault("raw", []).append({
+                            "body": re.sub(r"=([^&]{0,40})[^&]*", lambda m: "=" + (m.group(1) if len(m.group(1)) <= 12 else "…"), body)[:300],
+                            "n": len(cl), "next": rv.get("hasNextPage"), "last": rv.get("lastChatList"),
+                            "hidden": sum(1 for c in cl if (c or {}).get("display") is False),
+                            "spam": sum(1 for c in cl if (c or {}).get("spam")), "block": sum(1 for c in cl if (c or {}).get("block")),
+                            "status": ",".join(sorted({str((c or {}).get("counselStatus") or "") for c in cl}))[:80],
+                            "users": len(rv.get("users") or [])})
+                    except Exception:
+                        pass
                     if isinstance(js, dict):
                         rv = js.get("htReturnValue")
                         diag["keys"] = ",".join(list((rv if isinstance(rv, dict) else js).keys())[:6])
@@ -1913,6 +1927,11 @@ def smart_talk_collect(G, chrome_cls=None, wait_ms=SMART_TALK_WAIT_MS):
     diag["url"] = talk_mask_url(url).split("://")[-1][:50]
     diag["lists"] = len(lists)
     SMART_TALK_STATE["diag"] = diag
+    try:                                                   # 1.52: 마지막 톡톡 읽기 진단 → %APPDATA%\G1CS\talk_diag.json
+        with open(os.path.join(_G().BASE, "talk_diag.json"), "w", encoding="utf-8") as fh:
+            json.dump({"at": f"{datetime.datetime.now():%Y-%m-%d %H:%M:%S}", **diag}, fh, ensure_ascii=False, indent=1)
+    except Exception:
+        pass
     rooms = smart_talk_rooms(lists)
     rooms.sort(key=lambda c: int(c.get("date") or 0), reverse=True)
     return [smart_talk_conv(c) for c in rooms[:SMART_TALK_MAX]], login
@@ -2667,9 +2686,19 @@ MS_COMMENT_JS = r"""async (a) => {
 
 # 사람이 [적립금] 을 누를 때와 같은 순서: reserve 양식 → reserve_money.html(작은 창 대신 화면 밖 틀) → 지급(+)·금액·사유 → send()
 MS_RESERVE_JS = r"""async (a) => {
-  const wait = (fr, ms) => new Promise((res) => { const t = setTimeout(() => res(false), ms); fr.addEventListener('load', () => { clearTimeout(t); res(true); }, { once: true }); });
+  // 1.52: 틀을 처음 만들 때 나는 빈 화면(about:blank) 'load' 를 적립금 창으로 착각하던 것 → 빈 화면 load 는 건너뛰고 기다림
+  const isBlank = (fr) => { try { return !fr.contentWindow || fr.contentWindow.location.href === 'about:blank'; } catch (e) { return false; } };
+  const wait = (fr, ms) => new Promise((res) => {
+    const t = setTimeout(() => { fr.removeEventListener('load', on); res(false); }, ms);
+    const on = () => { if (isBlank(fr)) return; clearTimeout(t); fr.removeEventListener('load', on); res(true); };
+    fr.addEventListener('load', on);
+  });
   let fr = document.querySelector('iframe[name="v3reserve"]');
-  if (!fr) { fr = document.createElement('iframe'); fr.name = 'v3reserve'; fr.style.cssText = 'position:absolute;left:-9999px;top:0;width:520px;height:320px'; document.body.appendChild(fr); }
+  if (!fr) {
+    fr = document.createElement('iframe'); fr.name = 'v3reserve'; fr.style.cssText = 'position:absolute;left:-9999px;top:0;width:520px;height:320px';
+    document.body.appendChild(fr);
+    await new Promise((r) => setTimeout(r, 500));
+  }
   const f = document.forms.namedItem('reserve');
   if (!f) return { ok: false, step: 'form', msg: '관리자 화면에 적립금 양식(reserve)이 없습니다' };
   const put = (form, n, v) => { const el = form.elements.namedItem(n); if (el) el.value = v; };
@@ -2682,7 +2711,11 @@ MS_RESERVE_JS = r"""async (a) => {
   if (!(await w)) return { ok: false, step: 'open', msg: '적립금 창이 열리지 않음' };
   const doc = fr.contentDocument, g = doc && (doc.forms.namedItem('form1') || [...doc.forms].find((x) => x.elements.namedItem('reserve')));
   const text = () => ((fr.contentDocument && fr.contentDocument.body && fr.contentDocument.body.textContent) || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-  if (!g) return { ok: false, step: 'open', msg: '적립금 창을 읽지 못함: ' + text() };
+  if (!g) {   // 1.52: 왜 못 읽었는지 — 다른 주소로 넘어감(읽을 수 없음) · 빈 화면 · 글자
+    let where = '';
+    try { where = fr.contentDocument ? (fr.contentWindow.location.host + fr.contentWindow.location.pathname).slice(0, 60) : '다른 주소로 넘어감(메이크샵 접속 확인)'; } catch (e) { where = '다른 주소로 넘어감(메이크샵 접속 확인)'; }
+    return { ok: false, step: 'open', msg: '적립금 창을 읽지 못함: ' + (text() || '빈 화면') + ' · ' + where };
+  }
   const gb = g.elements.namedItem('gubun');
   if (gb) gb.value = '+';
   put(g, 'reserve', String(a.amount)); put(g, 'content', a.msg);
@@ -2748,8 +2781,13 @@ def ms_review_one(pg, x, it, point, cfg, say, dialogs):
         return "등록완료", note + f" · 적립금 0원 (실구매 {it.get('price')}원 × {pct}%)"
     msg = str((point or {}).get("msg") or "[PRODUCT_NAME] 리뷰 적립금")
     dialogs.clear()
-    rr = pg.evaluate(MS_RESERVE_JS, {"member": it["member"], "num1": num, "num2": it["num2"], "brandname": it["brandname"], "branduid": it["branduid"],
-                                     "code": it["code"], "amount": amount, "msg": msg}) or {}
+    args = {"member": it["member"], "num1": num, "num2": it["num2"], "brandname": it["brandname"], "branduid": it["branduid"],
+            "code": it["code"], "amount": amount, "msg": msg}
+    rr = pg.evaluate(MS_RESERVE_JS, args) or {}
+    if not rr.get("ok") and rr.get("step") == "open":          # 1.52: 창을 못 읽었으면(아직 지급 전) 2초 뒤 한 번 더
+        pg.wait_for_timeout(2000)
+        dialogs.clear()
+        rr = pg.evaluate(MS_RESERVE_JS, args) or {}
     said = " / ".join(dialogs)[:150]
     chk = (ms_find(pg, [num], cfg) or {}).get(num) or {}
     if str(chk.get("reserved")) == "1":

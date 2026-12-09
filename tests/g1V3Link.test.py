@@ -1752,6 +1752,8 @@ _tl = [{"htReturnValue": {"chatList": [
     {"chatId": "c1", "name": "중복", "text": "x", "date": 2, "count": 0}]}}]
 _rooms = L.smart_talk_rooms(_tl)
 assert [r["chatId"] for r in _rooms] == ["c1", "c2"], "스팸·중복 제외"
+# 1.53: 화면에 보이는 방도 display=false 로 옴 → 거르지 않음
+assert [r["chatId"] for r in L.smart_talk_rooms([{"htReturnValue": {"chatList": [{"chatId": "d1", "display": False, "date": 1}]}}])] == ["d1"], "display=false 도 넣음"
 _ca = L.smart_talk_conv(_rooms[0])
 assert _ca["unread"] == 2 and _ca["tag"] == "대기" and _ca["messages"] == [{"who": "c", "text": "2mm 있나요?", "time": _ca["time"]}] and _ca["time"].startswith("2026-")
 _cb = L.smart_talk_conv(_rooms[1])

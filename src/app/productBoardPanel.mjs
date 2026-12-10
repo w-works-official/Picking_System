@@ -485,7 +485,7 @@ export function mountProductBoard({ document, window, storages = [], fetchImpl =
   });
   render();
   // 11-10 오른쪽 위 「상품 사진 관리」 (사진 올리기 · 사진요청보기)
-  import("./productPhotoBox.mjs?v=20261110-pbox1")
+  import("./productPhotoBox.mjs?v=20261210-prc1")
     .then((m) => m.mountProductPhotoBox({ document, window, root: $("[data-pb-photo-box]"), fetchImpl, onUploaded: () => reloadPhotos() }))
     .catch(() => { const box = $("[data-pb-photo-box]"); if (box) box.textContent = "상품 사진 관리를 불러오지 못했습니다 — 새로고침(Ctrl+Shift+R)"; });
   // 상품 현황 탭을 처음 열 때 불러옴 (다른 탭만 쓰면 안 읽음)

@@ -22,6 +22,7 @@ export function mountProductPhotoBox({ document, window, root, fetchImpl = (...a
     </div>
     <input type="file" multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-pp-file hidden>
     <div class="pp-status" data-pp-status></div>
+    <div data-pp-cleanup hidden></div>
     <div class="pp-req" data-pp-reqbox hidden></div>`;
   const $ = (s) => root.querySelector(s);
   const status = (msg, tone = "", details = []) => {
@@ -144,6 +145,14 @@ export function mountProductPhotoBox({ document, window, root, fetchImpl = (...a
     badge.hidden = !st.req.loaded || !n; badge.textContent = String(n);
     const box = $("[data-pp-reqbox]");
     box.hidden = !st.req.open;
+    const cleanupEl = $("[data-pp-cleanup]");
+    cleanupEl.hidden = !st.req.open;
+    if (st.req.open && !st.cleanup) {
+      // 12-10 사진요청 정리 띠 — 중복 줄·날짜로 바뀐 코드·사진 생긴 요청을 한 번에 정리
+      st.cleanup = import("./photoRequestCleanupPanel.mjs?v=20261210-prc1")
+        .then(({ mountPhotoRequestCleanup }) => mountPhotoRequestCleanup({ document, window, root: cleanupEl, fetchImpl, allowWrites: true, onChanged: () => refreshRequests(false).catch(() => {}) }))
+        .catch((error) => { st.cleanup = null; console.warn("사진요청 정리 불러오기 실패", error); });
+    }
     if (!st.req.open) return;
     const rows = st.req.records.map((r) => {
       const info = st.req.names.get(r.code);

@@ -164,6 +164,9 @@ function fakeWorld() {
   const box = fs.readFileSync(new URL("../src/app/productPhotoBox.mjs", import.meta.url), "utf8");
   assert.match(box, /data-pp-cleanup/);
   assert.match(box, /photoRequestCleanupPanel\.mjs\?v=20261210-prc1/);
+  // 12-10 정리 뒤 남은 요청이 있으면 주문서 세션에 사진 채우기 요청 (보드 PHOTO_REQ_MENT)
+  assert.match(box, /code: "PHOTO_REQ_MENT"/);
+  assert.match(box, /if \(st\.req\.records\.length\) askOrderSession/);
 }
 
 console.log("photoRequestCleanup ok");

@@ -4,6 +4,7 @@
 //  · 사진요청보기: 구글 시트 "System V3 사진요청" — 목록 · 요청 취소 · [새로고침]=사진이 올라온 요청은 완료로 빼기
 import { HUB_URL, HUB_KEY, BUCKET, FOLDER, masterCandidates, publicUrl } from "../domain/subPhotos.mjs?v=20261107-finder1";
 import { PHOTO_MAX_BYTES, PHOTO_MAX_DIMENSION, uploadPlan } from "../domain/photoUpload.mjs?v=20261110-pbox1";
+import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261202-link1";
 import { PHOTO_REQUEST_ENDPOINT, normalizePhotoRequestCode, parsePhotoRequestResponse, photoRequestClosePayload, sortPhotoRequests } from "../domain/photoRequests.mjs?v=20261109-photoreq1";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -139,6 +140,20 @@ export function mountProductPhotoBox({ document, window, root, fetchImpl = (...a
     } catch (error) { st.req.error = error?.message || String(error); }
     st.req.loading = false; renderReq();
   }
+  // 12-10 사장님: [한 번에 정리] 뒤 남은 요청을 주문서 세션에 보내 사진 채우기 요청
+  //  원격 실행 보드에 PHOTO_REQ_MENT 를 올림 → PC 러너가 목록(코드·상품명)을 읽어 작업창 멘트로 「주문서」 칸에 보냄
+  async function askOrderSession(n) {
+    let token = "";
+    try { const v = JSON.parse(window.localStorage?.getItem(REMOTE_BOARD_STORAGE_KEY) || "null"); if (isRemoteBoardTokenValid(v?.token)) token = String(v.token).trim(); } catch { /* 없음 */ }
+    if (!token) { status("정리는 끝났지만 주문서에는 못 보냈습니다 — 이 기기에 원격 실행 보드 토큰이 없습니다 (주문/상품 › 발주 화면에서 한 번 넣어 주세요).", "is-bad"); return; }
+    try {
+      const url = new URL(REMOTE_BOARD_URL); url.searchParams.set("token", token);
+      const res = await fetchImpl(url.toString(), { method: "POST", body: JSON.stringify({ token, action: "enqueue", code: "PHOTO_REQ_MENT", params: {} }), headers: { "Content-Type": "text/plain;charset=utf-8" } });
+      const js = await res.json().catch(() => null);
+      if (!res.ok || !js?.ok) throw new Error(js?.error || `보드 응답 오류 (${res.status})`);
+      status(`주문서 세션에 사진 채우기 요청을 맡겼습니다 — 남은 요청 ${n}건 (PC 러너가 곧 보냅니다)`, "is-ok");
+    } catch (error) { status(`주문서에 사진 요청 보내기 실패: ${error?.message || error}`, "is-bad"); }
+  }
   function renderReq() {
     const n = st.req.records.length;
     const badge = $("[data-pp-count]");
@@ -150,7 +165,7 @@ export function mountProductPhotoBox({ document, window, root, fetchImpl = (...a
     if (st.req.open && !st.cleanup) {
       // 12-10 사진요청 정리 띠 — 중복 줄·날짜로 바뀐 코드·사진 생긴 요청을 한 번에 정리
       st.cleanup = import("./photoRequestCleanupPanel.mjs?v=20261210-prc1")
-        .then(({ mountPhotoRequestCleanup }) => mountPhotoRequestCleanup({ document, window, root: cleanupEl, fetchImpl, allowWrites: true, onChanged: () => refreshRequests(false).catch(() => {}) }))
+        .then(({ mountPhotoRequestCleanup }) => mountPhotoRequestCleanup({ document, window, root: cleanupEl, fetchImpl, allowWrites: true, onChanged: async () => { await refreshRequests(false).catch(() => {}); if (st.req.records.length) askOrderSession(st.req.records.length); } }))
         .catch((error) => { st.cleanup = null; console.warn("사진요청 정리 불러오기 실패", error); });
     }
     if (!st.req.open) return;

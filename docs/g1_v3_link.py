@@ -154,6 +154,7 @@
   · 수집기 본체 파일은 그대로 — 수집이 끝난 결과 파일에 토스 줄을 덧붙임 (자동 수집도 같음) · 읽기(GET)만
   · 키 파일이 없으면 업체 결과 '키 없음' 으로 알림
 
+1.54 (2026-12-11) 톡톡 방 10개를 읽고도 1개만 보내던 것 → 방 번호 칸 이름을 넓게 찾음(chatId·no·chatNo·chatRoomNo·userId…, 없으면 이름+시각) · 진단(talk_diag.json)에 방 칸 이름·서로 다른 번호 수 기록
 1.53 (2026-12-09) 스마트스토어 톡톡이 늘 '방 0개'였던 것 → 방 목록이 모두 display=false 로 와서 '안 보이는 방'으로 걸러 버리던 것 고침 (12/9 진단: 10개 받아 10개 다 걸러짐) — 이제 상담톡에 톡톡 방이 들어감 (읽기만 · 방을 열지 않음)
 1.52 (2026-12-08) 메이크샵 리뷰 적립금이 '적립금 창을 읽지 못함'으로 빠지던 것 → 숨은 틀의 빈 화면(about:blank)은 기다림에서 건너뜀 · 창을 못 읽으면(지급 전) 2초 뒤 한 번 더 · 그래도 못 읽으면 왜인지(다른 주소로 넘어감 · 빈 화면) 함께 알림 · 스마트스토어 톡톡 '방 0개' 원인을 보려고 목록 요청 조건·방 수를 %APPDATA%\\G1CS\\talk_diag.json 에 남김(대화 내용은 안 남김)
 1.51 (2026-12-04) 스마트스토어 로그인에 '현재 로그인 중인 네이버 아이디' 화면이 나오면 그 아이디 상자를 자동으로 누름 (그 뒤 퀴즈·인증은 예전처럼 원격 로그인 창)
@@ -197,13 +198,13 @@
   · 문의 화면이 보내는 목록 요청(로그인 머리말 포함)을 잡아 같은 방식으로 방마다 대화를 다시 받음 — 진행중 방 + 최근 완료 방
   · 게시판(문의방) 줄은 예전처럼, 대화는 V3 CS 관리 › 💬 상담톡 의 '에이블리' 칸으로 (시트 chatIngest platform=ably)
 """
-import os, sys, json, time, glob, socket, datetime, traceback, threading, base64, hashlib, secrets, re, shutil
+import os, sys, json, time, glob, socket, datetime, traceback, threading, base64, hashlib, secrets, re, shutil, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-LINK_VER = "1.53 (2026-12-09)"
+LINK_VER = "1.54 (2026-12-11)"
 LINK_NOTE = "옛 결과 파일을 매번 다시 올리던 것 고침 (올린 기록을 200개만 남기던 것 → 폴더에 있는 파일은 모두 기억) · 결과를 시트에 올리는 동안에도 웹에 '바쁨' 신호를 보냄 (웹이 'PC 꺼짐'으로 착각하지 않게) · 톡톡 방 목록을 못 받으면 '정상 · 0개' 대신 이유(톡톡 요청 수 · 마지막 주소 · 화면)를 웹에 표시 · 기다리는 시간 30초 · 메이크샵 리뷰 적립금을 리뷰마다 (사진 리뷰 · 글 리뷰 % 따로) · 상담톡에 스마트스토어 톡톡 읽기 상태(로그인 필요 · 방 개수 · 시각)를 웹으로 보냄 · 지난 답변 모으기 6개월까지(메이크샵 글 700 · 리뷰 150쪽 · 지그재그 주문문의 400 · 에이블리 방 400) · 스마트스토어 톡톡 방 목록 → 💬 상담톡(5분마다 · 방을 열지 않음 · 마지막 메시지만) · 지난 게시판·리뷰 답변 모으기(요청 파일이 있을 때 한 번 · 읽기만 · 수집\\_이력\\ 에 글만) · 게시판·리뷰 자동 수집 기본 켜짐(20분마다 · 08:30부터, 한 번만 켜 둠 — 웹 설정에서 끄거나 간격 바꾸면 그대로) · 스마트스토어 톡톡 구조 확인(한 번만 · 읽기만 · 요청 주소와 칸 이름만 _talk_probe.json 에, 고객 이름·대화 글은 안 남김) · 에이블리 로그인 판정을 실제 판매자 API 응답으로 (풀린 세션을 로그인됨으로 착각하던 것) · 사람 로그인 15분 · 원격 로그인: 퀴즈가 네이버 로그인 창(팝업)이나 화면 아래에 떠도 그 화면을 보여 줌 · 아트피어스/14K 구분 · 리포트 입력칸 비우기"
 POLL_SEC = 15
 HOT_POLL_SEC = 3          # 1.9: CS 화면이 열려 있으면(시트 v8 이 hot 으로 알려 줌) 3초마다 — 요청한 창이 빨리 뜨게
@@ -1848,10 +1849,23 @@ def _smart_talk_time(ms):
         return ""
 
 
+SMART_TALK_ID_KEYS = ("no", "chatNo", "chatRoomNo", "chatRoomId", "roomId", "roomNo", "chatUrl", "chatId", "userId", "userNo", "partnerUserId", "customerId", "id")   # 12/11: chatId 는 모든 방이 같은 값 → 방마다 다른 칸을 먼저
+
+
+def smart_talk_id(c, keys=None):
+    """1.54: 톡톡 방 번호 — 칸 이름이 바뀌어도 찾게 여러 이름을 차례로"""
+    c = c or {}
+    for k in keys or SMART_TALK_ID_KEYS:
+        v = c.get(k)
+        if v not in (None, "", 0):
+            return str(v).strip()
+    return ""
+
+
 def smart_talk_conv(c):
     """톡톡 방 목록 한 줄 → 상담톡 대화 (마지막 메시지만 · 안 읽은 게 있으면 고객 말로)"""
     c = c or {}
-    cid = str(c.get("chatId") or c.get("no") or "").strip()
+    cid = str(c.get("_v3id") or smart_talk_id(c)).strip()
     text = str(c.get("text") or "").strip()
     unread = max(0, int(c.get("count") or 0))
     status = SMART_TALK_STATUS.get(str(c.get("counselStatus") or "").upper(), str(c.get("counselStatus") or ""))
@@ -1866,14 +1880,21 @@ def smart_talk_conv(c):
 def smart_talk_rooms(lists):
     """list 응답 여러 개 → 방 (chatId 겹치면 앞 것) · 차단·스팸 제외"""
     seen, out = set(), []
+    allc = [c for js in lists or [] for c in (((js or {}).get("htReturnValue") or {}).get("chatList") or []) if isinstance(c, dict)]
+    best = max(SMART_TALK_ID_KEYS, key=lambda k: (len({str(c.get(k)) for c in allc if c.get(k) not in (None, "", 0)}), -SMART_TALK_ID_KEYS.index(k)))   # 1.54: 방마다 값이 가장 많이 다른 칸
+    keys = (best,) + tuple(k for k in SMART_TALK_ID_KEYS if k != best)
     for js in lists or []:
         rv = (js or {}).get("htReturnValue") or {}
         for c in rv.get("chatList") or []:
-            cid = str((c or {}).get("chatId") or (c or {}).get("no") or "")
-            if not cid or cid in seen or c.get("spam") or c.get("block"):   # 1.53: display 는 거르지 않음 (화면에 보이는 방도 모두 display=false 로 옴)
+            if not isinstance(c, dict) or c.get("spam") or c.get("block"):   # 1.53: display 는 거르지 않음 (화면에 보이는 방도 모두 display=false 로 옴)
+                continue
+            cid = smart_talk_id(c, keys)
+            if not cid:                                   # 1.54: 번호 칸이 없으면 이름+시각으로
+                cid = "n" + str(zlib.crc32(f"{c.get('name')}|{c.get('date')}".encode("utf-8")))   # 실행마다 같은 값
+            if cid in seen:                               # 같은 방이 다음 쪽에 또 오면 앞 것만
                 continue
             seen.add(cid)
-            out.append(c)
+            out.append({**c, "_v3id": cid})
     return out
 
 
@@ -1907,7 +1928,10 @@ def smart_talk_collect(G, chrome_cls=None, wait_ms=SMART_TALK_WAIT_MS):
                             "hidden": sum(1 for c in cl if (c or {}).get("display") is False),
                             "spam": sum(1 for c in cl if (c or {}).get("spam")), "block": sum(1 for c in cl if (c or {}).get("block")),
                             "status": ",".join(sorted({str((c or {}).get("counselStatus") or "") for c in cl}))[:80],
-                            "users": len(rv.get("users") or [])})
+                            "users": len(rv.get("users") or []),
+                            "keys": sorted({k for c in cl if isinstance(c, dict) for k in c.keys()})[:40],   # 1.54: 방 칸 이름 (값은 안 남김)
+                            "ids": len({smart_talk_id(c) for c in cl if isinstance(c, dict)}),
+                            "uniq": {k: len({str(c.get(k)) for c in cl if isinstance(c, dict) and c.get(k) not in (None, "", 0)}) for k in SMART_TALK_ID_KEYS + ("name", "messageId")}})
                     except Exception:
                         pass
                     if isinstance(js, dict):

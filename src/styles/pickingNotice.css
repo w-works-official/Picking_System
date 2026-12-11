@@ -29,11 +29,11 @@
 @keyframes pk-notice-roll { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pk-notice-msg.is-roll { animation: none; } }
 
-/* 12-11 머리: 오늘 주문 + 공지 (위아래 같은 폭) — 머리 높이가 늘어남 */
-.pk-headmid { flex: 1 1 320px; min-width: 220px; max-width: 620px; align-self: stretch; display: flex; flex-direction: column; gap: 5px; padding: 4px 0; }
-.pk-headmid > .pk-notice { flex: 1 1 auto; max-width: none; min-height: 48px; }
+/* 12-11 머리: 오늘 주문 (12-11 오후 사장님: 글자만 검은색 · 폭 고정 · 공지는 일단 숨김) */
+.pk-headmid { flex: 0 1 340px; min-width: 220px; max-width: 360px; margin-right: 28px; align-self: center; display: flex; flex-direction: column; gap: 4px; }
+.pk-headmid > .pk-notice { display: none; }
 .pk-today { display: flex; }
-.pk-today-box { flex: 1; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid #1e3a8a; border-radius: 9px; background: #1e3a8a; color: #fff; font: inherit; text-align: left; cursor: pointer; }
-.pk-today-box b { font-size: 19px; font-weight: 900; letter-spacing: -.2px; }
-.pk-today-box small { margin-left: auto; font-size: 11px; font-weight: 700; color: #c7d2fe; }
-.pk-today-box:hover { background: #1d4ed8; }
+.pk-today-box { display: flex; align-items: baseline; gap: 8px; padding: 0; border: 0; background: transparent; color: #0f172a; font: inherit; text-align: left; cursor: pointer; white-space: nowrap; }
+.pk-today-box b { font-size: 20px; font-weight: 900; letter-spacing: -.2px; }
+.pk-today-box small { font-size: 11px; font-weight: 700; color: #94a3b8; }
+.pk-today-box:hover b { text-decoration: underline; }

@@ -72,6 +72,7 @@
   "photoRequests.mock.test.mjs",
   "photoRequestCleanup.mock.test.mjs",
   "staffWork.mock.test.mjs",
+  "todayOrders.mock.test.mjs",
   "customOrderSupplierSheet.mock.test.mjs",
   "inspectionShortageClear.contract.test.mjs",
   "inspectionHoldFocus.contract.test.mjs",

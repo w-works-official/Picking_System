@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="../src/styles/workspaceNavigation.css?v=20261125-work1">
     <link rel="stylesheet" href="../src/styles/purchase.css?v=20261110-new3">
     <link rel="stylesheet" href="../src/styles/pickingNotice.css?v=20261125-roll1">
-    <link rel="stylesheet" href="../src/styles/work.css?v=20261125-work2">
+    <link rel="stylesheet" href="../src/styles/work.css?v=20261211-staff1">
   </head>
   <!-- 2026-11-25 📋 업무 관리 (상품 관리 옆 · 노랑 테마) — 틀은 상품 관리 화면과 같고 색만 work.css 에서 바꿈 -->
   <body class="purchase-workspace work-workspace">
@@ -45,8 +45,11 @@
           <nav class="purchase-tabs" aria-label="업무 관리 메뉴">
             <h3 class="purchase-tab-group">업무</h3>
             <button class="purchase-tab active" type="button" data-work-tab="log" aria-current="page">업무 내역</button>
+            <button class="purchase-tab" type="button" data-work-tab="staff">사용자 등록</button>
             <h3 class="purchase-tab-group">배송</h3>
             <button class="purchase-tab is-mock" type="button" data-work-tab="ship">배송 내역</button>
+            <span class="work-tab-spacer" aria-hidden="true"></span>
+            <button class="purchase-tab work-admin-tab" type="button" data-work-tab="admin">🔒 관리자</button>
           </nav>
         </aside>
 
@@ -78,6 +81,18 @@
           </div>
         </section>
 
+        <!-- 12-11 사용자 등록 (피킹팀 · 검품팀) -->
+        <section class="purchase-panel" data-work-panel="staff" aria-labelledby="work-staff-title" hidden>
+          <div class="purchase-panel-head"><div><h2 id="work-staff-title">사용자 등록</h2></div></div>
+          <div class="purchase-panel-body" data-staff-root></div>
+        </section>
+
+        <!-- 12-11 관리자 (비밀번호) -->
+        <section class="purchase-panel" data-work-panel="admin" aria-labelledby="work-admin-title" hidden>
+          <div class="purchase-panel-head"><div><h2 id="work-admin-title">관리자</h2></div></div>
+          <div class="purchase-panel-body" data-admin-root></div>
+        </section>
+
         <!-- 목업: 배송 내역 (자리만) -->
         <section class="purchase-panel" data-work-panel="ship" aria-labelledby="work-ship-title" hidden>
           <div class="purchase-panel-head">
@@ -100,6 +115,7 @@
 
     <script type="module" src="../src/app/workspaceNavigation.mjs?v=20261125-work1"></script>
     <script type="module" src="../src/app/workBoot.mjs?v=20261125-work2"></script>
+    <script type="module" src="../src/app/staffAdminBoot.mjs?v=20261211-staff1"></script>
     <script type="module" src="../src/app/pickingNoticeBoot.mjs?v=20261125-roll1"></script>
   </body>
 </html>

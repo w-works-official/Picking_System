@@ -122,3 +122,39 @@
 .wk-htable td:nth-child(n+2), .wk-htable th:nth-child(n+2) { text-align: right; white-space: nowrap; }
 .wk-link { border: 0; background: none; color: #9a7a12; font-weight: 800; cursor: pointer; padding: 0; text-decoration: underline; }
 .wk-hmemo { padding: 5px 8px; border-left: 3px solid var(--wk-yellow); margin-bottom: 4px; background: #fffdf3; font-size: 13px; white-space: pre-wrap; }
+
+/* 12-11 사용자 등록 · 관리자 (staffAdminPanel.mjs) */
+#work-sidebar .purchase-tabs { flex: 1; display: flex; flex-direction: column; }
+#work-sidebar .work-tab-spacer { flex: 1; min-height: 12px; }
+#work-sidebar .work-admin-tab { background: #1f2937; color: #fff; border-color: #1f2937; }
+#work-sidebar .work-admin-tab.active { outline: 3px solid #f59e0b; }
+.sf-msg { min-height: 20px; margin: 0 0 8px; font-weight: 800; font-size: 13px; color: #64748b; }
+.sf-msg.is-ok { color: #047857; } .sf-msg.is-bad { color: #be123c; }
+.sf-teams { display: grid; grid-template-columns: repeat(2, minmax(260px, 420px)); gap: 16px; align-items: start; }
+.sf-team { border: 2px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; background: #fff; }
+.sf-team.sf-picking { border-color: #2563eb; } .sf-team.sf-inspection { border-color: #1e3a8a; }
+.sf-team h3 { margin: 0 0 10px; font-size: 18px; } .sf-team h3 small { color: #64748b; font-size: 13px; }
+.sf-add { display: flex; gap: 6px; margin-bottom: 10px; }
+.sf-add input { flex: 1; height: 38px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 15px; }
+.sf-add button, .sf-list button, .sa-bar button, .sa-lock button { height: 38px; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font: inherit; font-weight: 800; cursor: pointer; }
+.sf-add button, .sa-lock button { background: #1f2937; color: #fff; border-color: #1f2937; }
+.sf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sf-list li { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 15px; }
+.sf-list li.sf-empty { color: #94a3b8; justify-content: center; }
+.sf-list button { height: 30px; font-size: 13px; }
+.sf-list button.is-armed { background: #be123c; color: #fff; border-color: #be123c; }
+.sa-lock { display: grid; gap: 8px; max-width: 320px; }
+.sa-lock h3 { margin: 0 0 4px; font-size: 18px; }
+.sa-lock input { height: 40px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 15px; }
+.sa-change { margin: 8px 0; max-width: 320px; }
+.sa-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.sa-bar input, .sa-bar select { height: 36px; padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+.sa-flex { flex: 1; }
+.sa-h { margin: 14px 0 6px; font-size: 16px; } .sa-h small { color: #64748b; font-size: 12px; }
+.sa-scroll { max-height: 40vh; overflow: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
+.sa-detail { max-height: 50vh; }
+.sa-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sa-table th { position: sticky; top: 0; background: #f1f5f9; text-align: left; padding: 6px 8px; white-space: nowrap; }
+.sa-table td { padding: 5px 8px; border-top: 1px solid #f1f5f9; vertical-align: top; white-space: nowrap; }
+.sa-table td.sa-items { white-space: normal; min-width: 320px; }
+.sa-table td.sa-empty { text-align: center; color: #94a3b8; padding: 16px; }

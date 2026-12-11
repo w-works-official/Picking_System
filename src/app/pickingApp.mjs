@@ -158,6 +158,7 @@ const allowWrites = params.get("write") !== "0";
 const allowOrderReorder = allowWrites && params.get("reorder") === "1";
 const allowWorkflowEvents = allowWrites && params.get("events") !== "0";
 const db = window.PickingAuth?.client;
+let staffGate = null;                               // 12-11 작업자 선택 · 작업 기록 (staffGate.mjs)
 if (!db) throw new Error("로그인 초기화가 필요합니다.");
 const imageDb = window.supabase.createClient(IMAGE_SUPABASE_URL, IMAGE_SUPABASE_KEY);
 const csCases = createCsCaseAdapter(db);
@@ -579,6 +580,7 @@ function logInspectionLookup(invoice) {
   const key = `${new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)}|${inv}`;
   if (inspectionLoggedToday.has(key)) return;
   inspectionLoggedToday.add(key);
+  staffGate?.log("inspection", invoice);              // 12-11 검품 작업 기록
   inspectionPcNo()
     .then((pc) => db.rpc("inspection_lookup_log", { p_pc: pc, p_invoice: inv, p_order_group: invoice.orderGroupNo || "" }))
     .then((res) => { if (res?.error) throw res.error; })
@@ -5583,6 +5585,7 @@ function renderShell() {
   if (els.completedPanel) els.completedPanel.hidden = state.activeTab !== "completed";
   if (els.dataPanel) els.dataPanel.hidden = state.activeTab !== "data";
   renderSideShortcuts();
+  staffGate?.onTab(state.activeTab);                  // 12-11 작업자 선택
 }
 
 function renderActivePanel(options = {}) {
@@ -8517,6 +8520,7 @@ async function savePickingRow(invoice, item, eventType = null, eventOverrides = 
       if (error) throw error;
     }
     if (eventType) await saveWorkflowItemEvent(invoice, item, eventType, eventOverrides);
+    if (eventType === "picked") staffGate?.log("picking", invoice);   // 12-11 피킹 작업 기록
   } finally {
     state.saving.delete(key);
   }
@@ -12761,6 +12765,13 @@ function init() {
       return { total: all.length, pickLeft };
     },
   });
+  // 12-11 피킹·검품 작업자 선택 · 작업 기록 (업무 관리 › 사용자 등록 · 관리자)
+  if (db && !params.get("nostaff")) {
+    import("./staffGate.mjs?v=20261211-staff1").then((m) => {
+      staffGate = m.createStaffGate({ document, window, db, device: () => { try { const n = Number(window.localStorage.getItem(INSPECTION_PC_KEY)); return n > 0 ? `컴퓨터${n}` : ""; } catch { return ""; } } });
+      staffGate.onTab(state.activeTab);
+    }).catch((error) => console.warn("작업자 선택 불러오기 실패", error));
+  }
 }
 
 init();

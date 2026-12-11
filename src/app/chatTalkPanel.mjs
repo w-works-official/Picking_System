@@ -8,7 +8,7 @@
 //  · 11-13 에이블리 문의(앱 채팅방)도 한 구역 — 구역 3개는 머리(⠿)를 끌어서 위아래 순서를 바꿈 (이 기기에 기억)
 //  · 11-11 보조내용에 상담 상품 카드 (사진 · 상품명 · 옵션 · 주문) — 톡톡 오른쪽 상품 정보를 수집기가 읽어 옴 (시트 v21)
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const CHAT_SLOT_CHOICES = [4, 6, 8, 10];
+export const CHAT_SLOT_CHOICES = [1, 2, 4, 6, 8, 10];   // 12-11 1·2 = 크게 (한 줄로 넓고 높게)
 // 11-27 대화가 없을 때 왜 없는지 (수집기 PC 상태 — 시트 v45 chatList.status)
 export function zoneStatusText(zone, status = {}) {
   const s = (status || {})[zone] || {};
@@ -294,7 +294,9 @@ export function mountChatTalk({ document, window, root, side, post, isLive = () 
         <span class="ct-item-side"><small>${esc(c.time || "")}</small>${c.unread ? `<i>${c.unread}</i>` : ""}</span>
       </button>`).join("") : `<p class="ct-none">대화가 없습니다</p>${zoneStatus(zone, st.status)}`;
     const slots = $(`[data-ct-slots="${zone}"]`);
-    slots.style.setProperty("--ct-cols", String(n / 2));
+    slots.style.setProperty("--ct-cols", String(n <= 2 ? n : n / 2));
+    slots.classList.toggle("is-big", n <= 2);          // 12-11 크게 보기: 한 줄 · 넓게
+    slots.closest("[data-ct-zone]")?.classList.toggle("is-big", n <= 2);   // 구역도 2칸 높이
     slots.innerHTML = st.slots[zone].map((id, i) => slotHtml(zone, id, i)).join("");
     scrollTalks(zone);
     paintAux(zone);

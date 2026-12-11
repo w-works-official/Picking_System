@@ -70,7 +70,7 @@ assert.equal(filterLogs(rows, { team: "inspection" }).length, 1);
 
 // 연결
 const app = readFileSync(new URL("../src/app/pickingApp.mjs", import.meta.url), "utf8");
-assert.match(app, /import\("\.\/staffGate\.mjs\?v=20261211-staff1"\)/);
+assert.match(app, /import\("\.\/staffGate\.mjs\?v=20261211-staff2"\)/);
 assert.match(app, /if \(eventType === "picked"\) staffGate\?\.log\("picking", invoice\)/);
 assert.match(app, /staffGate\?\.log\("inspection", invoice\)/);
 assert.match(app, /staffGate\?\.onTab\(state\.activeTab\)/);

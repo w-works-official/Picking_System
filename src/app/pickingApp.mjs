@@ -12767,7 +12767,7 @@ function init() {
   });
   // 12-11 피킹·검품 작업자 선택 · 작업 기록 (업무 관리 › 사용자 등록 · 관리자)
   if (db && !params.get("nostaff")) {
-    import("./staffGate.mjs?v=20261211-staff1").then((m) => {
+    import("./staffGate.mjs?v=20261211-staff2").then((m) => {
       staffGate = m.createStaffGate({ document, window, db, device: () => { try { const n = Number(window.localStorage.getItem(INSPECTION_PC_KEY)); return n > 0 ? `컴퓨터${n}` : ""; } catch { return ""; } } });
       staffGate.onTab(state.activeTab);
     }).catch((error) => console.warn("작업자 선택 불러오기 실패", error));

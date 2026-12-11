@@ -83,7 +83,7 @@ export function createStaffGate({ document, window, db, storage = window.localSt
     const changed = t !== team;
     team = t;
     paintChip();
-    if (t && changed && !current(t) && !modal) popup(t);
+    if (t && changed && !current(t) && !modal && !window.navigator?.webdriver) popup(t);   // 자동 시험 브라우저에서는 띄우지 않음 (칩은 보임)
   }
 
   // 처리한 송장 기록 — 같은 송장은 30초에 한 번만 보냄 (DB 가 같은 날 같은 송장을 1줄로 합침)

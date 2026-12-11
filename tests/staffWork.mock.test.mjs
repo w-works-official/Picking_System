@@ -60,8 +60,12 @@ assert.equal(filterLogs(rows, { team: "inspection" }).length, 1);
 
 // 관리자 RPC: 함수 없음 → 안내
 {
-  const rpc = makeRpc(async () => ({ ok: false, status: 404, text: async () => JSON.stringify({ message: "Could not find the function public.work_staff_list" }) }));
+  const ses = { getItem: () => JSON.stringify({ token: "t", expiresAt: "2999-01-01T00:00:00Z" }) };
+  let sent = null;
+  const rpc = makeRpc(async (url, opt) => { sent = opt.headers; return { ok: false, status: 404, text: async () => JSON.stringify({ message: "Could not find the function public.work_staff_list" }) }; }, [ses]);
   await assert.rejects(() => rpc("work_staff_list"), /DB 준비 전/);
+  assert.equal(sent["x-picking-session"], "t", "피킹 로그인 세션을 같이 보냄");
+  await assert.rejects(() => makeRpc(async () => ({}), [])("work_staff_list"), /피킹시스템 로그인 필요/);
 }
 
 // 연결
@@ -73,7 +77,7 @@ assert.match(app, /staffGate\?\.onTab\(state\.activeTab\)/);
 const task = readFileSync(new URL("../task/index.html", import.meta.url), "utf8");
 assert.match(task, /data-work-tab="staff">사용자 등록</);
 assert.match(task, /data-work-tab="admin">🔒 관리자</);
-assert.match(task, /staffAdminBoot\.mjs\?v=20261211-staff1/);
+assert.match(task, /staffAdminBoot\.mjs\?v=20261211-staff2/);
 const sql = readFileSync(new URL("../supabase/pr_system_migrations/20261211120000_work_staff.sql", import.meta.url), "utf8");
 assert.match(sql, /extensions\.crypt\(/, "비밀번호는 암호화");
 assert.doesNotMatch(sql, /grant select|grant insert|grant update/i, "표는 함수로만");

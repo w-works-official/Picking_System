@@ -12,7 +12,7 @@ assert.match(boot, /col\.append\(today, notice\)/, "오늘 주문이 위, 공지
 for (const f of ["../index.html", "../cs/index.html", "../purchase/index.html", "../task/index.html"]) {
   const html = readFileSync(new URL(f, import.meta.url), "utf8");
   assert.match(html, /pickingNoticeBoot\.mjs\?v=20261211-today1/, f);
-  assert.match(html, /pickingNotice\.css\?v=20261211-today1/, f);
+  assert.match(html, /pickingNotice\.css\?v=20261211-today2/, f);
 }
 const sql = readFileSync(new URL("../supabase/pr_system_migrations/20261211150000_today_order_summary.sql", import.meta.url), "utf8");
 assert.match(sql, /ilike '%14k%'/);

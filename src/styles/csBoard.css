@@ -2411,6 +2411,9 @@ a.cs-btn {
 .ct-kakao .ct-seg button.is-on { color: #3c1e1e; }
 /* 11-11 메시지 창 폭: 최소 256 · 최대 318 (CS 화면 90% 배율 → 실제 약 230 · 286) · 좁으면 옆으로 넘김 */
 .ct-slots { --ct-cols: 2; min-height: 0; display: grid; grid-template-columns: repeat(var(--ct-cols), minmax(256px, 318px)); justify-content: start; overflow-x: auto; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 6px; }
+.ct-slots.is-big { grid-template-columns: repeat(var(--ct-cols), minmax(420px, 640px)); grid-template-rows: minmax(0, 1fr); }   /* 12-11 슬롯 1·2개 = 크게 */
+.ct-slots.is-big .ct-talk { font-size: 14px; }
+.ct-zone.is-big { grid-row: span 2; }
 .ct-slot { min-height: 0; min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; overflow: hidden; cursor: pointer; }
 .ct-slot.is-sel { border-color: var(--ct-c); box-shadow: 0 0 0 2px var(--ct-c); }
 .ct-slot.is-empty { display: grid; place-items: center; border-style: dashed; background: transparent; cursor: default; }

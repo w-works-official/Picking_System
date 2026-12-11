@@ -5,13 +5,22 @@ import { STAFF_TEAMS, cleanStaffName, clock, filterLogs, minutesText, seoulDay, 
 
 export const PICK_URL = "https://vgxocngpykhlkosiaeew.supabase.co";
 const PICK_KEY = "sb_publishable_XVnKGJo66GZiYTq5Ivu8dA_SjBVvX0g";
+const PICK_SESSION_KEY = "system-v3-picking-session-v1";   // 피킹시스템 로그인 (DB 가 이 세션이 있어야 받아 줌)
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-export function makeRpc(fetchImpl) {
+export function makeRpc(fetchImpl, storages = []) {
+  const session = () => {
+    for (const s of storages) {
+      try { const v = JSON.parse(s?.getItem(PICK_SESSION_KEY) || "null"); if (v?.token && !(Date.parse(v.expiresAt) <= Date.now())) return v; } catch { /* 다음 */ }
+    }
+    return null;
+  };
   return async function rpc(name, body = {}) {
+    const ses = session();
+    if (!ses) throw new Error("피킹시스템 로그인 필요 — 이 크롬에서 배송시스템에 로그인");
     const res = await fetchImpl(`${PICK_URL}/rest/v1/rpc/${name}`, {
       method: "POST",
-      headers: { apikey: PICK_KEY, Authorization: `Bearer ${PICK_KEY}`, "Content-Type": "application/json" },
+      headers: { apikey: PICK_KEY, Authorization: `Bearer ${PICK_KEY}`, "x-picking-session": ses.token, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       cache: "no-store",
     });
@@ -19,6 +28,7 @@ export function makeRpc(fetchImpl) {
     let js = null; try { js = text ? JSON.parse(text) : null; } catch { js = text; }
     if (!res.ok) {
       const msg = js?.message || js?.hint || `(${res.status})`;
+      if (res.status === 401 || res.status === 403) throw new Error(/비밀번호/.test(msg) ? msg : "피킹 로그인이 만료됨 — 배송시스템에서 다시 로그인");
       throw new Error(/function .* does not exist|Could not find the function/i.test(msg) ? "DB 준비 전 (관리자 SQL 실행 필요)" : msg);
     }
     return js;
@@ -27,7 +37,7 @@ export function makeRpc(fetchImpl) {
 
 export function mountStaffRegister({ document, window, root, fetchImpl = (...a) => window.fetch(...a) } = {}) {
   if (!root) return null;
-  const rpc = makeRpc(fetchImpl);
+  const rpc = makeRpc(fetchImpl, [window.sessionStorage, window.localStorage]);
   const st = { list: [], msg: "", tone: "", armed: "" };
   const paint = () => {
     root.innerHTML = `<div class="sf-msg ${st.tone}">${esc(st.msg)}</div><div class="sf-teams">${STAFF_TEAMS.map((t) => `
@@ -70,7 +80,7 @@ export function mountStaffRegister({ document, window, root, fetchImpl = (...a) 
 
 export function mountStaffAdmin({ document, window, root, fetchImpl = (...a) => window.fetch(...a) } = {}) {
   if (!root) return null;
-  const rpc = makeRpc(fetchImpl);
+  const rpc = makeRpc(fetchImpl, [window.sessionStorage, window.localStorage]);
   const today = seoulDay();
   const st = { ready: null, pw: "", rows: [], from: today, to: today, team: "", name: "", q: "", msg: "", tone: "", busy: false, change: false };
   const say = (msg, tone = "") => { st.msg = msg; st.tone = tone; };

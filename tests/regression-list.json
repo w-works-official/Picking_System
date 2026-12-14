@@ -109,5 +109,6 @@
   "logArchive.mock.test.mjs",
   "workBoard.mock.test.mjs",
   "vendorBook.mock.test.mjs",
-  "freeSlots.mock.test.mjs"
+  "freeSlots.mock.test.mjs",
+  "customOrderReceivedSync.mock.test.mjs"
 ]

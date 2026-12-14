@@ -4,7 +4,7 @@ import {
   orderItemIdentity,
   resolveEffectiveInboundExpectedDate,
   resolveOperationDisplayFields,
-} from "../adapters/orderItemOperationsAdapter.mjs?v=20261214-recv1";
+} from "../adapters/orderItemOperationsAdapter.mjs?v=20261214-recv2";
 import {
   buildSkuInboundScheduleMap,
   findSkuInboundSchedule,

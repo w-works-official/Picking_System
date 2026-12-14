@@ -6,7 +6,7 @@ import {
   findOperationForCurrentItem,
   orderItemIdentity,
   resolveEffectiveInboundExpectedDate,
-} from "../adapters/orderItemOperationsAdapter.mjs?v=20261214-recv1";
+} from "../adapters/orderItemOperationsAdapter.mjs?v=20261214-recv2";
 import {
   CUSTOM_ORDER_STATUS_LABEL,
   addCalendarDays,
@@ -8558,7 +8558,14 @@ async function savePickingRow(invoice, item, eventType = null, eventOverrides = 
 // 12-14: 주문제작 상품을 피킹 완료하면 입고 완료(날짜·시각)를 자동 저장합니다.
 //  · 이미 입고 완료일이 있거나 취소된 건은 그대로 둡니다.
 //  · 피킹 완료를 되돌리면 피킹으로 자동 넣은 입고 완료만 지웁니다(직접 넣은 날짜는 유지).
-function syncCustomOrderReceivedFromPicking(item, picked) {
+//  · 12-14: 미송피킹 완료도 같은 방식 + 주문제작 메모(internal_memo)에 한 줄 남김 (shortage: true)
+function customOrderMemoStamp() {
+  const parts = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+  const v = (type) => parts.find((p) => p.type === type)?.value || "";
+  return `${v("month")}/${v("day")} ${v("hour")}:${v("minute")}`;
+}
+
+function syncCustomOrderReceivedFromPicking(item, picked, { shortage = false } = {}) {
   const operation = operationForPickingItem(item);
   if (!operation?.operation_id || !String(operation.custom_required_at || "").trim()) return;
   if (String(operation.custom_cancelled_at || "").trim()) return;
@@ -8568,13 +8575,20 @@ function syncCustomOrderReceivedFromPicking(item, picked) {
   } else if (!picked && operation.custom_received_source === "picking") {
     patch = { custom_received_on: null, custom_received_at: null, custom_received_source: null };
   }
+  if (shortage) {
+    const line = picked
+      ? `[${customOrderMemoStamp()}] 미송피킹 완료${patch ? " → 입고 완료" : ""}`
+      : `[${customOrderMemoStamp()}] 미송피킹 완료취소${patch ? " → 입고 완료 지움" : ""}`;
+    const memo = String(operation.internal_memo || "").trim();
+    patch = { ...(patch || {}), internal_memo: memo ? `${memo}\n${line}` : line };
+  }
   if (!patch) return;
   orderItemOperations.updateOperation(operation.operation_id, patch)
     .then((saved) => {
       mergeOperationState(saved);
       renderCustomOrdersPanel();
       renderPickingSurfaces();
-      toast(picked ? "주문제작 입고 완료로 저장했습니다." : "주문제작 입고 완료(피킹 자동)를 되돌렸습니다.");
+      toast(picked ? "주문제작 입고 완료로 저장했습니다." : "주문제작 입고 완료(자동)를 되돌렸습니다.");
     })
     .catch((error) => toast(`주문제작 입고 완료 연결 실패: ${error?.message || error}`));
 }
@@ -10428,6 +10442,7 @@ async function completeShortagePickingRow(row, { render = true } = {}) {
     }
 
     patchLocalItemManagementMemos(row.invoice.orderGroupNo, row.item.sellpiaItemNo, { memo2: "" });
+    syncCustomOrderReceivedFromPicking(row.item, true, { shortage: true });   // 12-14 미송 주문제작 → 입고 완료 + 메모
   } catch (error) {
     if (memo2Cleared) {
       try {
@@ -10606,6 +10621,7 @@ async function reopenShortageRepick(orderGroupNo, sellpiaItemNo) {
     }
 
     patchLocalItemManagementMemos(orderGroupNo, sellpiaItemNo, { memo2: restoredMemo2 });
+    syncCustomOrderReceivedFromPicking(item, false, { shortage: true });   // 12-14 미송피킹 완료취소 → 자동 입고 완료 되돌림 + 메모
     await ensureShippingHoldOnAfterMemoSave(invoice, restoredMemo2);
   } catch (error) {
     if (memo2Restored) {

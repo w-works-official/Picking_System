@@ -47,6 +47,7 @@ function buildReopenHarness(overrides = {}) {
       calls.push({ type: "local", orderGroupNo, sellpiaItemNo, patch });
     },
     ensureShippingHoldOnAfterMemoSave: async () => false,
+    syncCustomOrderReceivedFromPicking: (_item, picked, options) => calls.push({ type: "customOrder", picked, options }),
     renderWorkflowSurfaces: () => calls.push({ type: "render" }),
     ...overrides,
   };

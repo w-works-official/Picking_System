@@ -1,0 +1,145 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="src/styles/picking.css"><style>body{padding:16px;background:#f8fafc}</style></head><body class="tab-custom-orders"><div id="custom-orders-list" class="custom-orders-list"><h2 style="font:800 18px sans-serif;margin:18px 0 8px">① 주문완 (피킹 전)</h2><section class="custom-order-supplier-group"><div class="custom-order-supplier-group-items"><article class="custom-order-row custom-order-slip-card status-ordered" data-operation-id="a" aria-busy="false">
+    <div class="custom-order-row-primary custom-order-card-section">
+      <div class="custom-order-product-photo">
+        <span>사진</span>
+      </div>
+      <div class="custom-order-row-primary-copy">
+        <div class="custom-order-slip-heading">
+          <strong class="custom-order-supplier"><input data-slip-field="supplierCellRaw" aria-label="주문서 매입처" maxlength="500" value="샘플공방" ></strong>
+        </div>
+        <dl class="custom-order-slip-facts">
+          <div><dt>옵션</dt><dd title="14K 골드 / 6mm"><input data-slip-field="optionName" aria-label="주문서 옵션" maxlength="500" value="14K 골드 / 6mm" ></dd></div>
+          <div><dt>바길이</dt><dd class=""><input data-slip-field="barLength" aria-label="주문서 바길이" maxlength="500" value="6mm" ></dd></div>
+          <div><dt>업체상품코드</dt><dd class="custom-order-slip-supplier-code " title="SP-001"><input data-slip-field="supplierCode" aria-label="주문서 업체상품코드" maxlength="500" value="SP-001" ></dd></div>
+          <div class="custom-order-slip-quantity ">
+            <dt>수량</dt>
+            <dd><strong><input data-slip-field="quantity" aria-label="주문서 수량" type="number" min="0" max="1000000" step="1" value="1" ></strong></dd>
+          </div>
+        </dl>
+        <div class="custom-order-product"><b><input data-slip-field="productName" aria-label="주문서 상품명" maxlength="500" value="[가상] 주문제작 샘플 피어싱" ></b></div>
+      </div>
+    </div>
+    <div class="custom-order-slip-management">
+      <div class="custom-order-slip-management-heading">
+        <div class="custom-order-slip-management-labels">
+          <strong class="custom-order-section-title">진행 관리</strong>
+          <small class="custom-order-orderer">주문자 김샘플</small>
+        </div>
+        <div class="custom-order-row-badges">
+          <div class="custom-order-drag-controls"><button type="button" class="btn" data-slip-drag="a" aria-label="카드 순서 이동" title="잡고 다른 업체에 놓으면 해당 업체로 배정됩니다" >⠿ 순서 이동</button><button type="button" class="btn" data-slip-move="up" aria-label="같은 업체 안에서 위로" >↑</button><button type="button" class="btn" data-slip-move="down" aria-label="같은 업체 안에서 아래로" >↓</button></div>
+          <span class="custom-order-status status-ordered">주문완</span>
+          
+        </div>
+      </div>
+      <div class="custom-order-card-section custom-order-row-workflow">
+        <div class="custom-order-row-dates">
+          <label>등록일 <span>12/10</span></label>
+          <label>업체 주문일
+            <input type="date" data-custom-order-field="custom_ordered_on" value="2026-12-11" >
+          </label>
+          <label>입고예정일
+            <span class="custom-order-date-with-source">
+              <input type="date" data-custom-order-field="inbound_expected_date" value="2026-12-14" >
+              <small>직접 입력</small>
+            </span>
+          </label>
+          <label>입고 완료일
+            <input type="date" data-custom-order-field="custom_received_on" value="" >
+          </label>
+        </div>
+      </div>
+      <div class="custom-order-card-section custom-order-row-side">
+        <div class="custom-order-row-memo">
+          <label>내부 메모
+            <input data-slip-memo aria-label="주문서 내부 메모" maxlength="500" value="" placeholder="System V3 내부 메모" >
+            
+          </label>
+        </div>
+        <div class="custom-order-row-actions">
+          <button class="btn" data-custom-order-action="ordered-today" type="button" >주문 넣음</button>
+          <button class="btn primary" data-custom-order-action="received-today" type="button" >입고 완료</button>
+          <button class="btn danger" data-custom-order-action="cancel" type="button" >취소</button>
+        </div>
+      </div>
+      <details class="custom-order-slip-source">
+        <summary>원천 정보 · SKU 99999-1 · 자사 [P] A-01-01 ]</summary>
+        <div class="custom-order-identity">
+          <span>주문 2026121400123 · 상품행 1</span>
+          <span>원본 옵션 14K 골드 / 6mm</span>
+          
+        </div>
+      </details>
+    </div>
+  </article></div></section><h2 style="font:800 18px sans-serif;margin:18px 0 8px">② 미송피킹 완료 후 — 초록색 · 피킹완료 (날짜 시간) · 메모 한 줄</h2><section class="custom-order-supplier-group"><div class="custom-order-supplier-group-items"><article class="custom-order-row custom-order-slip-card status-ordered is-picked" data-operation-id="b" aria-busy="false">
+    <div class="custom-order-row-primary custom-order-card-section">
+      <div class="custom-order-product-photo">
+        <span>사진</span>
+      </div>
+      <div class="custom-order-row-primary-copy">
+        <div class="custom-order-slip-heading">
+          <strong class="custom-order-supplier"><input data-slip-field="supplierCellRaw" aria-label="주문서 매입처" maxlength="500" value="샘플공방" ></strong>
+        </div>
+        <dl class="custom-order-slip-facts">
+          <div><dt>옵션</dt><dd title="14K 골드 / 6mm"><input data-slip-field="optionName" aria-label="주문서 옵션" maxlength="500" value="14K 골드 / 6mm" ></dd></div>
+          <div><dt>바길이</dt><dd class=""><input data-slip-field="barLength" aria-label="주문서 바길이" maxlength="500" value="6mm" ></dd></div>
+          <div><dt>업체상품코드</dt><dd class="custom-order-slip-supplier-code " title="SP-001"><input data-slip-field="supplierCode" aria-label="주문서 업체상품코드" maxlength="500" value="SP-001" ></dd></div>
+          <div class="custom-order-slip-quantity ">
+            <dt>수량</dt>
+            <dd><strong><input data-slip-field="quantity" aria-label="주문서 수량" type="number" min="0" max="1000000" step="1" value="1" ></strong></dd>
+          </div>
+        </dl>
+        <div class="custom-order-product"><b><input data-slip-field="productName" aria-label="주문서 상품명" maxlength="500" value="[가상] 주문제작 샘플 피어싱" ></b></div>
+      </div>
+    </div>
+    <div class="custom-order-slip-management">
+      <div class="custom-order-slip-management-heading">
+        <div class="custom-order-slip-management-labels">
+          <strong class="custom-order-section-title">진행 관리</strong>
+          <small class="custom-order-orderer">주문자 김샘플</small>
+        </div>
+        <div class="custom-order-row-badges">
+          <div class="custom-order-drag-controls"><button type="button" class="btn" data-slip-drag="b" aria-label="카드 순서 이동" title="잡고 다른 업체에 놓으면 해당 업체로 배정됩니다" >⠿ 순서 이동</button><button type="button" class="btn" data-slip-move="up" aria-label="같은 업체 안에서 위로" >↑</button><button type="button" class="btn" data-slip-move="down" aria-label="같은 업체 안에서 아래로" >↓</button></div>
+          <span class="custom-order-status status-ordered is-picked">피킹완료 (12/14 14:35)</span>
+          
+        </div>
+      </div>
+      <div class="custom-order-card-section custom-order-row-workflow">
+        <div class="custom-order-row-dates">
+          <label>등록일 <span>12/10</span></label>
+          <label>업체 주문일
+            <input type="date" data-custom-order-field="custom_ordered_on" value="2026-12-11" >
+          </label>
+          <label>입고예정일
+            <span class="custom-order-date-with-source">
+              <input type="date" data-custom-order-field="inbound_expected_date" value="2026-12-14" >
+              <small>직접 입력</small>
+            </span>
+          </label>
+          <label>입고 완료일
+            <input type="date" data-custom-order-field="custom_received_on" value="" >
+          </label>
+        </div>
+      </div>
+      <div class="custom-order-card-section custom-order-row-side">
+        <div class="custom-order-row-memo">
+          <label>내부 메모
+            <input data-slip-memo aria-label="주문서 내부 메모" maxlength="500" value="[12/14 14:35] 미송피킹 완료" placeholder="System V3 내부 메모" >
+            
+          </label>
+        </div>
+        <div class="custom-order-row-actions">
+          <button class="btn" data-custom-order-action="ordered-today" type="button" >주문 넣음</button>
+          <button class="btn primary" data-custom-order-action="received-today" type="button" >입고 완료</button>
+          <button class="btn danger" data-custom-order-action="cancel" type="button" >취소</button>
+        </div>
+      </div>
+      <details class="custom-order-slip-source">
+        <summary>원천 정보 · SKU 99999-1 · 자사 [P] A-01-01 ]</summary>
+        <div class="custom-order-identity">
+          <span>주문 2026121400123 · 상품행 1</span>
+          <span>원본 옵션 14K 골드 / 6mm</span>
+          
+        </div>
+      </details>
+    </div>
+  </article></div></section></div></body></html>

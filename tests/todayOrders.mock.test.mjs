@@ -17,3 +17,7 @@ for (const f of ["../index.html", "../cs/index.html", "../purchase/index.html", 
 const sql = readFileSync(new URL("../supabase/pr_system_migrations/20261211150000_today_order_summary.sql", import.meta.url), "utf8");
 assert.match(sql, /ilike '%14k%'/);
 console.log("todayOrders ok");
+// 12-14 v2: 오늘 접수 주문의 송장 수 (송장번호는 picking)
+const sql2 = readFileSync(new URL("../supabase/pr_system_migrations/20261214170000_today_order_summary_v2.sql", import.meta.url), "utf8");
+assert.match(sql2, /oi\.receipt_date = d/);
+assert.match(sql2, /from public\.picking p/);

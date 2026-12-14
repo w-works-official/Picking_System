@@ -7097,3 +7097,7 @@ button.photo-viewer-star:hover { background: rgba(15, 23, 42, .85); color: #facc
 .staff-planner .sp-days table { border-collapse: collapse; margin-top: 6px; }
 .staff-planner .sp-days th, .staff-planner .sp-days td { border-bottom: 1px solid #e2e8f0; padding: 3px 10px; text-align: right; white-space: nowrap; }
 .staff-planner .sp-days th:first-child, .staff-planner .sp-days td:first-child { text-align: left; }
+
+/* 12-14 요청된 사진 버튼: 한 번 누르면 취소 대기 (3초 안에 한 번 더 → 취소) */
+.photo-request-btn.is-cancel-armed,
+.photo-change-btn.is-cancel-armed { border-color: #dc2626; background: #fee2e2; color: #b91c1c; }

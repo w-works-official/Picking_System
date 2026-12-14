@@ -1350,7 +1350,7 @@ function paintPhotoRequestButton(button) {
   const requested = photoRequestIsOpen(button.dataset.photoRequestCode);
   button.classList.toggle("is-requested", requested);
   button.textContent = requested ? "요청됨" : "사진 요청";
-  button.title = requested ? "대시보드 › 상품 사진 관리 › [사진요청보기]에서 확인" : "이 상품 사진을 요청 목록(구글 시트)에 올립니다";
+  button.title = requested ? "요청됨 · 3초 안에 두 번 누르면 요청 취소" : "이 상품 사진을 요청 목록(구글 시트)에 올립니다";
 }
 
 function paintAllPhotoRequestButtons() {
@@ -1497,13 +1497,34 @@ function paintPhotoChangeButton() {
   const open = sku && photoRequestIsOpen(sku);
   button.textContent = open ? "📷 변경 요청됨" : "📷 사진 변경 요청";
   button.classList.toggle("is-requested", Boolean(open));
-  button.title = open ? "대시보드 › 상품 사진 관리 › [사진요청보기]에서 확인 · 새 사진이 올라오면 자동으로 빠집니다" : "사진이 잘못 들어간 상품 — 사진 변경을 요청 목록(구글 시트)에 올립니다";
+  button.title = open ? "변경 요청됨 · 3초 안에 두 번 누르면 요청 취소" : "사진이 잘못 들어간 상품 — 사진 변경을 요청 목록(구글 시트)에 올립니다";
+}
+
+// 12-14: 요청된 버튼을 3초 안에 두 번 누르면 요청 취소 (시트 상태 "취소")
+function armPhotoRequestCancel(button, code, repaint) {
+  if (button.dataset.cancelArmed === "1") {
+    clearTimeout(Number(button.dataset.cancelTimer || 0));
+    delete button.dataset.cancelArmed;
+    button.disabled = true;
+    cancelPhotoRequest(code)
+      .catch((error) => toast(`요청 취소 실패: ${error?.message || error}`))
+      .finally(() => { button.disabled = false; repaint(); });
+    return;
+  }
+  button.dataset.cancelArmed = "1";
+  button.textContent = "한 번 더 누르면 취소";
+  button.classList.add("is-cancel-armed");
+  button.dataset.cancelTimer = String(setTimeout(() => {
+    delete button.dataset.cancelArmed;
+    button.classList.remove("is-cancel-armed");
+    repaint();
+  }, 3000));
 }
 
 function requestPhotoChangeFromViewer(button) {
   const sku = normalizePhotoRequestCode(state.photoViewer?.sku);
   if (!sku) return;
-  if (photoRequestIsOpen(sku)) { toast("이미 요청된 상품입니다."); return; }
+  if (photoRequestIsOpen(sku)) { armPhotoRequestCancel(button, sku, () => { button.classList.remove("is-cancel-armed"); paintPhotoChangeButton(); }); return; }
   button.disabled = true;
   requestProductPhoto(sku, state.photoViewer?.title || "", { change: true })
     .catch((error) => toast(`사진 변경 요청 실패: ${error?.message || error}`))
@@ -1549,7 +1570,7 @@ async function cancelPhotoRequest(code) {
   }
   await closePhotoRequests([code], "취소");
   paintAllPhotoRequestButtons();
-  renderPhotoRequestPanel();
+  if (state.photoRequests.open) renderPhotoRequestPanel();
   toast("사진 요청을 취소했습니다.");
 }
 
@@ -12731,7 +12752,7 @@ function bindPhotoRequestEvents() {
     event.preventDefault();
     event.stopPropagation();
     if (photoRequestIsOpen(button.dataset.photoRequestCode)) {
-      toast("이미 사진 요청된 상품입니다.");
+      armPhotoRequestCancel(button, button.dataset.photoRequestCode, () => { button.classList.remove("is-cancel-armed"); paintPhotoRequestButton(button); });
       return;
     }
     button.disabled = true;

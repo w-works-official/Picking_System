@@ -7101,3 +7101,7 @@ button.photo-viewer-star:hover { background: rgba(15, 23, 42, .85); color: #facc
 /* 12-14 요청된 사진 버튼: 한 번 누르면 취소 대기 (3초 안에 한 번 더 → 취소) */
 .photo-request-btn.is-cancel-armed,
 .photo-change-btn.is-cancel-armed { border-color: #dc2626; background: #fee2e2; color: #b91c1c; }
+
+/* 12-14 주문제작: (미송)피킹 완료 → 초록색 채움 + 「피킹완료 (날짜 시간)」 */
+.custom-order-row.is-picked { border-left-color: #16a34a; background: #bbf7d0; }
+.custom-order-status.is-picked { border-color: #16a34a; background: #16a34a; color: #fff; font-weight: 800; }

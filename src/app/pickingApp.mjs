@@ -6,7 +6,7 @@ import {
   findOperationForCurrentItem,
   orderItemIdentity,
   resolveEffectiveInboundExpectedDate,
-} from "../adapters/orderItemOperationsAdapter.mjs?v=20261214-recv2";
+} from "../adapters/orderItemOperationsAdapter.mjs?v=20261214-pick3";
 import {
   CUSTOM_ORDER_STATUS_LABEL,
   addCalendarDays,
@@ -6573,12 +6573,13 @@ function renderCustomOrderRow(row) {
     : escapeHtml(String(value ?? ""));
   const imageCode = display.sellpiaProductCode || "";
   const imageUrl = productImageUrl(imageCode);
-  const statusLabel = CUSTOM_ORDER_STATUS_LABEL[row.status] || "-";
+  const pickedLabel = ["before_order", "ordered"].includes(row.status) ? customOrderPickedLabel(operation) : "";   // 12-14 (미송)피킹 완료 → 초록 + 날짜·시간
+  const statusLabel = pickedLabel || CUSTOM_ORDER_STATUS_LABEL[row.status] || "-";
   const operationId = escapeHtml(operation.operation_id);
   const cancelled = row.status === "cancelled";
   const saving = state.saving.has(`custom-order:${operation.operation_id}`);
   const disabled = cancelled || saving || state.customOrders.slipOrderSaving ? "disabled" : "";
-  return `<article class="custom-order-row custom-order-slip-card status-${escapeHtml(row.status)}" data-operation-id="${operationId}" aria-busy="${saving ? "true" : "false"}">
+  return `<article class="custom-order-row custom-order-slip-card status-${escapeHtml(row.status)}${pickedLabel ? " is-picked" : ""}" data-operation-id="${operationId}" aria-busy="${saving ? "true" : "false"}">
     <div class="custom-order-row-primary custom-order-card-section">
       <div class="custom-order-product-photo">
         ${imageUrl ? `<img src="${imageUrl}" ${photoImgAttrs(imageUrl, `${display.ownCode || ""} · ${display.productName || ""}`, productImageFallbackUrls(imageCode))} alt="" loading="lazy">` : '<span>사진</span>'}
@@ -6607,7 +6608,7 @@ function renderCustomOrderRow(row) {
         </div>
         <div class="custom-order-row-badges">
           ${inline ? `<div class="custom-order-drag-controls"><button type="button" class="btn" data-slip-drag="${operationId}" aria-label="카드 순서 이동" title="잡고 다른 업체에 놓으면 해당 업체로 배정됩니다" ${moveDisabled}>⠿ 순서 이동</button><button type="button" class="btn" data-slip-move="up" aria-label="같은 업체 안에서 위로" ${moveDisabled}>↑</button><button type="button" class="btn" data-slip-move="down" aria-label="같은 업체 안에서 아래로" ${moveDisabled}>↓</button></div>` : ""}
-          <span class="custom-order-status status-${escapeHtml(row.status)}">${escapeHtml(statusLabel)}</span>
+          <span class="custom-order-status status-${escapeHtml(row.status)}${pickedLabel ? " is-picked" : ""}">${escapeHtml(statusLabel)}</span>
           ${row.sourceMissing ? '<span class="workflow-row-badge danger">원천 주문행 없음</span>' : ""}
         </div>
       </div>
@@ -6624,10 +6625,7 @@ function renderCustomOrderRow(row) {
             </span>
           </label>
           <label>입고 완료일
-            <span class="custom-order-date-with-source">
-              <input type="date" data-custom-order-field="custom_received_on" value="${escapeHtml(operation.custom_received_on || "")}" ${disabled}>
-              ${customOrderReceivedNote(operation) ? `<small class="custom-order-received-note">${escapeHtml(customOrderReceivedNote(operation))}</small>` : ""}
-            </span>
+            <input type="date" data-custom-order-field="custom_received_on" value="${escapeHtml(operation.custom_received_on || "")}" ${disabled}>
           </label>
         </div>
       </div>
@@ -7446,7 +7444,7 @@ async function onCustomOrderListClick(event) {
     );
   }
   if (action === "received-today") {
-    await saveCustomOrderPatch(operationId, { custom_received_on: todayDateString(), custom_received_at: new Date().toISOString(), custom_received_source: "manual" }, "입고 완료일을 오늘로 저장했습니다.");
+    await saveCustomOrderPatch(operationId, { custom_received_on: todayDateString() }, "입고 완료일을 오늘로 저장했습니다.");
   }
   if (action === "cancel") {
     if (!window.confirm("이 주문제작 건을 취소 처리할까요? 기존 날짜와 메모는 유지됩니다.")) return;
@@ -7477,11 +7475,7 @@ async function onCustomOrderListChange(event) {
     }, value ? "입고예정일을 수동 저장했습니다." : "입고예정일을 명시적으로 삭제했습니다.");
     return;
   }
-  if (field === "custom_received_on") {
-    await saveCustomOrderPatch(operationId, { custom_received_on: value, custom_received_at: null, custom_received_source: value ? "manual" : null }, "주문제작 정보를 저장했습니다.");
-    return;
-  }
-  if (["custom_ordered_on", "internal_memo"].includes(field)) {
+  if (["custom_ordered_on", "custom_received_on", "internal_memo"].includes(field)) {
     await saveCustomOrderPatch(operationId, { [field]: value }, "주문제작 정보를 저장했습니다.");
   }
 }
@@ -8555,12 +8549,12 @@ async function savePickingRow(invoice, item, eventType = null, eventOverrides = 
   }
 }
 
-// 12-14: 주문제작 상품을 피킹 완료하면 입고 완료(날짜·시각)를 자동 저장합니다.
-//  · 이미 입고 완료일이 있거나 취소된 건은 그대로 둡니다.
-//  · 피킹 완료를 되돌리면 피킹으로 자동 넣은 입고 완료만 지웁니다(직접 넣은 날짜는 유지).
-//  · 12-14: 미송피킹 완료도 같은 방식 + 주문제작 메모(internal_memo)에 한 줄 남김 (shortage: true)
-function customOrderMemoStamp() {
-  const parts = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+// 12-14: 주문제작 상품을 (미송)피킹 완료하면 피킹 완료 시각만 저장합니다 (입고 완료는 사람이 누름).
+//  · 주문제작 카드: 초록색 + 오른쪽 위 「피킹완료 (12/14 13:05)」
+//  · 미송피킹은 주문제작 메모(internal_memo)에 한 줄 남김 (shortage: true)
+//  · 피킹 완료를 되돌리면 피킹 완료 시각을 지웁니다. 취소된 건은 손대지 않습니다.
+function customOrderMemoStamp(at = new Date()) {
+  const parts = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(at);
   const v = (type) => parts.find((p) => p.type === type)?.value || "";
   return `${v("month")}/${v("day")} ${v("hour")}:${v("minute")}`;
 }
@@ -8570,37 +8564,31 @@ function syncCustomOrderReceivedFromPicking(item, picked, { shortage = false } =
   if (!operation?.operation_id || !String(operation.custom_required_at || "").trim()) return;
   if (String(operation.custom_cancelled_at || "").trim()) return;
   let patch = null;
-  if (picked && !String(operation.custom_received_on || "").trim()) {
-    patch = { custom_received_on: todayDateString(), custom_received_at: new Date().toISOString(), custom_received_source: "picking" };
-  } else if (!picked && operation.custom_received_source === "picking") {
-    patch = { custom_received_on: null, custom_received_at: null, custom_received_source: null };
+  if (picked && !String(operation.custom_picked_at || "").trim()) {
+    patch = { custom_picked_at: new Date().toISOString(), custom_picked_source: shortage ? "shortage" : "picking" };
+  } else if (!picked && String(operation.custom_picked_at || "").trim()) {
+    patch = { custom_picked_at: null, custom_picked_source: null };
   }
   if (shortage) {
-    const line = picked
-      ? `[${customOrderMemoStamp()}] 미송피킹 완료${patch ? " → 입고 완료" : ""}`
-      : `[${customOrderMemoStamp()}] 미송피킹 완료취소${patch ? " → 입고 완료 지움" : ""}`;
+    const line = `[${customOrderMemoStamp()}] ${picked ? "미송피킹 완료" : "미송피킹 완료취소"}`;
     const memo = String(operation.internal_memo || "").trim();
     patch = { ...(patch || {}), internal_memo: memo ? `${memo}\n${line}` : line };
   }
   if (!patch) return;
   orderItemOperations.updateOperation(operation.operation_id, patch)
     .then((saved) => {
-      mergeOperationState(saved);
+      if (saved) mergeOperationState(saved);
       renderCustomOrdersPanel();
       renderPickingSurfaces();
-      toast(picked ? "주문제작 입고 완료로 저장했습니다." : "주문제작 입고 완료(자동)를 되돌렸습니다.");
     })
-    .catch((error) => toast(`주문제작 입고 완료 연결 실패: ${error?.message || error}`));
+    .catch((error) => toast(`주문제작 피킹 완료 기록 실패: ${error?.message || error}`));
 }
 
-function customOrderReceivedNote(operation) {
-  const at = String(operation?.custom_received_at || "").trim();
-  if (!at || !String(operation?.custom_received_on || "").trim()) return "";
+function customOrderPickedLabel(operation) {
+  const at = String(operation?.custom_picked_at || "").trim();
+  if (!at) return "";
   const date = new Date(at);
-  if (Number.isNaN(date.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(date);
-  const v = (type) => parts.find((p) => p.type === type)?.value || "";
-  return `${operation.custom_received_source === "picking" ? "피킹 완료" : "입고 처리"} ${v("month")}/${v("day")} ${v("hour")}:${v("minute")}`;
+  return Number.isNaN(date.getTime()) ? "" : `피킹완료 (${customOrderMemoStamp(date)})`;
 }
 
 function sourceInvoicesForShipment(invoice) {

@@ -4,8 +4,8 @@ const MUTABLE_OPERATION_FIELDS = new Set([
   "custom_required_at",
   "custom_ordered_on",
   "custom_received_on",
-  "custom_received_at",
-  "custom_received_source",
+  "custom_picked_at",
+  "custom_picked_source",
   "custom_cancelled_at",
   "inbound_expected_date",
   "inbound_expected_source",
@@ -423,9 +423,9 @@ export function createOrderItemOperationsAdapter(db) {
       .update({ ...patch, updated_at: new Date().toISOString() })
       .eq("operation_id", normalizedId)
       .select("*");
-    // 12-14: 입고 시각 칸(custom_received_at/source)이 DB 에 아직 없으면 그 칸만 빼고 다시 저장
-    if (error && /custom_received_(at|source)/.test(String(error.message || error.details || "")) && ("custom_received_at" in patch || "custom_received_source" in patch)) {
-      const { custom_received_at: _at, custom_received_source: _src, ...rest } = patch;
+    // 12-14: 피킹 완료 시각 칸(custom_picked_at/source)이 DB 에 아직 없으면 그 칸만 빼고 다시 저장
+    if (error && /custom_picked_(at|source)/.test(String(error.message || error.details || "")) && ("custom_picked_at" in patch || "custom_picked_source" in patch)) {
+      const { custom_picked_at: _at, custom_picked_source: _src, ...rest } = patch;
       if (!Object.keys(rest).length) return null;
       ({ data, error } = await db
         .from("order_item_operations")

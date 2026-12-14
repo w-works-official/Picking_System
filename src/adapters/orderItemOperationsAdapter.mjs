@@ -4,6 +4,8 @@ const MUTABLE_OPERATION_FIELDS = new Set([
   "custom_required_at",
   "custom_ordered_on",
   "custom_received_on",
+  "custom_received_at",
+  "custom_received_source",
   "custom_cancelled_at",
   "inbound_expected_date",
   "inbound_expected_source",
@@ -416,11 +418,21 @@ export function createOrderItemOperationsAdapter(db) {
     if (!normalizedId) throw new Error("operation_id is required.");
     const patch = mutablePatch(inputPatch);
     if (!Object.keys(patch).length) throw new Error("No mutable operation fields were provided.");
-    const { data, error } = await db
+    let { data, error } = await db
       .from("order_item_operations")
       .update({ ...patch, updated_at: new Date().toISOString() })
       .eq("operation_id", normalizedId)
       .select("*");
+    // 12-14: 입고 시각 칸(custom_received_at/source)이 DB 에 아직 없으면 그 칸만 빼고 다시 저장
+    if (error && /custom_received_(at|source)/.test(String(error.message || error.details || "")) && ("custom_received_at" in patch || "custom_received_source" in patch)) {
+      const { custom_received_at: _at, custom_received_source: _src, ...rest } = patch;
+      if (!Object.keys(rest).length) return null;
+      ({ data, error } = await db
+        .from("order_item_operations")
+        .update({ ...rest, updated_at: new Date().toISOString() })
+        .eq("operation_id", normalizedId)
+        .select("*"));
+    }
     return oneRow(data, error, "update order item operation");
   }
 

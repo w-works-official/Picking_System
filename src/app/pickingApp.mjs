@@ -6,7 +6,7 @@ import {
   findOperationForCurrentItem,
   orderItemIdentity,
   resolveEffectiveInboundExpectedDate,
-} from "../adapters/orderItemOperationsAdapter.mjs?v=20261013-custom-orderer1";
+} from "../adapters/orderItemOperationsAdapter.mjs?v=20261214-recv1";
 import {
   CUSTOM_ORDER_STATUS_LABEL,
   addCalendarDays,
@@ -6624,7 +6624,10 @@ function renderCustomOrderRow(row) {
             </span>
           </label>
           <label>입고 완료일
-            <input type="date" data-custom-order-field="custom_received_on" value="${escapeHtml(operation.custom_received_on || "")}" ${disabled}>
+            <span class="custom-order-date-with-source">
+              <input type="date" data-custom-order-field="custom_received_on" value="${escapeHtml(operation.custom_received_on || "")}" ${disabled}>
+              ${customOrderReceivedNote(operation) ? `<small class="custom-order-received-note">${escapeHtml(customOrderReceivedNote(operation))}</small>` : ""}
+            </span>
           </label>
         </div>
       </div>
@@ -7443,7 +7446,7 @@ async function onCustomOrderListClick(event) {
     );
   }
   if (action === "received-today") {
-    await saveCustomOrderPatch(operationId, { custom_received_on: todayDateString() }, "입고 완료일을 오늘로 저장했습니다.");
+    await saveCustomOrderPatch(operationId, { custom_received_on: todayDateString(), custom_received_at: new Date().toISOString(), custom_received_source: "manual" }, "입고 완료일을 오늘로 저장했습니다.");
   }
   if (action === "cancel") {
     if (!window.confirm("이 주문제작 건을 취소 처리할까요? 기존 날짜와 메모는 유지됩니다.")) return;
@@ -7474,7 +7477,11 @@ async function onCustomOrderListChange(event) {
     }, value ? "입고예정일을 수동 저장했습니다." : "입고예정일을 명시적으로 삭제했습니다.");
     return;
   }
-  if (["custom_ordered_on", "custom_received_on", "internal_memo"].includes(field)) {
+  if (field === "custom_received_on") {
+    await saveCustomOrderPatch(operationId, { custom_received_on: value, custom_received_at: null, custom_received_source: value ? "manual" : null }, "주문제작 정보를 저장했습니다.");
+    return;
+  }
+  if (["custom_ordered_on", "internal_memo"].includes(field)) {
     await saveCustomOrderPatch(operationId, { [field]: value }, "주문제작 정보를 저장했습니다.");
   }
 }
@@ -8542,9 +8549,44 @@ async function savePickingRow(invoice, item, eventType = null, eventOverrides = 
     }
     if (eventType) await saveWorkflowItemEvent(invoice, item, eventType, eventOverrides);
     if (eventType === "picked") staffGate?.log("picking", invoice);   // 12-11 피킹 작업 기록
+    if (eventType === "picked" || eventType === "pick_unchecked") syncCustomOrderReceivedFromPicking(item, eventType === "picked");
   } finally {
     state.saving.delete(key);
   }
+}
+
+// 12-14: 주문제작 상품을 피킹 완료하면 입고 완료(날짜·시각)를 자동 저장합니다.
+//  · 이미 입고 완료일이 있거나 취소된 건은 그대로 둡니다.
+//  · 피킹 완료를 되돌리면 피킹으로 자동 넣은 입고 완료만 지웁니다(직접 넣은 날짜는 유지).
+function syncCustomOrderReceivedFromPicking(item, picked) {
+  const operation = operationForPickingItem(item);
+  if (!operation?.operation_id || !String(operation.custom_required_at || "").trim()) return;
+  if (String(operation.custom_cancelled_at || "").trim()) return;
+  let patch = null;
+  if (picked && !String(operation.custom_received_on || "").trim()) {
+    patch = { custom_received_on: todayDateString(), custom_received_at: new Date().toISOString(), custom_received_source: "picking" };
+  } else if (!picked && operation.custom_received_source === "picking") {
+    patch = { custom_received_on: null, custom_received_at: null, custom_received_source: null };
+  }
+  if (!patch) return;
+  orderItemOperations.updateOperation(operation.operation_id, patch)
+    .then((saved) => {
+      mergeOperationState(saved);
+      renderCustomOrdersPanel();
+      renderPickingSurfaces();
+      toast(picked ? "주문제작 입고 완료로 저장했습니다." : "주문제작 입고 완료(피킹 자동)를 되돌렸습니다.");
+    })
+    .catch((error) => toast(`주문제작 입고 완료 연결 실패: ${error?.message || error}`));
+}
+
+function customOrderReceivedNote(operation) {
+  const at = String(operation?.custom_received_at || "").trim();
+  if (!at || !String(operation?.custom_received_on || "").trim()) return "";
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(date);
+  const v = (type) => parts.find((p) => p.type === type)?.value || "";
+  return `${operation.custom_received_source === "picking" ? "피킹 완료" : "입고 처리"} ${v("month")}/${v("day")} ${v("hour")}:${v("minute")}`;
 }
 
 function sourceInvoicesForShipment(invoice) {
@@ -12788,7 +12830,7 @@ function init() {
   });
   // 12-11 피킹·검품 작업자 선택 · 작업 기록 (업무 관리 › 사용자 등록 · 관리자)
   if (db && !params.get("nostaff")) {
-    import("./staffGate.mjs?v=20261211-staff2").then((m) => {
+    import("./staffGate.mjs?v=20261214-staff3").then((m) => {
       staffGate = m.createStaffGate({ document, window, db, device: () => { try { const n = Number(window.localStorage.getItem(INSPECTION_PC_KEY)); return n > 0 ? `컴퓨터${n}` : ""; } catch { return ""; } } });
       staffGate.onTab(state.activeTab);
     }).catch((error) => console.warn("작업자 선택 불러오기 실패", error));

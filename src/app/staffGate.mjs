@@ -1,5 +1,5 @@
 // 👤 피킹·검품 작업자 선택 · 작업 기록 (2026-12-11 사장님 요청)
-//  · 피킹(미송피킹 포함) · 검품 탭을 열면 그 팀 이름을 팝업으로 → 원터치 선택 (이 기기 · 오늘만 기억)
+//  · 피킹(미송피킹 포함) · 검품 탭에서 주문서·상품을 처음 고르면 그 팀 이름을 팝업으로 → 원터치 선택 (이 기기 · 오늘만 기억)
 //  · 탭 줄에 「👤 이름」 — 누르면 다시 고름
 //  · 처리한 송장마다 피킹 DB work_staff_log 에 기록 (이름 · 시각 · 송장 · 상품 목록은 DB 가 주문에서 읽음)
 import { pickedToday, seoulDay, staffOfTeam, teamLabel, teamOfTab } from "../domain/staffWork.mjs?v=20261211-staff1";
@@ -78,12 +78,18 @@ export function createStaffGate({ document, window, db, storage = window.localSt
     }
   }
 
+  // 12-14: 탭을 열 때가 아니라 주문서·상품을 처음 고를 때 이름 팝업 (프로그램이 피킹 탭으로 시작하므로)
+  function need() {
+    if (team && !current(team) && !modal && !window.navigator?.webdriver) popup(team);   // 자동 시험 브라우저에서는 띄우지 않음 (칩은 보임)
+  }
+  document.addEventListener("pointerdown", (e) => {
+    if (!team || current(team) || modal) return;
+    if (e.target?.closest?.("[data-slot-key],[data-tray-key],[data-order-group],[data-inspection-group]")) need();
+  }, true);
+
   function onTab(tab) {
-    const t = teamOfTab(tab);
-    const changed = t !== team;
-    team = t;
+    team = teamOfTab(tab);
     paintChip();
-    if (t && changed && !current(t) && !modal && !window.navigator?.webdriver) popup(t);   // 자동 시험 브라우저에서는 띄우지 않음 (칩은 보임)
   }
 
   // 처리한 송장 기록 — 같은 송장은 30초에 한 번만 보냄 (DB 가 같은 날 같은 송장을 1줄로 합침)
@@ -99,5 +105,5 @@ export function createStaffGate({ document, window, db, storage = window.localSt
       .catch((error) => { sent.delete(k); console.warn("작업 기록 실패", error); });
   }
 
-  return { onTab, log, current, popup, load };
+  return { onTab, log, current, popup, load, need };
 }

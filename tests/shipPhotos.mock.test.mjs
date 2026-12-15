@@ -79,3 +79,14 @@ console.log("shipPhotos.mock.test: OK");
   const rootClick = panel.slice(panel.indexOf('root.addEventListener("click"'), panel.indexOf('root.addEventListener("click"') + 400);
   assert.match(rootClick, /\[data-sp-run\]"\)\) \{ run\(\)/, "root 클릭에서 실행");
 }
+// 12-15: 송장 이름 자동 읽기 시간 (평일 09~19시, 한국 시각)
+{
+  const { shipAutoDue } = await import("../src/app/csBoardApp.mjs");
+  assert.equal(shipAutoDue(new Date("2026-12-15T00:30:00Z")), true, "화 09:30");
+  assert.equal(shipAutoDue(new Date("2026-12-15T10:59:00Z")), true, "화 19:59");
+  assert.equal(shipAutoDue(new Date("2026-12-15T11:00:00Z")), false, "화 20:00");
+  assert.equal(shipAutoDue(new Date("2026-12-14T23:59:00Z")), false, "화 08:59");
+  assert.equal(shipAutoDue(new Date("2026-12-19T03:00:00Z")), false, "토 12시");
+  const app = readFileSync(new URL("../src/app/csBoardApp.mjs", import.meta.url), "utf8");
+  assert.match(app, /load\(\); startShipAutoScan\(\);/);
+}

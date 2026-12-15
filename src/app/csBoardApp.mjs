@@ -353,6 +353,14 @@ export function jobsHtml(jobs = [], collector = null) {
 }
 
 // ---------- 앱 ----------
+// 12-15 배송기록 이름 자동 읽기 시간: 평일(월~금) 한국 시각 09:00~19:59
+export function shipAutoDue(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", weekday: "short", hour: "2-digit", hour12: false }).formatToParts(now);
+  const wd = parts.find((p) => p.type === "weekday")?.value || "";
+  const hour = Number(parts.find((p) => p.type === "hour")?.value);
+  return !["Sat", "Sun"].includes(wd) && hour >= 9 && hour <= 19;
+}
+
 export function createCsBoardApp({ document, window, endpoint = CS_BOARD_ENDPOINT, fetchImpl, storage, samples = {}, now = () => Date.now() } = {}) {
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -2075,6 +2083,36 @@ export function createCsBoardApp({ document, window, endpoint = CS_BOARD_ENDPOIN
     });
   }
 
+  // 12-15: 배송기록 송장 사진 이름 자동 읽기 — CS 화면이 열려 있으면 평일 09~19시 20분마다
+  //  확인 안 한 사진이 있으면 시트 shipScan(6장씩)을 최대 15번(90장) 부름. 배송기록 화면을 안 열어도 됨.
+  const SHIP_AUTO_MS = 20 * 60 * 1000;
+  const shipAuto = { busy: false, timer: 0, last: "" };
+  async function shipAutoScan() {
+    if (shipAuto.busy || !state.connected || state.sample || !state.endpoint || !state.token) return;
+    if (!shipAutoDue(new Date())) return;
+    if (ship?.state?.running) return;                     // 사람이 [▶ 파일 정리 실행] 중이면 건너뜀
+    shipAuto.busy = true;
+    let done = 0, invoices = 0;
+    try {
+      for (let i = 0; i < 15; i += 1) {
+        const js = await postRaw({ action: "shipScan" });
+        done += Number(js.done) || 0;
+        invoices += (js.results || []).filter((r) => r.invoice && r.recipient).length;
+        if (!js.done || !js.remaining) break;
+      }
+      shipAuto.last = done ? `송장 이름 자동 읽기 — 사진 ${done}장 확인 · 송장 ${invoices}장` : "";
+      if (done) { log(`🚚 ${shipAuto.last}`); if (ship?.state?.loaded && !ship.state.loading) ship.load?.(); }
+    } catch (error) {
+      log(`🚚 송장 이름 자동 읽기 멈춤: ${error?.message || error}`);
+    } finally {
+      shipAuto.busy = false;
+    }
+  }
+  function startShipAutoScan() {
+    if (shipAuto.timer) return;
+    window.setTimeout(shipAutoScan, 90 * 1000);
+    shipAuto.timer = window.setInterval(shipAutoScan, SHIP_AUTO_MS);
+  }
   function start() {
     // 빨간 버튼에 마우스를 올리면 왜 아직 안 되는지 보이게
     $$("[data-pending]").forEach((el) => { if (!el.title) el.title = el.dataset.pending; });
@@ -2085,7 +2123,7 @@ export function createCsBoardApp({ document, window, endpoint = CS_BOARD_ENDPOIN
     renderSlots();
     renderUsage();
     log("CS 자동화 화면을 열었습니다.");
-    if (state.endpoint && state.token) load();
+    if (state.endpoint && state.token) { load(); startShipAutoScan(); }
     else if (!state.endpoint) {
       log("CS 시트가 아직 연결되지 않아 가상 예시를 보여 줍니다.");
       setSample(true);

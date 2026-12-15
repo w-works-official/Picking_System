@@ -2697,3 +2697,14 @@ body.cs-board-workspace { font-weight: 500; -webkit-font-smoothing: antialiased;
 .vo-btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 12px 2px; }
 .vo-btnrow .vo-pickall.is-on { background: #fff; color: #15803d; border: 2px solid #16a34a; }
 .vb-add .vb-xl { padding: 4px 8px; font-size: 12px; white-space: nowrap; }   /* 12-04 거래처 등록 엑셀 받기·올리기 */
+
+/* 12-15 상담톡 대화창 넓히기 (소영님 요청: 슬롯이 많으면 대화가 한 줄만 보이고 글자가 잘림)
+   · 구역 최소 높이 300 → 560px (화면보다 길면 아래로 내려 봄) · 메시지 창 최대 폭 318 → 380px
+   · 답변칸은 평소 한 줄, 누르거나 글이 있으면 4줄 · AI 줄 얇게 → 그만큼 대화창이 커짐 */
+.ct { grid-auto-rows: minmax(560px, 1fr); }
+.ct-slots { grid-template-columns: repeat(var(--ct-cols), minmax(256px, 380px)); }
+.ct-input textarea { height: 2.1em; transition: height .12s; }
+.ct-input textarea:focus, .ct-input textarea:not(:placeholder-shown) { height: 5.8em; }
+.ct-ai { padding: 2px 4px; }
+.ct-ai button { padding: 1px 8px; }
+.ct-talk { gap: 4px; padding: 5px 6px; }

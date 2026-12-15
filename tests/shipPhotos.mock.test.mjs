@@ -64,10 +64,18 @@ assert.match(html, /data-left-panel="ship"[^>]*><div data-ship-side><\/div><\/di
 assert.match(html, /data-right-panel="ship" hidden>\s*<div class="sp" data-ship><\/div>/);
 const app = readFileSync(new URL("../src/app/csBoardApp.mjs", import.meta.url), "utf8");
 assert.match(app, /if \(tab === "ship"\) openShip\(\);/);
-assert.match(app, /import\("\.\/shipPhotosPanel\.mjs\?v=20261127-ship3"\)/);
+assert.match(app, /import\("\.\/shipPhotosPanel\.mjs\?v=20261215-run1"\)/);
 const panel = readFileSync(new URL("../src/app/shipPhotosPanel.mjs", import.meta.url), "utf8");
 for (const t of ["▶ 파일 정리 실행", "📋 전체 리스트", "🔎 파일 찾기", "⬇ 사진/영상", 'action: "shipScan"', 'action: "shipList"']) assert.ok(panel.includes(t), t);
 const gs = readFileSync(new URL("../docs/cs-board-sheet.gs", import.meta.url), "utf8");
 assert.match(gs, /'optionPhotoAi', 'shipList', 'shipScan'[,\]]/);
 assert.match(gs, /function 배송사진_권한\(\)/, "드라이브 권한 허용용 함수");
 console.log("shipPhotos.mock.test: OK");
+// 12-15: [▶ 파일 정리 실행]은 위 줄(root)에 있으므로 root 클릭으로 실행돼야 함 (전에는 side 에만 걸려 눌러도 안 됨)
+{
+  const panel = readFileSync(new URL("../src/app/shipPhotosPanel.mjs", import.meta.url), "utf8");
+  const rootMarkup = panel.slice(panel.indexOf("root.innerHTML = `"), panel.indexOf("`;", panel.indexOf("root.innerHTML = `")));
+  assert.match(rootMarkup, /data-sp-run/, "실행 버튼은 위 줄(root)에 있음");
+  const rootClick = panel.slice(panel.indexOf('root.addEventListener("click"'), panel.indexOf('root.addEventListener("click"') + 400);
+  assert.match(rootClick, /\[data-sp-run\]"\)\) \{ run\(\)/, "root 클릭에서 실행");
+}

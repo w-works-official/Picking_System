@@ -498,6 +498,7 @@ export function mountShipPhotos({ document, window, root, side, post, isLive = (
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
+    if (b.matches("[data-sp-run]")) { run(); return; }   // 12-15: 버튼이 위 줄(root)로 옮겨진 뒤 눌러도 안 되던 것
     if (b.matches("[data-sp-clear]")) { st.q = st.from = st.to = ""; st.codeOnly = false; for (const s of ["[data-sp-q]", "[data-sp-from]", "[data-sp-to]"]) $(s).value = ""; $("[data-sp-codeonly]").checked = false; paintCal(); render(); }
     else if (b.matches("[data-sp-go]")) { st.q = $("[data-sp-q]").value.trim(); render(); }
     else if (b.matches("[data-sp-all]")) { for (const g of visibleGroups()) { if (g.memoOnly) st.pickedMemo.add(g.key); for (const f of groupFiles(g.key)) st.picked.add(f.id); } render(); }

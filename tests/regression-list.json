@@ -110,5 +110,6 @@
   "workBoard.mock.test.mjs",
   "vendorBook.mock.test.mjs",
   "freeSlots.mock.test.mjs",
-  "customOrderReceivedSync.mock.test.mjs"
+  "customOrderReceivedSync.mock.test.mjs",
+  "inspHeadTune.mock.test.mjs"
 ]

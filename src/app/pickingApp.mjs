@@ -160,6 +160,7 @@ const allowOrderReorder = allowWrites && params.get("reorder") === "1";
 const allowWorkflowEvents = allowWrites && params.get("events") !== "0";
 const db = window.PickingAuth?.client;
 let staffGate = null;                               // 12-11 작업자 선택 · 작업 기록 (staffGate.mjs)
+let headTune = null;                                // 12-16 검품 주문창 머리 간격 (inspHeadTune.mjs)
 if (!db) throw new Error("로그인 초기화가 필요합니다.");
 const imageDb = window.supabase.createClient(IMAGE_SUPABASE_URL, IMAGE_SUPABASE_KEY);
 const csCases = createCsCaseAdapter(db);
@@ -573,6 +574,7 @@ function renderInspectionPcBadge(n = null) {
   badge.textContent = no ? `🖥 컴퓨터${no}` : "🖥 컴퓨터 번호: 첫 조회 때";
   badge.title = "오늘 검품 리포트용 컴퓨터 번호 — 이름은 CS 관리 › ⚙ 설정 › 🖥 마스터 PC 설정 › 🔍 오늘 검품 리포트에서";
   staffGate?.paintInspector?.();                       // 12-16 검품자 이름
+  headTune?.paint?.();                                 // 12-16 [🎚 머리] 간격 조정
 }
 const inspectionLoggedToday = new Set();
 // 12-16 검품창 「오늘 피킹·검품 기록」 — 배송보류 표시 밑 (피킹: 채린 > 검품: 성수)
@@ -12865,6 +12867,10 @@ function init() {
   });
   // 12-11 피킹·검품 작업자 선택 · 작업 기록 (업무 관리 › 사용자 등록 · 관리자)
   if (db && !params.get("nostaff")) {
+    import("./inspHeadTune.mjs?v=20261216-tune1").then((m) => {
+      headTune = m.mountHeadTune({ document, storage: window.localStorage, anchor: () => document.getElementById("inspection-staff-badge") || document.getElementById("inspection-pc-badge") });
+      headTune.paint();
+    }).catch((error) => console.warn("머리 간격 조정 불러오기 실패", error));
     import("./staffGate.mjs?v=20261216-insp1").then((m) => {
       staffGate = m.createStaffGate({ document, window, db, device: () => inspectionPcNo().then((n) => `컴퓨터${n}`).catch(() => ""), onLogged: () => paintStaffTrail(true) });
       staffGate.onTab(state.activeTab);

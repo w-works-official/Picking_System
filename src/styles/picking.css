@@ -7141,3 +7141,6 @@ button.photo-viewer-star:hover { background: rgba(15, 23, 42, .85); color: #facc
   min-width: 40px; height: 38px; padding: 2px 4px; border-radius: 6px;
   font-size: 10.5px; line-height: 1.15; text-align: center; white-space: nowrap; box-sizing: border-box;
 }
+
+/* 12-16 검품 송장 목록: 업체 네모 너비 통일 (스마트/스토어를 다른 업체 폭만큼 넓힘) */
+.workflow-row-badges.is-stacked > .seller-badge { width: 54px; min-width: 54px; padding-left: 2px; padding-right: 2px; }

@@ -109,3 +109,11 @@ assert.match(sql, /extensions\.crypt\(/, "비밀번호는 암호화");
 assert.doesNotMatch(sql, /grant select|grant insert|grant update/i, "표는 함수로만");
 
 console.log("staffWork ok");
+// 12-16 바변경 송장 주황 채우기 연결
+{
+  const app3 = readFileSync(new URL("../src/app/pickingApp.mjs", import.meta.url), "utf8");
+  assert.match(app3, /invoiceHasBarChange\(invoice\) \? "has-bar-change"/);
+  assert.match(app3, /invoiceHasBarChange\(selected\) \? "has-bar-change"/);
+  const css = readFileSync(new URL("../src/styles/picking.css", import.meta.url), "utf8");
+  assert.match(css, /\.workflow-row\.has-bar-change:not\(\.is-hold\)[^{]*\{[^}]*background: #fed7aa/);
+}

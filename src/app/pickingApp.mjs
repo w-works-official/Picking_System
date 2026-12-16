@@ -2220,6 +2220,11 @@ function barChangeMemoHtml(item, orderMemo = "") {
   return `<em class="bar-change-memo" title="바길이 변경 상품 — 변경바 선반에서 확인 · 바꿔 끼운 뒤 통과">바변경<b>확인</b></em>`;
 }
 
+// 12-16 바변경 옵션·요청이 있는 송장 → 검품 송장 목록·주문창 머리를 주황색으로 채움 (사장님 요청)
+function invoiceHasBarChange(invoice) {
+  return (invoice?.items || []).some((item) => barChangeInfo(item) || productNeedsBarCheck(item) || memoAsksBarChange(itemSellpiaOrderMemo(invoice, item)));
+}
+
 function optionClass(item, base = "option") {
   return [base, optionHasBarChange(item) ? "option-change" : ""].filter(Boolean).join(" ");
 }
@@ -4714,6 +4719,7 @@ function renderInspectionPanels(options = {}) {
           invoiceState?.systemShippingHold ? "is-hold" : "",
           partialHoldCount ? "has-hold" : "",
           repicked ? "has-shortage" : "",
+          invoiceHasBarChange(invoice) ? "has-bar-change" : "",
           invoiceHasGold(invoice) ? "is-gold" : "",
           cancelled ? "is-cancelled" : "",
         ]
@@ -4791,7 +4797,7 @@ function renderInspectionPanels(options = {}) {
   const previousItemScroll = previousItemTable && els.inspectionDetail.dataset.renderedGroup === selected.orderGroupNo
     ? { top: previousItemTable.scrollTop, left: previousItemTable.scrollLeft }
     : null;
-  els.inspectionDetail.innerHTML = `${shipmentGroupNotice(selected)}<div class="inspection-header-skeleton ${invoiceState?.systemShippingHold ? "is-hold" : ""} ${selectedCompleted ? "is-completed" : ""} ${selectedCancelled ? "is-cancelled" : ""} ${selectedShipmentGroup ? "is-shipment-group" : ""}">
+  els.inspectionDetail.innerHTML = `${shipmentGroupNotice(selected)}<div class="inspection-header-skeleton ${invoiceState?.systemShippingHold ? "is-hold" : ""} ${invoiceHasBarChange(selected) ? "has-bar-change" : ""} ${selectedCompleted ? "is-completed" : ""} ${selectedCancelled ? "is-cancelled" : ""} ${selectedShipmentGroup ? "is-shipment-group" : ""}">
       <div class="inspection-title-block">
         <div class="inspection-title-line">
           <strong>${escapeHtml(invoicePrimaryWorkflowLabel(selected, selectedIndex >= 0 ? selectedIndex : 0))}</strong>

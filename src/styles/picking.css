@@ -7116,3 +7116,12 @@ button.photo-viewer-star:hover { background: rgba(15, 23, 42, .85); color: #facc
 .inspection-staff-trail .st-insp { border-color: #86efac; background: #f0fdf4; }
 .inspection-staff-trail .st-arrow { font-style: normal; color: #94a3b8; font-weight: 800; }
 .inspection-staff-trail .st-none { color: #94a3b8; }
+
+/* 12-16 바변경 주문: 검품 송장 목록 줄 · 주문창 머리를 주황색으로 채움 (보류 보라색처럼, 선 아님)
+   · 배송보류 ON(보라)이면 보라 유지 + 왼쪽 줄만 주황 · 완료·취소된 줄은 그대로 */
+.workflow-row.has-bar-change:not(.is-hold):not(.is-completed):not(.is-cancelled) { border-left: 4px solid #ea580c; background: #fed7aa; }
+.workflow-row.has-bar-change:not(.is-hold):not(.is-completed):not(.is-cancelled):hover,
+.workflow-row.has-bar-change.selected:not(.is-hold):not(.is-completed):not(.is-cancelled) { background: #fdc994; }
+.workflow-row.has-bar-change.is-hold { border-left-color: #ea580c; }
+.inspection-header-skeleton.has-bar-change:not(.is-hold) { border-left: 4px solid #ea580c; background: #fed7aa; }
+.inspection-header-skeleton.has-bar-change.is-hold { border-left-color: #ea580c; }

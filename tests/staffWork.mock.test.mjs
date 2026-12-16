@@ -68,7 +68,7 @@ assert.equal(filterLogs(rows, { team: "inspection" }).length, 1);
   assert.deepEqual(logs[0][1], { p_team: "picking", p_staff: "컴퓨터1", p_invoice: "111122223333", p_order_group: "G1", p_device: "컴퓨터1" }, "12-16 이름 안 고르면 PC 번호로");
   const t = await gate.trail("1111-2222-3333");
   assert.ok(Array.isArray(t));
-  assert.deepEqual(calls.find((c) => c[0] === "work_invoice_trail")[1], { p_invoice: "111122223333" });
+  assert.deepEqual(calls.find((c) => c[0] === "work_invoice_trail")[1], { p_invoice: "111122223333", p_order_group: "" });
 }
 
 // 12-16 송장 기록 줄: 처음 한 순서대로
@@ -96,7 +96,7 @@ assert.equal(filterLogs(rows, { team: "inspection" }).length, 1);
 
 // 연결
 const app = readFileSync(new URL("../src/app/pickingApp.mjs", import.meta.url), "utf8");
-assert.match(app, /import\("\.\/staffGate\.mjs\?v=20261216-insp1"\)/);
+assert.match(app, /import\("\.\/staffGate\.mjs\?v=20261216-trail2"\)/);
 assert.match(app, /if \(eventType === "picked"\) staffGate\?\.log\("picking", invoice\)/);
 assert.match(app, /staffGate\?\.log\("inspection", invoice\)/);
 assert.match(app, /staffGate\?\.onTab\(state\.activeTab\)/);

@@ -137,10 +137,11 @@ export function createStaffGate({ document, window, db, storage = window.localSt
   }
 
   // 12-16: 송장 하나의 오늘 피킹·검품 기록 (처음 한 순서대로)
-  function trail(invoiceNo) {
+  function trail(invoiceNo, orderGroupNo = "") {
     const inv = String(invoiceNo || "").replace(/\D/g, "");
-    if (inv.length < 8) return Promise.resolve([]);
-    return Promise.resolve(db.rpc("work_invoice_trail", { p_invoice: inv })).then((res) => {
+    const og = String(orderGroupNo || "").trim();
+    if (inv.length < 8 && !og) return Promise.resolve([]);
+    return Promise.resolve(db.rpc("work_invoice_trail", { p_invoice: inv, p_order_group: og })).then((res) => {
       if (res?.error) throw res.error;
       return Array.isArray(res?.data) ? res.data : [];
     });

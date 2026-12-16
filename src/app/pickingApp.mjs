@@ -589,12 +589,12 @@ function paintStaffTrail(force = false) {
     if (!now || now.dataset.staffTrail !== inv) return;
     const parts = trailParts(rows);
     now.innerHTML = parts.length
-      ? parts.map((p) => `<span class="st-step st-${p.label === "피킹" ? "pick" : "insp"}">${escapeHtml(p.label)}: <b>${escapeHtml(p.staff)}</b>${p.hits > 1 ? `<small>×${p.hits}</small>` : ""}</span>`).join('<i class="st-arrow">&gt;</i>')
+      ? parts.map((p) => `<span class="st-step st-${p.label === "피킹" ? "pick" : "insp"}">${escapeHtml(p.label)}: <b>${escapeHtml(p.staff)}</b>${p.hits > 1 && p.label !== "피킹" ? `<small>×${p.hits}</small>` : ""}</span>`).join('<i class="st-arrow">&gt;</i>')
       : '<span class="st-none">오늘 피킹·검품 기록 없음</span>';
   };
   if (hit) draw(hit.rows);
   if (!force && hit && Date.now() - hit.at < 20000) return;
-  staffGate.trail(inv).then((rows) => { staffTrailCache.set(inv, { at: Date.now(), rows }); draw(rows); }).catch((error) => console.warn("피킹·검품 기록 읽기 실패", error));
+  staffGate.trail(inv, el.dataset.staffGroup || "").then((rows) => { staffTrailCache.set(inv, { at: Date.now(), rows }); draw(rows); }).catch((error) => console.warn("피킹·검품 기록 읽기 실패", error));
 }
 
 function logInspectionLookup(invoice) {
@@ -4844,7 +4844,7 @@ function renderInspectionPanels(options = {}) {
           ${selectedPartialHoldCount ? `<span class="workflow-row-badge hold">부분보류 ${selectedPartialHoldCount}</span>` : ""}
           ${shippingHoldBadge(selected)}
         </div>
-        <div class="inspection-staff-trail" data-staff-trail="${escapeHtml(invoiceDigits(selected.invoiceNo) || "")}" title="오늘 이 송장을 피킹·검품한 사람 (처음 한 순서)"></div>
+        <div class="inspection-staff-trail" data-staff-trail="${escapeHtml(invoiceDigits(selected.invoiceNo) || "")}" data-staff-group="${escapeHtml(selected.orderGroupNo || "")}" title="오늘 이 송장을 피킹·검품한 사람 (처음 한 순서)"></div>
       </div>
     </div>
     ${holdNotice}
@@ -12883,7 +12883,7 @@ function init() {
       headTune = m.mountHeadTune({ document, storage: window.localStorage, anchor: () => document.getElementById("inspection-staff-badge") || document.getElementById("inspection-pc-badge") });
       headTune.paint();
     }).catch((error) => console.warn("머리 간격 조정 불러오기 실패", error));
-    import("./staffGate.mjs?v=20261216-insp1").then((m) => {
+    import("./staffGate.mjs?v=20261216-trail2").then((m) => {
       staffGate = m.createStaffGate({ document, window, db, device: () => inspectionPcNo().then((n) => `컴퓨터${n}`).catch(() => ""), onLogged: () => paintStaffTrail(true) });
       staffGate.onTab(state.activeTab);
     }).catch((error) => console.warn("작업자 선택 불러오기 실패", error));

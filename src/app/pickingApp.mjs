@@ -4740,15 +4740,16 @@ function renderInspectionPanels(options = {}) {
         ]
           .filter(Boolean)
           .join(" ");
+        // 12-16 순서: 검품 / 골드 / 업체 / 배송보류 → 그 밖의 표시 (사장님 요청)
         const badges = [
+          repicked ? `<span class="workflow-row-badge warn">검품<br>${repicked}</span>` : "",
+          invoiceHasGold(invoice) ? '<span class="workflow-row-badge gold">골드</span>' : "",
           seller ? `<span class="seller-badge ${seller.className}">${stackedBadgeLabel(seller.label)}</span>` : "",
+          stackedHoldBadge(invoice),
           completed ? '<span class="workflow-row-badge done">완료</span>' : "",
           cancelled ? '<span class="workflow-row-badge cancelled">주문<br>취소</span>' : "",
-          invoiceHasGold(invoice) ? '<span class="workflow-row-badge gold">골드</span>' : "",
-          stackedHoldBadge(invoice),
           partialHoldCount ? `<span class="workflow-row-badge hold">부분보류<br>${partialHoldCount}</span>` : "",
           manualCsCount ? `<span class="workflow-row-badge manual">별도 CS<br>${manualCsCount}</span>` : "",
-          repicked ? `<span class="workflow-row-badge warn">검품<br>${repicked}</span>` : "",
         ]
           .filter(Boolean)
           .join("");
@@ -4765,7 +4766,7 @@ function renderInspectionPanels(options = {}) {
             <strong>${escapeHtml(invoice.displayName || invoice.csDisplayName || "-")}</strong>
             <small>상품 ${invoice.items.length}종 · 접수 ${escapeHtml(invoice.receiptDate || "-")}${orderDateTime ? ` · 주문 ${escapeHtml(orderDateTime)}` : ""}</small>
           </span>
-          <span class="workflow-row-badges is-stacked">${shipmentBadges}${badges}</span>
+          <span class="workflow-row-badges is-stacked">${badges}${shipmentBadges}</span>
         </button>`;
       })
       .join("");

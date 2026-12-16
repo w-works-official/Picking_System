@@ -26,16 +26,16 @@ assert.deepEqual(barChangeInfo(opt("실버,바변경:롱바8mm")), { length: "8m
 assert.deepEqual(barChangeInfo(opt("실버,바변경:일반바6mm(기본),골드")), null);
 assert.equal(optionHasBarChange({ optionName: "", raw: { p_option: "바변경 6mm" } }), true, "원본 옵션도 봄");
 assert.equal(barChangeMemoHtml(opt("골드")), "");
-assert.match(barChangeMemoHtml(opt("바 길이 변경(주문제작/취소불가): 10mm바")), /class="bar-change-memo"[^>]*>바변경<b>확인<\/b><\/em>/, "길이 대신 '바변경 확인'");
+assert.match(barChangeMemoHtml(opt("바 길이 변경(주문제작/취소불가): 10mm바")), /class="bar-change-memo"[^>]*>바변경 <b>확인<\/b><\/em>/, "길이 대신 '바변경 확인'");
 assert.equal(barChangeMemoHtml(opt("실버,바변경:일반바6mm(기본)")), "", "(기본) 이면 배너 없음");
 // 상품명에 이 글자가 있으면 옵션과 상관없이 배너 (띄어쓰기 무시)
-assert.match(barChangeMemoHtml({ optionName: "실버 5mm볼", productName: `[당일] ${BAR_CHECK} 1개` }), /바변경<b>확인<\/b>/);
-assert.match(barChangeMemoHtml({ optionName: "골드,바변경:6mm(기본)", productName: "써지컬피어싱미니볼피어싱 바벨 얇은0.8mm" }), /바변경<b>확인<\/b>/, "(기본) 이어도 이 상품은 배너");
+assert.match(barChangeMemoHtml({ optionName: "실버 5mm볼", productName: `[당일] ${BAR_CHECK} 1개` }), /바변경 <b>확인<\/b>/);
+assert.match(barChangeMemoHtml({ optionName: "골드,바변경:6mm(기본)", productName: "써지컬피어싱미니볼피어싱 바벨 얇은0.8mm" }), /바변경 <b>확인<\/b>/, "(기본) 이어도 이 상품은 배너");
 assert.equal(barChangeMemoHtml({ optionName: "실버", productName: "써지컬피어싱 미니 볼 피어싱 바벨 1.2mm" }), "", "다른 상품은 아님");
 // 11-09 셀피아 주문메모의 바 변경 요청
 const plain = { optionName: "실버 5mm볼", productName: "써지컬 바벨" };
 for (const memo of ["12mm일반바로 변경 요청", "12mm 롱바로 교체 부탁드려요", "바를 10mm로 변경해주세요", "바변경 부탁", "바 길이 변경 8mm"]) {
-  assert.match(barChangeMemoHtml(plain, memo), /바변경<b>확인<\/b>/, memo);
+  assert.match(barChangeMemoHtml(plain, memo), /바변경 <b>확인<\/b>/, memo);
 }
 for (const memo of ["", "주소 바로 변경해주세요", "빠른 배송 부탁", "바변경 안해도 됩니다", "12mm 바 그대로"]) {
   assert.equal(barChangeMemoHtml(plain, memo), "", `아님: ${memo}`);
@@ -51,7 +51,7 @@ assert.match(css, /\.bar-change-memo \{[^}]*background: #fff1f2[^}]*color: #dc26
 setAblyBarOrders([{ ord_no: "A1", seller: "에이블리" }, { ord_no: "Z1", seller: "지그재그" }]);
 assert.deepEqual(barChangeInfo({ orderGroupNo: "A1", optionName: "10,일반" }), { length: "10mm" });
 assert.deepEqual(barChangeInfo({ orderGroupNo: "A1", optionName: " 8 , 롱바 " }), { length: "8mm" });
-assert.match(barChangeMemoHtml({ orderGroupNo: "A1", optionName: "10,일반" }), /바변경<b>확인<\/b>/);
+assert.match(barChangeMemoHtml({ orderGroupNo: "A1", optionName: "10,일반" }), /바변경 <b>확인<\/b>/);
 assert.equal(barChangeInfo({ orderGroupNo: "Z1", optionName: "10,일반" }), null, "에이블리가 아니면 아님");
 assert.equal(barChangeInfo({ orderGroupNo: "A1", optionName: "골드,일반" }), null);
 assert.equal(barChangeInfo({ orderGroupNo: "A1", optionName: "1,골드" }), null, "숫자 뒤가 바 종류가 아니면 아님");

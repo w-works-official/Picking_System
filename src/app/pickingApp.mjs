@@ -2218,7 +2218,7 @@ function memoAsksBarChange(text) {
 //  · 옵션의 바변경(기본 아님) · 늘 확인하는 상품 · 셀피아 주문메모의 바 변경 요청
 function barChangeMemoHtml(item, orderMemo = "") {
   if (!barChangeInfo(item) && !productNeedsBarCheck(item) && !memoAsksBarChange(orderMemo)) return "";
-  return `<em class="bar-change-memo" title="바길이 변경 상품 — 변경바 선반에서 확인 · 바꿔 끼운 뒤 통과">바변경<b>확인</b></em>`;
+  return `<em class="bar-change-memo" title="바길이 변경 상품 — 변경바 선반에서 확인 · 바꿔 끼운 뒤 통과">바변경 <b>확인</b></em>`;
 }
 
 // 12-16 바변경 옵션·요청이 있는 송장 → 검품 송장 목록·주문창 머리를 주황색으로 채움 (사장님 요청)
@@ -4806,7 +4806,6 @@ function renderInspectionPanels(options = {}) {
           <span class="inspection-commerce-summary">
             ${seller ? `<span class="seller-badge inspection-seller-badge ${seller.className}">${escapeHtml(seller.label)}</span>` : ""}
             ${renderInspectionTotalAmountBadge(selected)}
-            ${invoiceHasBarChange(selected) ? '<span class="invoice-badge inspection-bar-change-badge">바변경</span>' : ""}
           </span>
         </div>
         <span class="inspection-title-meta">
@@ -4815,6 +4814,7 @@ function renderInspectionPanels(options = {}) {
         <label class="inspection-drawer-box" style="flex-wrap: wrap;">
           <span>서랍번호</span>
           <textarea class="drawer-input inspection-drawer-input" data-inspection-drawer data-order-group="${escapeHtml(selected.orderGroupNo)}" rows="2" placeholder="서랍번호 / 메모">${escapeHtml(invoiceDrawerValue(selected))}</textarea>
+          ${invoiceHasBarChange(selected) ? '<span class="invoice-badge inspection-bar-change-badge">바변경</span>' : ""}
         </label>
       </div>
       <div class="inspection-header-controls">

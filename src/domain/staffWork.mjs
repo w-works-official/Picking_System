@@ -82,3 +82,13 @@ export function minutesText(m) {
   const n = Math.max(0, Math.round(Number(m) || 0));
   return n >= 60 ? `${Math.floor(n / 60)}시간 ${n % 60}분` : `${n}분`;
 }
+
+// 12-16 검품창 「오늘 피킹·검품 기록」: 처음 한 순서대로 「피킹: 채린 > 검품: 채린 > 검품: 성수」
+export function trailParts(rows = []) {
+  return (rows || [])
+    .filter((r) => r && (r.team === "picking" || r.team === "inspection") && String(r.staff || "").trim())
+    .map((r) => ({ label: r.team === "picking" ? "피킹" : "검품", staff: String(r.staff).trim(), hits: Number(r.hits) || 1, at: r.first_at || "" }));
+}
+export function trailText(rows = []) {
+  return trailParts(rows).map((p) => `${p.label}: ${p.staff}`).join(" > ");
+}

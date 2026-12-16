@@ -2,7 +2,7 @@
 //  · 피킹(미송피킹 포함) · 검품 탭에서 주문서·상품을 처음 고르면 그 팀 이름을 팝업으로 → 원터치 선택 (이 기기 · 오늘만 기억)
 //  · 탭 줄에 「👤 이름」 — 누르면 다시 고름
 //  · 처리한 송장마다 피킹 DB work_staff_log 에 기록 (이름 · 시각 · 송장 · 상품 목록은 DB 가 주문에서 읽음)
-import { pickedToday, seoulDay, staffOfTeam, teamLabel, teamOfTab } from "../domain/staffWork.mjs?v=20261211-staff1";
+import { pickedToday, seoulDay, staffOfTeam, teamLabel, teamOfTab } from "../domain/staffWork.mjs?v=20261216-trail1";
 
 const KEY = "system_v3_staff_pick";
 const STYLE = `
@@ -16,7 +16,7 @@ const STYLE = `
 .sg-name:hover,.sg-name.is-on{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
 .sg-none{margin:6px 0;color:#64748b;font-weight:700}`;
 
-export function createStaffGate({ document, window, db, storage = window.localStorage, device = () => "", anchor = () => document.querySelector("[data-app-tab]")?.parentElement } = {}) {
+export function createStaffGate({ document, window, db, storage = window.localStorage, device = () => "", onLogged = () => {}, anchor = () => document.querySelector("[data-app-tab]")?.parentElement } = {}) {
   let list = null, loading = null, team = "", modal = null;
   const sent = new Map();
   const read = () => { try { return JSON.parse(storage.getItem(KEY) || "{}") || {}; } catch { return {}; } };
@@ -93,17 +93,33 @@ export function createStaffGate({ document, window, db, storage = window.localSt
   }
 
   // 처리한 송장 기록 — 같은 송장은 30초에 한 번만 보냄 (DB 가 같은 날 같은 송장을 1줄로 합침)
+  // 12-16: 이름을 안 골랐으면 이 기기 PC 번호(「컴퓨터3」)로 기록 · 기록이 끝나면 onLogged(송장) 알림
   function log(t, invoice) {
     const inv = String(invoice?.invoiceNo || "").replace(/\D/g, "");
     if (!t || inv.length < 8) return;
-    const name = current(t);
-    const k = `${t}|${inv}|${name}`;
+    const picked = current(t);
+    const k = `${t}|${inv}|${picked}`;
     if (Date.now() - (sent.get(k) || 0) < 30000) return;
     sent.set(k, Date.now());
-    Promise.resolve(db.rpc("work_staff_log", { p_team: t, p_staff: name, p_invoice: inv, p_order_group: invoice.orderGroupNo || "", p_device: String(device() || "") }))
-      .then((res) => { if (res?.error) throw res.error; })
+    Promise.resolve(device())
+      .catch(() => "")
+      .then((dev) => {
+        const d = String(dev || "");
+        return Promise.resolve(db.rpc("work_staff_log", { p_team: t, p_staff: picked || d, p_invoice: inv, p_order_group: invoice.orderGroupNo || "", p_device: d }));
+      })
+      .then((res) => { if (res?.error) throw res.error; onLogged(inv); })
       .catch((error) => { sent.delete(k); console.warn("작업 기록 실패", error); });
   }
 
-  return { onTab, log, current, popup, load, need };
+  // 12-16: 송장 하나의 오늘 피킹·검품 기록 (처음 한 순서대로)
+  function trail(invoiceNo) {
+    const inv = String(invoiceNo || "").replace(/\D/g, "");
+    if (inv.length < 8) return Promise.resolve([]);
+    return Promise.resolve(db.rpc("work_invoice_trail", { p_invoice: inv })).then((res) => {
+      if (res?.error) throw res.error;
+      return Array.isArray(res?.data) ? res.data : [];
+    });
+  }
+
+  return { onTab, log, current, popup, load, need, trail };
 }

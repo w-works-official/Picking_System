@@ -1,3 +1,4 @@
+import { trailParts } from "../domain/staffWork.mjs?v=20261216-trail1";
 import { annotateShippingHoldState, loadWorkflowQueues } from "../adapters/workflowEventAdapter.mjs?v=20260731-cancellation3";
 import { buildPickingViewModel } from "../workflows/picking/buildPickingViewModel.mjs?v=20260706-memo2-text1";
 import { createCsCaseAdapter, openShortageItemKeys } from "../adapters/csCaseAdapter.mjs?v=20260929-alimtalk-uncheck1";
@@ -573,14 +574,34 @@ function renderInspectionPcBadge(n = null) {
   badge.title = "오늘 검품 리포트용 컴퓨터 번호 — 이름은 CS 관리 › ⚙ 설정 › 🖥 마스터 PC 설정 › 🔍 오늘 검품 리포트에서";
 }
 const inspectionLoggedToday = new Set();
+// 12-16 검품창 「오늘 피킹·검품 기록」 — 배송보류 표시 밑 (피킹: 채린 > 검품: 성수)
+const staffTrailCache = new Map();   // 송장 → { at, rows }
+function paintStaffTrail(force = false) {
+  const el = document.querySelector("[data-staff-trail]");
+  const inv = el?.dataset.staffTrail || "";
+  if (!el || !inv || !staffGate?.trail) return;
+  const hit = staffTrailCache.get(inv);
+  const draw = (rows) => {
+    const now = document.querySelector("[data-staff-trail]");
+    if (!now || now.dataset.staffTrail !== inv) return;
+    const parts = trailParts(rows);
+    now.innerHTML = parts.length
+      ? parts.map((p) => `<span class="st-step st-${p.label === "피킹" ? "pick" : "insp"}">${escapeHtml(p.label)}: <b>${escapeHtml(p.staff)}</b>${p.hits > 1 ? `<small>×${p.hits}</small>` : ""}</span>`).join('<i class="st-arrow">&gt;</i>')
+      : '<span class="st-none">오늘 피킹·검품 기록 없음</span>';
+  };
+  if (hit) draw(hit.rows);
+  if (!force && hit && Date.now() - hit.at < 20000) return;
+  staffGate.trail(inv).then((rows) => { staffTrailCache.set(inv, { at: Date.now(), rows }); draw(rows); }).catch((error) => console.warn("피킹·검품 기록 읽기 실패", error));
+}
+
 function logInspectionLookup(invoice) {
   if (!allowWrites || !invoice) return;
   const inv = invoiceDigits(invoice.invoiceNo);
   if (!inv) return;
+  staffGate?.log("inspection", invoice);              // 12-11 검품 작업 기록 (12-16: 하루 한 번이 아니라 사람마다 — 여러 번 검품)
   const key = `${new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)}|${inv}`;
   if (inspectionLoggedToday.has(key)) return;
   inspectionLoggedToday.add(key);
-  staffGate?.log("inspection", invoice);              // 12-11 검품 작업 기록
   inspectionPcNo()
     .then((pc) => db.rpc("inspection_lookup_log", { p_pc: pc, p_invoice: inv, p_order_group: invoice.orderGroupNo || "" }))
     .then((res) => { if (res?.error) throw res.error; })
@@ -4801,6 +4822,7 @@ function renderInspectionPanels(options = {}) {
           ${selectedPartialHoldCount ? `<span class="workflow-row-badge hold">부분보류 ${selectedPartialHoldCount}</span>` : ""}
           ${shippingHoldBadge(selected)}
         </div>
+        <div class="inspection-staff-trail" data-staff-trail="${escapeHtml(invoiceDigits(selected.invoiceNo) || "")}" title="오늘 이 송장을 피킹·검품한 사람 (처음 한 순서)"></div>
       </div>
     </div>
     ${holdNotice}
@@ -4887,6 +4909,7 @@ function renderInspectionPanels(options = {}) {
       itemTable.scrollLeft = previousItemScroll.left;
     }
   }
+  paintStaffTrail();                                   // 12-16 오늘 피킹·검품 기록
 }
 
 function csRowKey(invoice, item) {
@@ -12834,8 +12857,8 @@ function init() {
   });
   // 12-11 피킹·검품 작업자 선택 · 작업 기록 (업무 관리 › 사용자 등록 · 관리자)
   if (db && !params.get("nostaff")) {
-    import("./staffGate.mjs?v=20261214-staff3").then((m) => {
-      staffGate = m.createStaffGate({ document, window, db, device: () => { try { const n = Number(window.localStorage.getItem(INSPECTION_PC_KEY)); return n > 0 ? `컴퓨터${n}` : ""; } catch { return ""; } } });
+    import("./staffGate.mjs?v=20261216-trail1").then((m) => {
+      staffGate = m.createStaffGate({ document, window, db, device: () => inspectionPcNo().then((n) => `컴퓨터${n}`).catch(() => ""), onLogged: () => paintStaffTrail(true) });
       staffGate.onTab(state.activeTab);
     }).catch((error) => console.warn("작업자 선택 불러오기 실패", error));
   }

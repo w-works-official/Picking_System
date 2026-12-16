@@ -7105,3 +7105,14 @@ button.photo-viewer-star:hover { background: rgba(15, 23, 42, .85); color: #facc
 /* 12-14 주문제작: (미송)피킹 완료 → 초록색 채움 + 「피킹완료 (날짜 시간)」 */
 .custom-order-row.is-picked { border-left-color: #16a34a; background: #bbf7d0; }
 .custom-order-status.is-picked { border-color: #16a34a; background: #16a34a; color: #fff; font-weight: 800; }
+
+/* 12-16 검품창 「오늘 피킹·검품 기록」 — 배송보류 표시 밑 */
+.inspection-staff-trail { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 4px; font-size: 13px; color: #334155; }
+.inspection-staff-trail:empty { display: none; }
+.inspection-staff-trail .st-step { padding: 2px 8px; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; white-space: nowrap; }
+.inspection-staff-trail .st-step b { font-weight: 800; color: #0f172a; }
+.inspection-staff-trail .st-step small { margin-left: 3px; color: #64748b; }
+.inspection-staff-trail .st-pick { border-color: #93c5fd; background: #eff6ff; }
+.inspection-staff-trail .st-insp { border-color: #86efac; background: #f0fdf4; }
+.inspection-staff-trail .st-arrow { font-style: normal; color: #94a3b8; font-weight: 800; }
+.inspection-staff-trail .st-none { color: #94a3b8; }

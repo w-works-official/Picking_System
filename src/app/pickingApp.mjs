@@ -4806,6 +4806,7 @@ function renderInspectionPanels(options = {}) {
           <span class="inspection-commerce-summary">
             ${seller ? `<span class="seller-badge inspection-seller-badge ${seller.className}">${escapeHtml(seller.label)}</span>` : ""}
             ${renderInspectionTotalAmountBadge(selected)}
+            ${invoiceHasBarChange(selected) ? '<span class="invoice-badge inspection-bar-change-badge">바변경</span>' : ""}
           </span>
         </div>
         <span class="inspection-title-meta">

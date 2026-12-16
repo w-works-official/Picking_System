@@ -7125,3 +7125,6 @@ button.photo-viewer-star:hover { background: rgba(15, 23, 42, .85); color: #facc
 .workflow-row.has-bar-change.is-hold { border-left-color: #ea580c; }
 .inspection-header-skeleton.has-bar-change:not(.is-hold) { border-left: 4px solid #ea580c; background: #fed7aa; }
 .inspection-header-skeleton.has-bar-change.is-hold { border-left-color: #ea580c; }
+
+/* 12-16 검품 주문창: 총금액 옆 「바변경」 뱃지 (주황) */
+.inspection-commerce-summary .inspection-bar-change-badge { display: inline-flex; align-items: center; min-height: 2.2rem; border-radius: 0.5rem; padding: 0.35rem 0.75rem; font-size: 1.2rem; font-weight: 1000; line-height: 1; border: 1px solid #ea580c; background: #ea580c; color: #fff; }

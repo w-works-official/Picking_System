@@ -140,3 +140,4 @@ console.log("staffWork ok");
   assert.equal(body.children.length, 0, "이미 정해진 검품자가 있으면 넘어감");
   assert.equal(gate2.current("inspection"), "성수");
 }
+{ const a = readFileSync(new URL("../src/app/pickingApp.mjs", import.meta.url), "utf8"); assert.match(a, /renderInspectionTotalAmountBadge\(selected\)\}\s*\$\{invoiceHasBarChange\(selected\) \? '<span class="invoice-badge inspection-bar-change-badge">바변경<\/span>'/); }

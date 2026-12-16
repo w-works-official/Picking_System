@@ -1,4 +1,4 @@
-import { trailParts } from "../domain/staffWork.mjs?v=20261216-trail1";
+import { trailParts } from "../domain/staffWork.mjs?v=20261216-insp1";
 import { annotateShippingHoldState, loadWorkflowQueues } from "../adapters/workflowEventAdapter.mjs?v=20260731-cancellation3";
 import { buildPickingViewModel } from "../workflows/picking/buildPickingViewModel.mjs?v=20260706-memo2-text1";
 import { createCsCaseAdapter, openShortageItemKeys } from "../adapters/csCaseAdapter.mjs?v=20260929-alimtalk-uncheck1";
@@ -572,6 +572,7 @@ function renderInspectionPcBadge(n = null) {
   if (!no) { try { no = Number(window.localStorage.getItem(INSPECTION_PC_KEY)) || null; } catch { no = null; } }
   badge.textContent = no ? `🖥 컴퓨터${no}` : "🖥 컴퓨터 번호: 첫 조회 때";
   badge.title = "오늘 검품 리포트용 컴퓨터 번호 — 이름은 CS 관리 › ⚙ 설정 › 🖥 마스터 PC 설정 › 🔍 오늘 검품 리포트에서";
+  staffGate?.paintInspector?.();                       // 12-16 검품자 이름
 }
 const inspectionLoggedToday = new Set();
 // 12-16 검품창 「오늘 피킹·검품 기록」 — 배송보류 표시 밑 (피킹: 채린 > 검품: 성수)
@@ -12863,7 +12864,7 @@ function init() {
   });
   // 12-11 피킹·검품 작업자 선택 · 작업 기록 (업무 관리 › 사용자 등록 · 관리자)
   if (db && !params.get("nostaff")) {
-    import("./staffGate.mjs?v=20261216-trail1").then((m) => {
+    import("./staffGate.mjs?v=20261216-insp1").then((m) => {
       staffGate = m.createStaffGate({ document, window, db, device: () => inspectionPcNo().then((n) => `컴퓨터${n}`).catch(() => ""), onLogged: () => paintStaffTrail(true) });
       staffGate.onTab(state.activeTab);
     }).catch((error) => console.warn("작업자 선택 불러오기 실패", error));

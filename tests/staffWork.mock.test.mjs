@@ -96,7 +96,7 @@ assert.equal(filterLogs(rows, { team: "inspection" }).length, 1);
 
 // 연결
 const app = readFileSync(new URL("../src/app/pickingApp.mjs", import.meta.url), "utf8");
-assert.match(app, /import\("\.\/staffGate\.mjs\?v=20261216-trail1"\)/);
+assert.match(app, /import\("\.\/staffGate\.mjs\?v=20261216-insp1"\)/);
 assert.match(app, /if \(eventType === "picked"\) staffGate\?\.log\("picking", invoice\)/);
 assert.match(app, /staffGate\?\.log\("inspection", invoice\)/);
 assert.match(app, /staffGate\?\.onTab\(state\.activeTab\)/);
@@ -116,4 +116,27 @@ console.log("staffWork ok");
   assert.match(app3, /invoiceHasBarChange\(selected\) \? "has-bar-change"/);
   const css = readFileSync(new URL("../src/styles/picking.css", import.meta.url), "utf8");
   assert.match(css, /\.workflow-row\.has-bar-change:not\(\.is-hold\)[^{]*\{[^}]*background: #fed7aa/);
+}
+
+// 12-16 검품자: 검품 메뉴를 고르면 바로 팝업 · 이 기기에 계속 기억(날짜 바뀌어도) · 정해져 있으면 넘어감
+{
+  const { pickedName } = await import("../src/domain/staffWork.mjs");
+  const saved = { inspection: { day: "2026-12-01", name: "성수" }, picking: { day: "2026-12-01", name: "채린" } };
+  assert.equal(pickedName(saved, "inspection", "2026-12-16"), "성수", "검품자는 날짜가 바뀌어도 기억");
+  assert.equal(pickedName(saved, "picking", "2026-12-16"), "", "피킹은 오늘만");
+  const mk = (tag) => ({ tag, children: [], dataset: {}, classList: { toggle() {} }, appendChild(c) { this.children.push(c); return c; }, addEventListener() {}, remove() { this.removed = true; }, querySelector() { return mk("div"); }, insertAdjacentElement() {} });
+  const body = mk("body");
+  const document = { head: mk("head"), body, getElementById: () => null, createElement: mk, querySelector: () => null, addEventListener() {} };
+  const store = {}; const storage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
+  const db = { rpc: async () => ({ data: [], error: null }) };
+  const { createStaffGate } = await import("../src/app/staffGate.mjs");
+  const gate = createStaffGate({ document, window: {}, db, storage, anchor: () => mk("nav") });
+  gate.onTab("inspection");
+  assert.equal(body.children.length, 1, "검품 메뉴를 고르면 바로 검품자 팝업");
+  body.children.length = 0;
+  store.system_v3_staff_pick = JSON.stringify({ inspection: { day: "2026-01-01", name: "성수" } });
+  const gate2 = createStaffGate({ document, window: {}, db, storage, anchor: () => mk("nav") });
+  gate2.onTab("inspection");
+  assert.equal(body.children.length, 0, "이미 정해진 검품자가 있으면 넘어감");
+  assert.equal(gate2.current("inspection"), "성수");
 }

@@ -1,8 +1,9 @@
 // 👤 피킹·검품 작업자 선택 · 작업 기록 (2026-12-11 사장님 요청)
-//  · 피킹(미송피킹 포함) · 검품 탭에서 주문서·상품을 처음 고르면 그 팀 이름을 팝업으로 → 원터치 선택 (이 기기 · 오늘만 기억)
+//  · 피킹(미송피킹 포함): 주문서·상품을 처음 고르면 이름 팝업 (이 기기 · 오늘만 기억)
+//  · 검품(12-16): 검품 메뉴를 고르면 바로 팝업, 이 기기에 계속 기억 — 이미 정해져 있으면 넘어감 · 검품창 검색칸 옆에 이름
 //  · 탭 줄에 「👤 이름」 — 누르면 다시 고름
 //  · 처리한 송장마다 피킹 DB work_staff_log 에 기록 (이름 · 시각 · 송장 · 상품 목록은 DB 가 주문에서 읽음)
-import { pickedToday, seoulDay, staffOfTeam, teamLabel, teamOfTab } from "../domain/staffWork.mjs?v=20261216-trail1";
+import { pickedName, seoulDay, staffOfTeam, teamLabel, teamOfTab } from "../domain/staffWork.mjs?v=20261216-insp1";
 
 const KEY = "system_v3_staff_pick";
 const STYLE = `
@@ -14,7 +15,9 @@ const STYLE = `
 .sg-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .sg-name{padding:18px 10px;border:2px solid #cbd5e1;border-radius:12px;background:#f8fafc;font:inherit;font-size:20px;font-weight:800;cursor:pointer}
 .sg-name:hover,.sg-name.is-on{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
-.sg-none{margin:6px 0;color:#64748b;font-weight:700}`;
+.sg-none{margin:6px 0;color:#64748b;font-weight:700}
+.sg-insp{margin-left:6px;padding:2px 10px;border:1px solid #86efac;border-radius:999px;background:#f0fdf4;color:#166534;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;align-self:center;cursor:pointer}
+.sg-insp.is-empty{border-color:#f59e0b;background:#fef3c7;color:#92400e}`;
 
 export function createStaffGate({ document, window, db, storage = window.localStorage, device = () => "", onLogged = () => {}, anchor = () => document.querySelector("[data-app-tab]")?.parentElement } = {}) {
   let list = null, loading = null, team = "", modal = null;
@@ -32,10 +35,27 @@ export function createStaffGate({ document, window, db, storage = window.localSt
     }
     return loading;
   }
-  const current = (t) => pickedToday(read(), t);
+  const current = (t) => pickedName(read(), t);
   function choose(t, name) {
     const v = read(); v[t] = { day: seoulDay(), name }; write(v);
     paintChip();
+  }
+
+  // 12-16 검품창 검색칸 옆 「👤 검품자: 성수님」 (누르면 다시 고름)
+  function paintInspector() {
+    const pcBadge = document.getElementById("inspection-pc-badge");
+    if (!pcBadge) return;
+    let b = document.getElementById("inspection-staff-badge");
+    if (!b) {
+      b = document.createElement("button");
+      b.type = "button"; b.id = "inspection-staff-badge"; b.className = "sg-insp";
+      b.title = "이 컴퓨터의 검품자 — 누르면 바꿈";
+      b.addEventListener("click", () => popup("inspection"));
+      pcBadge.insertAdjacentElement("afterend", b);
+    }
+    const name = current("inspection");
+    b.classList.toggle("is-empty", !name);
+    b.textContent = name ? `👤 검품자: ${name}` : "👤 검품자 선택";
   }
 
   let chip = null;
@@ -52,6 +72,7 @@ export function createStaffGate({ document, window, db, storage = window.localSt
     const name = team ? current(team) : "";
     chip.classList.toggle("is-empty", !name);
     chip.textContent = name ? `👤 ${name}` : `👤 ${teamLabel(team)} 작업자`;
+    paintInspector();
   }
 
   async function popup(t) {
@@ -87,9 +108,13 @@ export function createStaffGate({ document, window, db, storage = window.localSt
     if (e.target?.closest?.("[data-slot-key],[data-tray-key],[data-order-group],[data-inspection-group]")) need();
   }, true);
 
+  // 12-16: 검품 메뉴를 고르면 바로 검품자 선택 (이미 정해져 있으면 넘어감 · 기억이 풀렸으면 다시)
   function onTab(tab) {
-    team = teamOfTab(tab);
+    const t = teamOfTab(tab);
+    const changed = t !== team;
+    team = t;
     paintChip();
+    if (t === "inspection" && changed) need();
   }
 
   // 처리한 송장 기록 — 같은 송장은 30초에 한 번만 보냄 (DB 가 같은 날 같은 송장을 1줄로 합침)
@@ -121,5 +146,5 @@ export function createStaffGate({ document, window, db, storage = window.localSt
     });
   }
 
-  return { onTab, log, current, popup, load, need, trail };
+  return { onTab, log, current, popup, load, need, trail, paintInspector };
 }

@@ -92,3 +92,10 @@ export function trailParts(rows = []) {
 export function trailText(rows = []) {
   return trailParts(rows).map((p) => `${p.label}: ${p.staff}`).join(" > ");
 }
+
+// 12-16 검품팀은 거의 같은 컴퓨터 → 검품자 이름은 날짜가 바뀌어도 이 기기에 계속 기억 (피킹은 오늘만)
+export const KEEP_NAME_TEAMS = ["inspection"];
+export function pickedName(saved = {}, team, day = seoulDay()) {
+  if (KEEP_NAME_TEAMS.includes(team)) { const v = (saved || {})[team]; return v && v.name ? v.name : ""; }
+  return pickedToday(saved, team, day);
+}

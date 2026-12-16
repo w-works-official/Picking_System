@@ -7131,3 +7131,13 @@ button.photo-viewer-star:hover { background: rgba(15, 23, 42, .85); color: #facc
 
 /* 12-16 [바변경 확인] 한 줄로 */
 .bar-change-memo b { font-size: 13px; }
+
+/* 12-16 검품 송장 목록 뱃지 2층 정사각형 — 「배송보류/OFF」 「스마트/스토어」 「검품/1」 · 업체명도 같은 높이 · 왼쪽 정렬
+   → 뱃지 폭이 줄어 이름이 덜 잘림 */
+.workflow-row-badges.is-stacked { flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: 3px; }
+.workflow-row-badges.is-stacked > span,
+.workflow-row-badges.is-stacked > .seller-badge {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 40px; height: 38px; padding: 2px 4px; border-radius: 6px;
+  font-size: 10.5px; line-height: 1.15; text-align: center; white-space: nowrap; box-sizing: border-box;
+}

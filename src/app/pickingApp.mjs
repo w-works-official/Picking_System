@@ -2811,6 +2811,18 @@ function isSystemShippingHoldOn(invoice) {
   return shippingHoldUiState(invoice).key === "on";
 }
 
+// 12-16 검품 송장 목록: 뱃지를 2층(정사각형)으로 — 「배송보류/OFF」 「스마트/스토어」 「검품/1」 (사장님 요청)
+function stackedBadgeLabel(label) {
+  const t = String(label || "").trim();
+  if (t === "스마트스토어") return "스마트<br>스토어";
+  const i = t.indexOf(" ");
+  return i > 0 ? `${escapeHtml(t.slice(0, i))}<br>${escapeHtml(t.slice(i + 1))}` : escapeHtml(t);
+}
+function stackedHoldBadge(invoice) {
+  const holdState = shippingHoldUiState(invoice);
+  return `<span class="workflow-row-badge ${holdState.className}">${stackedBadgeLabel(holdState.label)}</span>`;
+}
+
 function shippingHoldBadge(invoice) {
   const holdState = shippingHoldUiState(invoice);
   return `<span class="workflow-row-badge ${holdState.className}">${escapeHtml(holdState.label)}</span>`;
@@ -4729,20 +4741,20 @@ function renderInspectionPanels(options = {}) {
           .filter(Boolean)
           .join(" ");
         const badges = [
-          seller ? `<span class="seller-badge ${seller.className}">${escapeHtml(seller.label)}</span>` : "",
+          seller ? `<span class="seller-badge ${seller.className}">${stackedBadgeLabel(seller.label)}</span>` : "",
           completed ? '<span class="workflow-row-badge done">완료</span>' : "",
-          cancelled ? '<span class="workflow-row-badge cancelled">주문취소</span>' : "",
+          cancelled ? '<span class="workflow-row-badge cancelled">주문<br>취소</span>' : "",
           invoiceHasGold(invoice) ? '<span class="workflow-row-badge gold">골드</span>' : "",
-          shippingHoldBadge(invoice),
-          partialHoldCount ? `<span class="workflow-row-badge hold">부분보류 ${partialHoldCount}</span>` : "",
-          manualCsCount ? `<span class="workflow-row-badge manual">별도 CS ${manualCsCount}</span>` : "",
-          repicked ? `<span class="workflow-row-badge warn">검품 ${repicked}</span>` : "",
+          stackedHoldBadge(invoice),
+          partialHoldCount ? `<span class="workflow-row-badge hold">부분보류<br>${partialHoldCount}</span>` : "",
+          manualCsCount ? `<span class="workflow-row-badge manual">별도 CS<br>${manualCsCount}</span>` : "",
+          repicked ? `<span class="workflow-row-badge warn">검품<br>${repicked}</span>` : "",
         ]
           .filter(Boolean)
           .join("");
         const shipmentGroup = invoice.shipmentGroup;
         const shipmentBadges = shipmentGroup
-          ? `<span class="workflow-row-badge shipment">합배송 ${shipmentGroup.members.length}주문</span>`
+          ? `<span class="workflow-row-badge shipment">합배송<br>${shipmentGroup.members.length}주문</span>`
           : "";
         return `<button class="${rowClasses} ${shipmentGroup ? "is-grouped" : ""}" data-inspection-group="${escapeHtml(invoice.orderGroupNo)}" type="button">
           <span class="workflow-row-code seq-with-slot">
@@ -4753,7 +4765,7 @@ function renderInspectionPanels(options = {}) {
             <strong>${escapeHtml(invoice.displayName || invoice.csDisplayName || "-")}</strong>
             <small>상품 ${invoice.items.length}종 · 접수 ${escapeHtml(invoice.receiptDate || "-")}${orderDateTime ? ` · 주문 ${escapeHtml(orderDateTime)}` : ""}</small>
           </span>
-          <span class="workflow-row-badges">${shipmentBadges}${badges}</span>
+          <span class="workflow-row-badges is-stacked">${shipmentBadges}${badges}</span>
         </button>`;
       })
       .join("");

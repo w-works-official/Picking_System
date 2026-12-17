@@ -138,7 +138,7 @@ const CSS = `
 .fs-part-new .fs-part-h{color:#1d4ed8;border-bottom:2px solid #bfdbfe}.fs-part-new .fs-part-h small{color:#2563eb}
 .fs-part-out .fs-seg button.is-on{background:#db2777}
 .fs-part-new .fs-seg button.is-on{background:#2563eb}
-.fs-part-gap{height:26px}
+.fs-part-gap{height:78px}
 /* 12-17 신상품 자리 매대: 위 A C E … / 아래 B D F … */
 .fs-shelf2{display:inline-grid;grid-template-rows:auto auto;grid-auto-flow:row;grid-template-columns:repeat(10,minmax(34px,auto));border:1px solid #c8ced6;border-radius:8px;overflow:hidden;background:#fff}
 .fs-shelf2 button{border:0;border-right:1px solid #e1e5ea;border-bottom:1px solid #e1e5ea;background:#fff;padding:5px 10px;cursor:pointer;font:inherit}
@@ -224,14 +224,14 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       </div>
       <div class="fs-row"><span class="fs-status" data-fs-status></span></div>
       <div class="fs-box fs-part fs-part-out">
-        <h3 class="fs-part-h">뺄 상품 <small>단종코드 정리</small></h3>
+        <h3 class="fs-part-h">내릴 상품 <small>단종코드 정리</small></h3>
         <div class="fs-row"><span class="fs-lab">기준</span>
           <span class="fs-seg"><button type="button" data-fs-xxx>단종·삭제 (자사코드 XX)</button></span>
         </div>
         <div class="fs-row" data-fs-xxxrow hidden></div>   <!-- 12-02: XXX 둘 다/하나 고르기 없앰 (자사코드 XX 만) -->
         <!-- 12-02 (사장님): [판매부진] 버튼 없앰 → 출고량을 고르면 그 기준이 켜짐 ('안 봄' = 끔) · 순서 = 기간 → 출고량 → 상품 수 -->
         <!-- 12-17 (사장님): 기간 · 출고량 줄 뺌 (출고량 = 안 봄) -->
-        <div class="fs-row"><span class="fs-lab">상품 수</span>
+        <div class="fs-row"><span class="fs-lab">내릴 상품 갯수</span>
           <span class="fs-limit"><input type="number" min="1" max="9999" step="1" inputmode="numeric" data-fs-limit-in aria-label="한 번에 찾을 상품 수" placeholder="전체"> 상품</span>
           <span class="fs-seg"><button type="button" data-fs-limit="0" title="갯수 제한 없이 조건에 맞는 상품 전부">전체</button></span>
         </div>
@@ -242,8 +242,8 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       </div>
       <div class="fs-part-gap" aria-hidden="true"></div>
       <div class="fs-box fs-part fs-part-new">
-        <h3 class="fs-part-h">신상품 자리 <small>신상코드 찾기</small></h3>
-        <div class="fs-row"><span class="fs-lab">옵션 갯수</span>
+        <h3 class="fs-part-h">올릴 상품 <small>신상코드 찾기</small></h3>
+        <div class="fs-row"><span class="fs-lab">올릴 상품 옵션 갯수</span>
           <span class="fs-seg">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<button type="button" data-fs-nset="${n}">${n}</button>`).join("")}</span>
         </div>
         <div class="fs-row"><span class="fs-lab">매대</span>

@@ -1,4 +1,6 @@
 // 🗄 상품 관리 › 자사코드 자리 (2026-11-27) — 피어싱 매대(A~T) 정리 · 신상품 자리 추천
+//  · 12-17 (사장님): 두 칸을 확실히 나눔 — 「뺄 상품 · 단종코드 정리」 분홍 / 「신상품 자리 · 신상코드 찾기」 파랑 · 사이 빈칸
+//    간격 막대 · 기간 · 출고량 줄 뺌 (출고량 = 안 봄) · 💻 PC 작업(다운로드·업로드·셀피아) / 📱 패드 작업(체크 → 완료 저장) 칸 나눔
 //  · 11-27 3차: 표 칸 너비 끌기 · 매대 여러 개 · 요약 빼기 · 전달사항/임의필드 칸 · 상품 사이 빈 줄 · [엑셀 다운로드](☐/☑ 완료 칸)
 //    · [엑셀 업로드](끌어다 놓기) · [✓ 완료 저장] → CS 시트 '자사코드이동' 탭 (slotSave/slotList) · [⬇ 매칭엑셀다운로드] 셀피아 자사코드 일괄 CSV
 //    · 완료 저장한 이동은 셀피아에 올리기 전이라도 옮긴 것으로 계산 (서랍 자리 겹치지 않게)
@@ -125,6 +127,36 @@ const CSS = `
 .fs-wrap .fs-tbl.is-list tbody tr:not(.fs-blank) td{height:26px;padding-top:0;padding-bottom:0;line-height:26px;vertical-align:middle}
 .fs-tbl.is-list td input[type=checkbox],.fs-tbl.is-list th input[type=checkbox]{margin:0;vertical-align:middle}
 .fs-grip:hover{background:repeating-linear-gradient(90deg,#2f6fde 0 6px,transparent 6px 10px)}
+/* 12-17 두 칸 구분: 뺄 상품(분홍) · 신상품 자리(파랑) · 사이 빈칸 */
+.fs-part{border-width:2px;border-radius:14px}
+.fs-part-out{border-color:#f9a8d4;background:#fff7fb}
+.fs-part-new{border-color:#93c5fd;background:#f5f9ff}
+.fs-wrap .fs-box h3.fs-part-h{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;padding:0 0 10px;font-size:24px;font-weight:900;letter-spacing:-.3px}
+.fs-part-h small{font-size:14px;font-weight:700}
+.fs-part-out .fs-part-h{color:#be185d;border-bottom:2px solid #fbcfe8}.fs-part-out .fs-part-h small{color:#db2777}
+.fs-part-new .fs-part-h{color:#1d4ed8;border-bottom:2px solid #bfdbfe}.fs-part-new .fs-part-h small{color:#2563eb}
+.fs-part-out .fs-seg button.is-on{background:#db2777}
+.fs-part-new .fs-seg button.is-on{background:#2563eb}
+.fs-part-gap{height:26px}
+/* 12-17 신상품 자리 매대: 위 A C E … / 아래 B D F … */
+.fs-shelf2{display:inline-grid;grid-template-rows:auto auto;grid-auto-flow:row;grid-template-columns:repeat(10,minmax(34px,auto));border:1px solid #c8ced6;border-radius:8px;overflow:hidden;background:#fff}
+.fs-shelf2 button{border:0;border-right:1px solid #e1e5ea;border-bottom:1px solid #e1e5ea;background:#fff;padding:5px 10px;cursor:pointer;font:inherit}
+.fs-shelf2 button:nth-child(10n){border-right:0}.fs-shelf2 button:nth-child(n+11){border-bottom:0}
+.fs-part-new .fs-shelf2 button.is-on{background:#2563eb;color:#fff}
+.fs-part-out .fs-scroll{background:#fff}
+/* 12-17 💻 PC 작업 / 📱 패드 작업 */
+.fs-split{display:flex;flex-wrap:wrap;gap:10px}
+.fs-zone{flex:1 1 320px;border:1px dashed #cbd5e1;border-radius:10px;padding:6px 10px;background:#fff}
+.fs-zone-h{display:block;font-size:13px;color:#334155;margin-bottom:2px}
+.fs-zone-pad{border-color:#f472b6}
+.fs-pad-tip{color:#64748b;font-size:12.5px}
+.fs-pad-save{min-width:180px;height:44px;font-size:16px;font-weight:800}
+/* 패드(손가락)에서는 체크칸 · 줄을 크게 */
+@media (pointer:coarse){
+  .fs-wrap .fs-tbl.is-list tbody tr:not(.fs-blank) td{height:40px;line-height:40px}
+  .fs-tbl.is-list td input[type=checkbox],.fs-tbl.is-list th input[type=checkbox]{width:26px;height:26px}
+  .fs-seg button{padding:9px 14px}
+}
 `;
 
 export function mountFreeSlots({ document, window, root, storages = [], autoLoad = false, fetchImpl = (...a) => window.fetch(...a), today = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10) } = {}) {
@@ -183,22 +215,15 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
         <button type="button" class="fs-btn fs-btn-main" data-fs-load>⟳ 불러오기</button>
         <label class="fs-btn" title="DB1 PC LIST · DB2 AC-LIST 파일 그대로 (둘 다 한 번에 골라도 됨)">📥 셀피아 엑셀 (DB1 · DB2)<input type="file" accept=".xlsx,.xlsm,.xls" multiple data-fs-file hidden></label>
         <span class="fs-status" data-fs-status></span>
-        <span style="flex:1"></span>
-        <label class="fs-gap">간격 <input type="range" min="2" max="30" step="1" data-fs-gap aria-label="간격 (끌어서 조절)"></label>
       </div>
-      <div class="fs-box">
-        <h3>① 뺄 상품 → 아랫칸 서랍</h3>
+      <div class="fs-box fs-part fs-part-out">
+        <h3 class="fs-part-h">뺄 상품 <small>단종코드 정리</small></h3>
         <div class="fs-row"><span class="fs-lab">기준</span>
           <span class="fs-seg"><button type="button" data-fs-xxx>단종·삭제 (자사코드 XX)</button></span>
         </div>
         <div class="fs-row" data-fs-xxxrow hidden></div>   <!-- 12-02: XXX 둘 다/하나 고르기 없앰 (자사코드 XX 만) -->
         <!-- 12-02 (사장님): [판매부진] 버튼 없앰 → 출고량을 고르면 그 기준이 켜짐 ('안 봄' = 끔) · 순서 = 기간 → 출고량 → 상품 수 -->
-        <div class="fs-row" data-fs-daysrow><span class="fs-lab">기간</span>
-          <span class="fs-seg">${DAYS.map((d) => `<button type="button" data-fs-days="${d}">${d}일</button>`).join("")}</span>
-        </div>
-        <div class="fs-row"><span class="fs-lab">출고량</span>
-          <span class="fs-seg" title="고른 기간 동안 상품 출고 합계가 이 갯수 이하인 상품도 뺄 상품으로 찾습니다"><button type="button" data-fs-maxq="-1">안 봄</button>${MAXQ.map((q) => `<button type="button" data-fs-maxq="${q}">${q ? `${q}개 이하` : "0개"}</button>`).join("")}</span>
-        </div>
+        <!-- 12-17 (사장님): 기간 · 출고량 줄 뺌 (출고량 = 안 봄) -->
         <div class="fs-row"><span class="fs-lab">상품 수</span>
           <span class="fs-limit"><input type="number" min="1" max="9999" step="1" inputmode="numeric" data-fs-limit-in aria-label="한 번에 찾을 상품 수" placeholder="전체"> 상품</span>
           <span class="fs-seg"><button type="button" data-fs-limit="0" title="갯수 제한 없이 조건에 맞는 상품 전부">전체</button></span>
@@ -208,13 +233,15 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
         </div>
         <div data-fs-plan></div>
       </div>
-      <div class="fs-box">
-        <h3>② 신상품 자리</h3>
+      <div class="fs-part-gap" aria-hidden="true"></div>
+      <div class="fs-box fs-part fs-part-new">
+        <h3 class="fs-part-h">신상품 자리 <small>신상코드 찾기</small></h3>
         <div class="fs-row"><span class="fs-lab">옵션 갯수</span>
           <span class="fs-seg">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<button type="button" data-fs-nset="${n}">${n}</button>`).join("")}</span>
         </div>
         <div class="fs-row"><span class="fs-lab">매대</span>
-          <span class="fs-seg"><button type="button" data-fs-shelf="">전체</button>${FS_SHELVES.map((s) => `<button type="button" data-fs-shelf="${s}">${s}</button>`).join("")}</span>
+          <span class="fs-seg"><button type="button" data-fs-shelf="">전체</button></span>
+          <span class="fs-shelf2" title="위 줄 = 윗칸(A C E …) · 아래 줄 = 아랫칸(B D F …)">${FS_SHELVES.filter((s) => lowerShelf(s) !== s).map((s) => `<button type="button" data-fs-shelf="${s}">${s}</button>`).join("")}${LOWER.map((s) => `<button type="button" data-fs-shelf="${s}">${s}</button>`).join("")}</span>
         </div>
         <div class="fs-row"><span class="fs-lab">코드</span>
           <span class="fs-seg"><button type="button" data-fs-mode="line" title="끊기지 않고 한 줄로 이어진 자사코드만 보여 줍니다">연결된 코드</button><button type="button" data-fs-mode="split" title="한 줄이 아니어도 됩니다 — 같은 매대에서 가까운 2~3 블럭으로 나눠 보여 줍니다">분리된 코드</button></span>
@@ -248,16 +275,22 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     const row = (m) => m ? `<tr><td>${esc(m.sku)}</td><td title="${esc(m.product)}">${esc(m.product)}</td><td title="${esc(m.option)}">${esc(m.option)}</td><td class="c">${fmt(m.stock)}</td><td title="${esc(m.note)}">${esc(m.note)}</td><td title="${esc(m.memo)}">${esc(m.memo)}</td><td>${loose(m.from)}</td><td class="to">${m.to ? loose(m.to) : '<span class="fs-bad">자리 없음</span>'}</td><td class="c">${m.to ? `<input type="checkbox" data-fs-check="${esc(m.productCode)}" ${st.checked.has(m.sku) ? "checked" : ""}>` : ""}</td></tr>`
       : `<tr class="fs-blank"><td colspan="${FS_SHEET_COLUMNS.length}"></td></tr>`;
     box.innerHTML = `
-      <div class="fs-acts">
-        <div class="fs-row"><span class="fs-lab">다운로드</span>
-          <button type="button" class="fs-btn fs-act" data-fs-excel ${all.length ? "" : "disabled"} title="화면의 정리 목록 그대로 (완료 칸 ☐/☑ 고르기)">📄 엑셀다운로드 <small>(정리 목록)</small></button>
-          <button type="button" class="fs-btn fs-act" data-fs-csv title="V3에 저장된 완료 기록 중 바뀐 것 → 셀피아 자사코드 일괄 CSV (옵션코드,자사코드 · 머리줄 없음)">📄 엑셀다운로드 <small>(셀피아 CSV)</small></button>
+      <div class="fs-acts fs-split">
+        <div class="fs-zone fs-zone-pc"><b class="fs-zone-h">💻 PC 작업</b>
+          <div class="fs-row"><span class="fs-lab">다운로드</span>
+            <button type="button" class="fs-btn fs-act" data-fs-excel ${all.length ? "" : "disabled"} title="화면의 정리 목록 그대로 (완료 칸 ☐/☑ 고르기)">📄 엑셀다운로드 <small>(정리 목록)</small></button>
+            <button type="button" class="fs-btn fs-act" data-fs-csv title="V3에 저장된 완료 기록 중 바뀐 것 → 셀피아 자사코드 일괄 CSV (옵션코드,자사코드 · 머리줄 없음)">📄 엑셀다운로드 <small>(셀피아 CSV)</small></button>
+          </div>
+          <div class="fs-row"><span class="fs-lab">업로드</span>
+            <label class="fs-drop fs-act" data-fs-drop title="완료(☑)를 고른 엑셀을 여기에 끌어다 놓거나 눌러서 고르기">📤 엑셀 업로드 <small>(끌어다 놓기)</small><input type="file" accept=".xlsx,.xlsm,.xls" data-fs-up hidden></label>
+            <button type="button" class="fs-btn fs-btn-main fs-act" data-fs-sp-check ${spBusy() ? "disabled" : ""} title="완료 저장한 자사코드를 사무실 PC 가 셀피아와 비교 (업로드 안 함) → 확인 뒤 [셀피아에 적용]">🔄 셀피아 업데이트</button>
+          </div>
         </div>
-        <div class="fs-row"><span class="fs-lab">업로드</span>
-          <label class="fs-drop fs-act" data-fs-drop title="완료(☑)를 고른 엑셀을 여기에 끌어다 놓거나 눌러서 고르기">📤 엑셀 업로드 <small>(끌어다 놓기)</small><input type="file" accept=".xlsx,.xlsm,.xls" data-fs-up hidden></label>
-          <button type="button" class="fs-btn fs-btn-main fs-act" data-fs-save ${nCheck ? "" : "disabled"}>✓ 완료 저장${nCheck ? ` (${fmt(nCheck)})` : ""}</button>
-          <button type="button" class="fs-btn fs-btn-main fs-act" data-fs-sp-check ${spBusy() ? "disabled" : ""} title="완료 저장한 자사코드를 사무실 PC 가 셀피아와 비교 (업로드 안 함) → 확인 뒤 [셀피아에 적용]">🔄 셀피아 업데이트</button>
-          <span class="fs-status">${esc(st.savedNote)}</span>
+        <div class="fs-zone fs-zone-pad"><b class="fs-zone-h">📱 패드 작업</b>
+          <div class="fs-row"><span class="fs-pad-tip">옮긴 상품의 완료 칸을 체크 → </span>
+            <button type="button" class="fs-btn fs-btn-main fs-act fs-pad-save" data-fs-save ${nCheck ? "" : "disabled"}>✓ 완료 저장${nCheck ? ` (${fmt(nCheck)})` : ""}</button>
+          </div>
+          <div class="fs-row"><span class="fs-status">${esc(st.savedNote)}</span></div>
         </div>
       </div>
       ${spHtml()}
@@ -370,7 +403,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     { const li = $("[data-fs-limit-in]"); const want = st.limit > 0 ? String(st.limit) : ""; if (li && root.ownerDocument.activeElement !== li && li.value !== want) li.value = want; }
     applySize();
     $("[data-fs-xxxrow]").hidden = !st.xxx;
-    $("[data-fs-daysrow]").style.opacity = st.slowOn ? "" : "0.45";   // 기간은 출고량을 고를 때만 쓰임
+    { const dr = $("[data-fs-daysrow]"); if (dr) dr.style.opacity = st.slowOn ? "" : "0.45"; }   // 12-17 기간 줄 없음
     $("[data-fs-load]").disabled = st.loading;
     renderPlan();
     renderSuggest();
@@ -589,8 +622,8 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     const r = $("[data-fs-gap]"); if (r && Number(r.value) !== st.gap) r.value = String(st.gap);
   }
   // 간격: 막대를 끌어서 (2~30px)
-  root.querySelector("[data-fs-gap]").addEventListener("input", (e) => { st.gap = Number(e.target.value) || 14; applySize(); });
-  root.querySelector("[data-fs-gap]").addEventListener("change", () => setNum(GAP_KEY, st.gap));
+  root.querySelector("[data-fs-gap]")?.addEventListener("input", (e) => { st.gap = Number(e.target.value) || 14; applySize(); });   // 12-17 간격 막대 뺌
+  root.querySelector("[data-fs-gap]")?.addEventListener("change", () => setNum(GAP_KEY, st.gap));
   // 목록 높이: 목록 아래 줄무늬를 위아래로 끌어서
   root.addEventListener("pointerdown", (e) => {
     const g = e.target.closest?.("[data-fs-grip]");

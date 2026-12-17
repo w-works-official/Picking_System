@@ -165,9 +165,9 @@ console.log("freeSlots ok");
   const page = readFileSync(new URL("../purchase/index.html", import.meta.url), "utf8");
   if (!/data-purchase-tab="receipt">영수증 정리<\/button>\s*<button class="purchase-tab" type="button" data-purchase-tab="slots">자사코드 자리<\/button>/.test(page)) throw new Error("메뉴: 영수증 정리 밑 자사코드 자리 (12-02 상품 묶음 안)");
   if (!/data-purchase-panel="slots"[\s\S]*?<div data-fs-root><\/div>/.test(page)) throw new Error("자사코드 자리 패널");
-  if (!/freeSlotsBoot\.mjs\?v=20261202-dl1/.test(page)) throw new Error("boot 스크립트");
+  if (!/freeSlotsBoot\.mjs\?v=20261217-part1/.test(page)) throw new Error("boot 스크립트");
   const boot = readFileSync(new URL("../src/app/freeSlotsBoot.mjs", import.meta.url), "utf8");
-  if (!/freeSlotsPanel\.mjs\?v=20261202-dl1/.test(boot)) throw new Error("패널 버전");
+  if (!/freeSlotsPanel\.mjs\?v=20261217-part1/.test(boot)) throw new Error("패널 버전");
   console.log("freeSlots V3 연결: OK");
 }
 
@@ -295,4 +295,12 @@ console.log("freeSlots ok");
   const all = suggestSlots(g, 5, { mode: "split" }).flatMap((s) => s.codes);
   assert.equal(new Set(all).size, all.length, "분리: 추천끼리 칸이 겹치지 않음");
   console.log("freeSlots 연결·분리 코드 추천: OK");
+}
+// 12-17 두 칸(분홍·파랑) · 빨간 박스(간격·기간·출고량) 뺌 · PC/패드 작업 칸
+{
+  const { readFileSync } = await import("node:fs");
+  const panel = readFileSync(new URL("../src/app/freeSlotsPanel.mjs", import.meta.url), "utf8");
+  for (const t of ["fs-part-out", "fs-part-new", "뺄 상품 <small>단종코드 정리</small>", "신상품 자리 <small>신상코드 찾기</small>", "fs-part-gap", "💻 PC 작업", "📱 패드 작업"]) if (!panel.includes(t)) throw new Error(`없음: ${t}`);
+  for (const t of ['data-fs-gap aria-label', 'data-fs-days="${d}"', 'data-fs-maxq="-1"']) if (panel.includes(t)) throw new Error(`남아 있음: ${t}`);
+  console.log("freeSlots 12-17 ok");
 }

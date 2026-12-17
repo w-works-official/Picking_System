@@ -450,10 +450,49 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     }
   }
 
+  // 12-17 아침 셀피아 DB1·DB2 — 사무실 PC 가 매일 아침 피킹 DB 에 올려 둔 것 (PC · 패드 모두, 로그인 필요 없음)
+  //  · 없거나 못 읽으면 false → 예전처럼 운영 허브
+  async function loadMorningDb() {
+    const rpc = async (name, body) => {
+      const res = await fetchImpl(`${PICK_URL}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: PICK_KEY, Authorization: `Bearer ${PICK_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify(body || {}), cache: "no-store" });
+      if (!res.ok) throw new Error(`${name} ${res.status}`);
+      return res.json();
+    };
+    let info;
+    try { info = await rpc("sellpia_snapshot_info"); } catch { return false; }
+    if (!info?.rows || !info?.completed_at) return false;
+    status("셀피아 DB(아침) 불러오는 중…");
+    const rows = [];
+    for (let after = ""; ;) {
+      const page = await rpc("sellpia_snapshot_page", { p_after: after, p_limit: 5000 });
+      rows.push(...page);
+      status(`셀피아 DB(아침) 불러오는 중… ${fmt(rows.length)}줄`);
+      if (page.length < 5000) break;
+      after = page[page.length - 1].sku;
+    }
+    if (!rows.length) return false;
+    st.raw = rows.filter((r) => String(r.own_sku || "").trim()).map((r) => {
+      const raw = Number(r.stock_raw) || 0;
+      const memo = r.memo == null ? undefined : String(r.memo);
+      const note = r.note == null ? undefined : String(r.note);
+      return { sku: String(r.sku), ownSku: String(r.own_sku).trim(), stock: realStock(raw), virtual: isVirtualStock(raw), memo, note, xxx: hasXxx(memo) && (note === undefined || hasXxx(note)), product: String(r.product || ""), option: String(r.option || "") };
+    });
+    const at = new Date(new Date(info.completed_at).getTime() + 9 * 3600000).toISOString().slice(5, 16).replace("T", " ");
+    const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(5, 10);
+    st.source = `셀피아 DB ${info.files || ""} (${at}${at.slice(0, 5) === today ? "" : " · 오늘 것 아님"})`;
+    st.xxNote = `자사코드 XX ${fmt(st.raw.filter((o) => ownXx(o.ownSku)).length)}옵션 · 가상재고 ${fmt(st.raw.filter((o) => o.virtual).length)}옵션 (1000 단위 뺌)`;
+    await Promise.all([loadSales(), loadSaved()]);
+    compute();
+    remember();
+    st.fresh = true;
+    return true;
+  }
+
   async function load() {
     if (st.loading) return;
     st.loading = true; render();
     try {
+      if (await loadMorningDb()) return;
       status("셀피아 재고 불러오는 중…");
       const hub = { apikey: HUB_KEY, Authorization: `Bearer ${HUB_KEY}` };
       const rows = await pagedRest(HUB_URL, "sellpia_stock_latest?select=sellpia_sku_code,sellpia_product_code,sellpia_product_name,sellpia_option_name,own_sku,stock,note:raw_payload->>note,memo:raw_payload->>memo&order=sellpia_sku_code.asc", hub, (n) => status(`셀피아 재고 불러오는 중… ${fmt(n)}줄`));
@@ -716,7 +755,13 @@ export function optionsFromRows(rows = []) {
   const headAt = rows.slice(0, 6).findIndex((r) => (r || []).some((c) => String(c ?? "").replace(/\s+/g, "") === "자사코드"));
   if (headAt < 0) return [];
   const head = rows[headAt].map((c) => String(c ?? "").replace(/\s+/g, ""));
-  const at = (name) => head.indexOf(name);
+  const body = rows.slice(headAt + 1, headAt + 201);
+  const at = (name) => {                                   // 12-17 같은 이름 머리줄이 여럿이면(DB1 A열·D열 상품코드) 값이 많이 찬 칸
+    const idx = head.flatMap((h, i) => (h === name ? [i] : []));
+    if (!idx.length) return -1;
+    const filled = (i) => body.filter((r) => String(r?.[i] ?? "").trim()).length;
+    return idx.reduce((a, b) => (filled(b) > filled(a) ? b : a));
+  };
   const c = { sku: at("상품코드"), own: at("자사코드"), stock: at("재고"), memo: at("임의필드"), note: at("전달사항"), product: at("상품명"), option: at("옵션명") };
   if (c.sku < 0 || c.own < 0) return [];
   const out = [];

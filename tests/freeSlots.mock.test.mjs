@@ -165,9 +165,9 @@ console.log("freeSlots ok");
   const page = readFileSync(new URL("../purchase/index.html", import.meta.url), "utf8");
   if (!/data-purchase-tab="receipt">영수증 정리<\/button>\s*<button class="purchase-tab" type="button" data-purchase-tab="slots">자사코드 자리<\/button>/.test(page)) throw new Error("메뉴: 영수증 정리 밑 자사코드 자리 (12-02 상품 묶음 안)");
   if (!/data-purchase-panel="slots"[\s\S]*?<div data-fs-root><\/div>/.test(page)) throw new Error("자사코드 자리 패널");
-  if (!/freeSlotsBoot\.mjs\?v=20261217-step3/.test(page)) throw new Error("boot 스크립트");
+  if (!/freeSlotsBoot\.mjs\?v=20261217-mdb1/.test(page)) throw new Error("boot 스크립트");
   const boot = readFileSync(new URL("../src/app/freeSlotsBoot.mjs", import.meta.url), "utf8");
-  if (!/freeSlotsPanel\.mjs\?v=20261217-step3/.test(boot)) throw new Error("패널 버전");
+  if (!/freeSlotsPanel\.mjs\?v=20261217-mdb1/.test(boot)) throw new Error("패널 버전");
   console.log("freeSlots V3 연결: OK");
 }
 
@@ -303,4 +303,11 @@ console.log("freeSlots ok");
   for (const t of ["fs-part-out", "fs-part-new", "내릴 상품 <small>단종코드 정리</small>", "올릴 상품 <small>신상코드 찾기</small>", "내릴 상품 갯수", "올릴 상품 옵션 갯수", "fs-part-gap", "💻 PC 작업", "📱 패드 작업"]) if (!panel.includes(t)) throw new Error(`없음: ${t}`);
   for (const t of ['data-fs-gap aria-label', 'data-fs-days="${d}"', 'data-fs-maxq="-1"']) if (panel.includes(t)) throw new Error(`남아 있음: ${t}`);
   console.log("freeSlots 12-17 ok");
+}
+
+// 12-17 DB1 처럼 상품코드 머리줄이 두 번(A열 빈 칸 · D열 값) 있어도 값 있는 칸을 읽음
+{
+  const { optionsFromRows } = await import("../src/app/freeSlotsPanel.mjs");
+  const got = optionsFromRows([["상품코드", "매입처", "상품코드", "자사코드", "재고"], ["", "업체", "1000-1", "[P] A-01-09 ]", "1003"], ["", "업체", "1000-2", "", "1"]]);
+  if (got.length !== 1 || got[0].sku !== "1000-1" || got[0].stock !== 3) throw new Error("중복 머리줄 상품코드 처리 실패 " + JSON.stringify(got));
 }

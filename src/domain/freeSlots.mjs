@@ -355,7 +355,8 @@ export function sheetRows(moves = [], done = new Set()) {
   return sheetLines(moves).map((m) => (m ? [m.sku, m.product, m.option, m.stock, m.note || "", m.memo || "", m.from, m.to || "자리 없음", done.has(m.sku) ? FS_DONE : FS_TODO] : FS_SHEET_COLUMNS.map(() => "")));
 }
 // 완료 표시로 보는 글: ☑ · ✓ · ✔ · O · V · Y · 1 · TRUE · 완료
-export const isDoneMark = (v) => /^\s*(☑|✓|✔|✅|[OoVvYy]|1|true|TRUE|완료)\s*$/.test(String(v ?? ""));
+// 12-17 (사장님): 마우스로 고르지 않고 숫자 0 · 알파벳 o/O · 한글 ㅇ 을 쳐도 완료
+export const isDoneMark = (v) => /^\s*(☑|✓|✔|✅|[OoVvYy]|0|1|ㅇ|ᄋ|true|TRUE|완료)\s*$/.test(String(v ?? ""));
 // 올린 엑셀 표(행 배열) → 완료한 옵션 [{ sku, from, to, product, option }] — 머리줄(앞 6줄 안)의 셀피아 코드 · 지금 · 옮길 자리 · 완료 칸
 export function doneFromRows(rows = []) {
   const norm = (c) => String(c ?? "").replace(/\s+/g, "");

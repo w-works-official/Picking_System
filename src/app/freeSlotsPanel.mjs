@@ -17,7 +17,7 @@ import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261127-slots5";
 import { labelXls } from "../domain/xlsBiff8.mjs?v=20261217-label1";
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
 import { isVirtualStock, realStock } from "../domain/virtualStock.mjs?v=20261127-vs2";
-import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261202-xx30a";
+import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261217-done0";
 
 const HUB_URL = "https://bpgvqmtsjgegnrdzmpep.supabase.co";
 const HUB_KEY = "sb_publishable__NVp6Ra227_e1TQqQE40oA_O2PVwv5C";
@@ -283,8 +283,8 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       <div class="fs-acts fs-split">
         <div class="fs-zone fs-zone-pc"><b class="fs-zone-h">💻 PC 작업</b>
           ${step("①", "불러오기", `${load}<label class="fs-btn fs-act" title="DB1 PC LIST · DB2 AC-LIST 파일 그대로 (둘 다 한 번에 골라도 됨)">📥 셀피아 엑셀 <small>(DB1 · DB2)</small><input type="file" accept=".xlsx,.xlsm,.xls" multiple data-fs-file hidden></label>`)}
-          ${step("②", "정리 목록 받기", `<button type="button" class="fs-btn fs-act" data-fs-excel ${st.fresh && hasList ? "" : "disabled"} title="화면의 정리 목록 그대로 (완료 칸 ☐/☑ 고르기)">📄 엑셀다운로드 <small>(정리 목록)</small></button>`)}
-          ${step("③", "☑ 표시 엑셀 올리기", `<label class="fs-drop fs-act ${off ? "is-off" : ""}" data-fs-drop title="완료(☑)를 고른 엑셀을 여기에 끌어다 놓거나 눌러서 고르기">📤 엑셀 업로드 <small>(끌어다 놓기)</small><input type="file" accept=".xlsx,.xlsm,.xls" data-fs-up hidden ${off}></label>`)}
+          ${step("②", "정리 목록 받기", `<button type="button" class="fs-btn fs-act" data-fs-excel ${st.fresh && hasList ? "" : "disabled"} title="화면의 정리 목록 그대로 — 옮긴 줄의 완료 칸에 0 · o · ㅇ 을 치면 완료">📄 엑셀다운로드 <small>(정리 목록)</small></button>`)}
+          ${step("③", "완료 엑셀 올리기", `<label class="fs-drop fs-act ${off ? "is-off" : ""}" data-fs-drop title="완료 칸에 0 · o · ㅇ (또는 ☑) 을 친 엑셀을 여기에 끌어다 놓거나 눌러서 고르기">📤 엑셀 업로드 <small>(끌어다 놓기)</small><input type="file" accept=".xlsx,.xlsm,.xls" data-fs-up hidden ${off}></label>`)}
           ${step("④", "셀피아 반영", `<button type="button" class="fs-btn fs-act" data-fs-csv ${off} title="V3에 저장된 완료 기록 중 바뀐 것 → 셀피아 자사코드 일괄 CSV (옵션코드,자사코드 · 머리줄 없음)">📄 셀피아 CSV</button><button type="button" class="fs-btn fs-btn-main fs-act" data-fs-sp-check ${st.fresh && !spBusy() ? "" : "disabled"} title="완료 저장한 자사코드를 사무실 PC 가 셀피아와 비교 (업로드 안 함) → 확인 뒤 [셀피아에 적용]">🔄 셀피아 업데이트</button>`)}
           ${step("⑤", "라벨지", label)}
         </div>
@@ -529,8 +529,8 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     if (!p) return;
     const moves = [...p.moves, ...p.overflow];
     const rows = sheetRows(moves, st.checked);
-    const pick = rows.map((r, i) => (r[0] && r[7] !== "자리 없음" ? i : -1)).filter((i) => i >= 0);
-    const bytes = buildXlsx({ sheetName: "자사코드 옮길 목록", columns: FS_SHEET_COLUMNS.map((title, i) => ({ title, width: Math.max(4, Math.round(st.colW[i] / 7)) })), rows, validations: [{ col: 8, rows: pick, values: [FS_TODO, FS_DONE] }] });
+    // 12-17: 고르기 목록(마우스 선택) 없앰 — 완료 칸에 0 · o · ㅇ 을 치면 완료
+    const bytes = buildXlsx({ sheetName: "자사코드 옮길 목록", columns: FS_SHEET_COLUMNS.map((title, i) => ({ title, width: Math.max(4, Math.round(st.colW[i] / 7)) })), rows });
     download(bytes, `자사코드_옮길목록_${stamp()}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   }
   // 완료 기록 (CS 시트 '자사코드이동' 탭)

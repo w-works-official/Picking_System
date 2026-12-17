@@ -165,9 +165,9 @@ console.log("freeSlots ok");
   const page = readFileSync(new URL("../purchase/index.html", import.meta.url), "utf8");
   if (!/data-purchase-tab="receipt">영수증 정리<\/button>\s*<button class="purchase-tab" type="button" data-purchase-tab="slots">자사코드 자리<\/button>/.test(page)) throw new Error("메뉴: 영수증 정리 밑 자사코드 자리 (12-02 상품 묶음 안)");
   if (!/data-purchase-panel="slots"[\s\S]*?<div data-fs-root><\/div>/.test(page)) throw new Error("자사코드 자리 패널");
-  if (!/freeSlotsBoot\.mjs\?v=20261217-step1/.test(page)) throw new Error("boot 스크립트");
+  if (!/freeSlotsBoot\.mjs\?v=20261217-step2/.test(page)) throw new Error("boot 스크립트");
   const boot = readFileSync(new URL("../src/app/freeSlotsBoot.mjs", import.meta.url), "utf8");
-  if (!/freeSlotsPanel\.mjs\?v=20261217-step1/.test(boot)) throw new Error("패널 버전");
+  if (!/freeSlotsPanel\.mjs\?v=20261217-step2/.test(boot)) throw new Error("패널 버전");
   console.log("freeSlots V3 연결: OK");
 }
 
@@ -204,8 +204,8 @@ console.log("freeSlots ok");
   assert.deepEqual(rows[0].slice(6), ["xx[P] A-01-01 ]", "XX[P] B-30-01_1 ]", "☐"]);
   assert.equal(rows[3][8], "☑");
   assert.equal(fs.FS_SHEET_COLUMNS.length, rows[0].length);
-  for (const v of ["☑", "✓", "O", "o", "v", "1", "TRUE", " 완료 "]) assert.equal(fs.isDoneMark(v), true, v);
-  for (const v of ["☐", "", "x", "0", "아니오"]) assert.equal(fs.isDoneMark(v), false, v);
+  for (const v of ["☑", "✓", "O", "o", "v", "1", "0", "ㅇ", "TRUE", " 완료 "]) assert.equal(fs.isDoneMark(v), true, v);
+  for (const v of ["☐", "", "x", "아니오"]) assert.equal(fs.isDoneMark(v), false, v);
   const up = [["제목 줄"], fs.FS_SHEET_COLUMNS, ...rows.map((r, i) => (i === 0 ? [...r.slice(0, 8), "☑"] : r)), ["9-9", "", "", "", "", "", "", "자리 없음", "☑"], ["9-8", "", "", "", "", "", "", "주문제작", "☑"]];
   assert.deepEqual(fs.doneFromRows(up).map((x) => [x.sku, x.to, x.from]), [["1-1", "XX[P] B-30-01_1 ]", "xx[P] A-01-01 ]"], ["2-1", "XX[P] D-30-01_1 ]", "xx[P] C-01-01 ]"]], "완료(☑) 줄만 · 빈 줄 · 자리 없음 · 이상한 코드 뺌");
   assert.deepEqual(fs.doneFromRows([["셀피아 코드", "지금"]]), [], "머리줄 없으면 빈 목록");

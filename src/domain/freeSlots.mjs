@@ -184,7 +184,7 @@ export function planRetire(options = [], rule = {}, { salesOf = () => 0, shelves
       const slot = takeSlot(lower);
       if (slot) b.boxes++;
       for (const it of part) {
-        const mv = { sku: it.o.sku, productCode: pc, product: it.o.product || "", option: it.o.option || "", stock: num(it.o.stock), note: it.o.note ?? "", memo: it.o.memo ?? "", from: it.o.ownSku, to: slot?.code || "", toKey: slot?.key || "", box: `${bi + 1}/${nBox}`, reason, cell: it.cell.key, lower };
+        const mv = { sku: it.o.sku, productCode: pc, product: it.o.product || "", option: it.o.option || "", stock: num(it.o.stock), raw: it.o.raw, virtual: !!it.o.virtual, note: it.o.note ?? "", memo: it.o.memo ?? "", from: it.o.ownSku, to: slot?.code || "", toKey: slot?.key || "", box: `${bi + 1}/${nBox}`, reason, cell: it.cell.key, lower };
         b.options++;
         if (slot) moves.push(mv); else { overflow.push(mv); b.overflow++; }
       }
@@ -339,7 +339,8 @@ export function moveRows(plan) {
 
 // ---------- 11-27 3차: 화면 표 그대로 엑셀 · 완료 체크 · 저장 기록 · 셀피아 매칭 CSV ----------
 //  · 화면 표/엑셀 칸: 셀피아 코드 · 상품명 · 옵션 · 재고 · 전달사항 · 임의필드 · 지금 · 옮길 자리 · 완료 — 상품 사이 빈 줄
-export const FS_SHEET_COLUMNS = ["셀피아 코드", "상품명", "옵션", "재고", "전달사항", "임의필드", "지금", "옮길 자리", "완료"];
+// 12-17 (사장님): 「실재고」 칸 — 옮기면서 센 실제 개수 (비우면 재고 변경 없음) → 완료 저장 때 셀피아_상품 세션에 재고 수정 요청
+export const FS_SHEET_COLUMNS = ["셀피아 코드", "상품명", "옵션", "재고", "전달사항", "임의필드", "지금", "옮길 자리", "실재고", "완료"];
 export const FS_DONE = "☑", FS_TODO = "☐";
 // moves → 줄 목록 (상품이 바뀔 때 빈 줄 null)
 export function sheetLines(moves = []) {
@@ -351,8 +352,8 @@ export function sheetLines(moves = []) {
   }
   return out;
 }
-export function sheetRows(moves = [], done = new Set()) {
-  return sheetLines(moves).map((m) => (m ? [m.sku, m.product, m.option, m.stock, m.note || "", m.memo || "", m.from, m.to || "자리 없음", done.has(m.sku) ? FS_DONE : FS_TODO] : FS_SHEET_COLUMNS.map(() => "")));
+export function sheetRows(moves = [], done = new Set(), counts = new Map()) {
+  return sheetLines(moves).map((m) => (m ? [m.sku, m.product, m.option, m.stock, m.note || "", m.memo || "", m.from, m.to || "자리 없음", counts.has(m.sku) ? counts.get(m.sku) : "", done.has(m.sku) ? FS_DONE : FS_TODO] : FS_SHEET_COLUMNS.map(() => "")));
 }
 // 완료 표시로 보는 글: ☑ · ✓ · ✔ · O · V · Y · 1 · TRUE · 완료
 // 12-17 (사장님): 마우스로 고르지 않고 숫자 0 · 알파벳 o/O · 한글 ㅇ 을 쳐도 완료
@@ -364,7 +365,7 @@ export function doneFromRows(rows = []) {
   if (headAt < 0) return [];
   const head = rows[headAt].map(norm);
   const at = (n) => head.indexOf(n);
-  const c = { sku: at("셀피아코드"), to: at("옮길자리"), from: at("지금"), done: at("완료"), product: at("상품명"), option: at("옵션") };
+  const c = { sku: at("셀피아코드"), to: at("옮길자리"), from: at("지금"), done: at("완료"), product: at("상품명"), option: at("옵션"), count: at("실재고") };
   if (c.sku < 0 || c.to < 0 || c.done < 0) return [];
   const out = [], seen = new Set();
   for (const r of rows.slice(headAt + 1)) {
@@ -372,9 +373,34 @@ export function doneFromRows(rows = []) {
     if (!sku || !to || to === "자리 없음" || !isDoneMark(r?.[c.done]) || seen.has(sku)) continue;
     if (!parseOwn(to)) continue;
     seen.add(sku);
-    out.push({ sku, to, from: c.from >= 0 ? String(r[c.from] ?? "").trim() : "", product: c.product >= 0 ? String(r[c.product] ?? "") : "", option: c.option >= 0 ? String(r[c.option] ?? "") : "" });
+    const item = { sku, to, from: c.from >= 0 ? String(r[c.from] ?? "").trim() : "", product: c.product >= 0 ? String(r[c.product] ?? "") : "", option: c.option >= 0 ? String(r[c.option] ?? "") : "" };
+    const n = c.count >= 0 ? parseCount(r[c.count]) : null;
+    if (n !== null) item.count = n;
+    out.push(item);
   }
   return out;
+}
+// 12-17 실재고 칸 글 → 0 이상 정수 (비었거나 숫자가 아니면 null)
+export function parseCount(v) {
+  const t = String(v ?? "").replace(/[,\s개]/g, "");
+  if (!/^\d{1,6}$/.test(t)) return null;
+  return Number(t);
+}
+// 12-17 실재고 → 셀피아 재고 바꿀 값. 가상재고(500 이상)는 1000 단위를 그대로 두고 실제 개수만 바꿈 (1003 에 실재고 1 → 1001)
+//  · raw = 셀피아 원래 재고 숫자. 모르면(예전 캐시) 가상재고는 계산하지 않음 → null
+export function stockChange(m, count) {
+  const n = parseCount(count);
+  if (n === null || !m?.sku) return null;
+  const raw = m.raw !== undefined && m.raw !== null && m.raw !== "" ? Number(m.raw) : (m.virtual ? NaN : Number(m.stock));
+  if (!Number.isFinite(raw)) return null;
+  const real = raw >= 500 ? raw - 1000 * Math.floor((raw + 500) / 1000) : raw;
+  if (n === real) return null;
+  return { sku: String(m.sku), product: String(m.product || ""), option: String(m.option || ""), before: raw, after: raw >= 500 ? raw - real + n : n, real, count: n };
+}
+// 재고 수정 요청 CSV (옵션코드,지금,바꿀재고,상품명 / 옵션 · 머리줄 없음 · 이름 안 쉼표는 빼고 40자까지)
+export function stockCsv(changes = []) {
+  const name = (c) => `${c.product} / ${c.option}`.replace(/[,\r\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+  return changes.map((c) => `${c.sku},${c.before},${c.after},${name(c)}`).join("\r\n") + (changes.length ? "\r\n" : "");
 }
 // 저장 기록 [{ sku, to, at }] → 옵션마다 가장 최신 것 (Map sku → 기록) — at 이 같으면 뒤에 있는 것
 export function latestBySku(records = []) {

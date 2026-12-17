@@ -17,7 +17,7 @@ import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261127-slots5";
 import { labelXls } from "../domain/xlsBiff8.mjs?v=20261217-label1";
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
 import { isVirtualStock, realStock } from "../domain/virtualStock.mjs?v=20261127-vs2";
-import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261217-done0";
+import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, stockChange, stockCsv, parseCount, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261217-stock1";
 
 const HUB_URL = "https://bpgvqmtsjgegnrdzmpep.supabase.co";
 const HUB_KEY = "sb_publishable__NVp6Ra227_e1TQqQE40oA_O2PVwv5C";
@@ -56,9 +56,10 @@ export async function lastPut(window, value) {
     return await new Promise((ok) => { const tx = db.transaction(LAST_STORE, "readwrite"); tx.objectStore(LAST_STORE).put(value, LAST_KEY); tx.oncomplete = () => ok(true); tx.onerror = () => ok(false); });
   } catch { return false; }
 }
-const SP_CHECK = "SELLPIA_DPCODE_CHECK", SP_APPLY = "SELLPIA_DPCODE_APPLY";   // 11-27 원격 실행 보드 작업코드 (PC: 원격실행_러너\셀피아_자사코드_V3적용.py → 셀피아 세션 sellpia_dpcode_apply.py)
+const SP_CHECK = "SELLPIA_DPCODE_CHECK", SP_APPLY = "SELLPIA_DPCODE_APPLY", SP_STOCK = "SELLPIA_STOCK_REQ";   // 12-17 재고 수정 요청 → PC: 원격실행_러너\셀피아_재고수정_V3요청.py → 작업센터 멘트보내기 「셀피아_상품」
+// 11-27 원격 실행 보드 작업코드 (PC: 원격실행_러너\셀피아_자사코드_V3적용.py → 셀피아 세션 sellpia_dpcode_apply.py)
 const SP_ACTIVE = ["대기", "실행중", "중지요청"];        // 11-27 3차: 표 칸 너비 (머리줄 경계선을 끌어서)
-const COL_W = [90, 220, 150, 52, 120, 110, 130, 130, 66];   // FS_SHEET_COLUMNS 기본 너비(px)
+const COL_W = [90, 220, 150, 52, 120, 110, 130, 130, 62, 66];   // FS_SHEET_COLUMNS 기본 너비(px)
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const loose = (s) => esc(s).replace(/낱/g, '<mark class="fs-loose">낱</mark>');   // 11-27 자사코드 '낱' 글자만 밝은 노랑
@@ -92,6 +93,7 @@ const CSS = `
 .fs-tbl th,.fs-tbl td{border-bottom:1px solid #eef0f3;padding:4px 6px;text-align:left;white-space:nowrap}
 .fs-tbl th{background:#f6f8fa;font-weight:600}
 .fs-tbl td.n{text-align:right}
+.fs-count{width:46px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;text-align:center;font-size:13px}.fs-count:focus{outline:2px solid #60a5fa;border-color:#60a5fa}.fs-count.is-bad{border-color:#dc2626;background:#fef2f2}
 .fs-tbl.is-sum{width:auto}
 .fs-tbl.is-sum td,.fs-tbl.is-sum th{min-width:70px}
 .fs-bad{color:#c0392b;font-weight:600}
@@ -174,7 +176,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
   if (!root) return null;
   const st = {
     options: [], source: "", loading: false, note: "", xxNote: "", salesNote: "", sales: null,
-    xxx: true, xxxMode: "both", slowOn: false, days: 90, maxQ: 0, only: new Set(), limit: 5, raw: [], sp: { step: "", ids: [], rows: {}, chunks: [], lines: 0, error: "" }, saved: new Map(), savedNote: "", checked: new Set(), colW: COL_W.slice(), gap: 14, listH: 320,
+    xxx: true, xxxMode: "both", slowOn: false, days: 90, maxQ: 0, only: new Set(), limit: 5, raw: [], sp: { step: "", ids: [], rows: {}, chunks: [], lines: 0, error: "" }, saved: new Map(), savedNote: "", checked: new Set(), counts: new Map(), colW: COL_W.slice(), gap: 14, listH: 320,
     n: 3, shelf: "", mode: "line", plan: null, free: [], copied: "", fresh: false,   // 12-17 fresh = 이번에 [불러오기]를 눌렀는지 (단계 ②부터 열림)
   };
   const getNum = (k) => { for (const s of storages) { try { const v = Number(s?.getItem?.(k)); if (v) return v; } catch { /* 없음 */ } } return 0; };
@@ -290,7 +292,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
         </div>
         <div class="fs-zone fs-zone-pad"><b class="fs-zone-h">📱 패드 작업</b>
           ${step("①", "불러오기", load)}
-          ${step("②", "완료 체크", `<span class="fs-pad-tip">${st.fresh ? "아래 목록에서 옮긴 상품의 완료 칸을 체크" : "① 불러오기를 먼저 누르세요"}</span>`)}
+          ${step("②", "완료 체크", `<span class="fs-pad-tip">${st.fresh ? "옮긴 상품: 센 개수를 실재고 칸에 적고(다를 때만) 완료 체크" : "① 불러오기를 먼저 누르세요"}</span>`)}
           ${step("③", "완료 저장", `<button type="button" class="fs-btn fs-btn-main fs-act fs-pad-save" data-fs-save ${st.fresh && nCheck ? "" : "disabled"}>✓ 완료 저장${nCheck ? ` (${fmt(nCheck)})` : ""}</button>`)}
           ${step("④", "라벨지", label)}
           <div class="fs-row"><span class="fs-status">${esc(st.savedNote)}</span></div>
@@ -308,8 +310,8 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     const all = [...p.moves, ...p.overflow];
     const lines = sheetLines(all.slice(0, LIST_MAX));
     const nCheck = st.checked.size;
-    const head = FS_SHEET_COLUMNS.map((t, i) => `<th class="${i === 7 ? "to" : i === 3 || i === 8 ? "c" : ""}">${i === 8 ? `<input type="checkbox" data-fs-checkall title="모두 체크" ${all.length && all.every((m) => !m.to || st.checked.has(m.sku)) ? "checked" : ""}> 완료` : i === 2 ? `${esc(t)} <b class="fs-cnt">(${fmt(all.length)}개)</b>` : esc(t)}<span class="fs-rz" data-fs-rz="${i}"></span></th>`).join("");
-    const row = (m) => m ? `<tr><td>${esc(m.sku)}</td><td title="${esc(m.product)}">${esc(m.product)}</td><td title="${esc(m.option)}">${esc(m.option)}</td><td class="c">${fmt(m.stock)}</td><td title="${esc(m.note)}">${esc(m.note)}</td><td title="${esc(m.memo)}">${esc(m.memo)}</td><td>${loose(m.from)}</td><td class="to">${m.to ? loose(m.to) : '<span class="fs-bad">자리 없음</span>'}</td><td class="c">${m.to ? `<input type="checkbox" data-fs-check="${esc(m.productCode)}" ${st.checked.has(m.sku) ? "checked" : ""}>` : ""}</td></tr>`
+    const head = FS_SHEET_COLUMNS.map((t, i) => `<th class="${i === 7 ? "to" : i === 3 || i >= 8 ? "c" : ""}">${i === 9 ? `<input type="checkbox" data-fs-checkall title="모두 체크" ${all.length && all.every((m) => !m.to || st.checked.has(m.sku)) ? "checked" : ""}> 완료` : i === 2 ? `${esc(t)} <b class="fs-cnt">(${fmt(all.length)}개)</b>` : esc(t)}<span class="fs-rz" data-fs-rz="${i}"></span></th>`).join("");
+    const row = (m) => m ? `<tr><td>${esc(m.sku)}</td><td title="${esc(m.product)}">${esc(m.product)}</td><td title="${esc(m.option)}">${esc(m.option)}</td><td class="c">${fmt(m.stock)}</td><td title="${esc(m.note)}">${esc(m.note)}</td><td title="${esc(m.memo)}">${esc(m.memo)}</td><td>${loose(m.from)}</td><td class="to">${m.to ? loose(m.to) : '<span class="fs-bad">자리 없음</span>'}</td><td class="c">${m.to ? `<input type="text" inputmode="numeric" class="fs-count" data-fs-count="${esc(m.sku)}" value="${st.counts.has(m.sku) ? st.counts.get(m.sku) : ""}" placeholder="-" title="옮기면서 센 실제 개수 — 비우면 재고 그대로">` : ""}</td><td class="c">${m.to ? `<input type="checkbox" data-fs-check="${esc(m.productCode)}" ${st.checked.has(m.sku) ? "checked" : ""}>` : ""}</td></tr>`
       : `<tr class="fs-blank"><td colspan="${FS_SHEET_COLUMNS.length}"></td></tr>`;
     box.innerHTML = `
       ${stepsHtml(nCheck, all.length > 0)}
@@ -475,7 +477,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       const raw = Number(r.stock_raw) || 0;
       const memo = r.memo == null ? undefined : String(r.memo);
       const note = r.note == null ? undefined : String(r.note);
-      return { sku: String(r.sku), ownSku: String(r.own_sku).trim(), stock: realStock(raw), virtual: isVirtualStock(raw), memo, note, xxx: hasXxx(memo) && (note === undefined || hasXxx(note)), product: String(r.product || ""), option: String(r.option || "") };
+      return { sku: String(r.sku), ownSku: String(r.own_sku).trim(), stock: realStock(raw), raw, virtual: isVirtualStock(raw), memo, note, xxx: hasXxx(memo) && (note === undefined || hasXxx(note)), product: String(r.product || ""), option: String(r.option || "") };
     });
     const at = new Date(new Date(info.completed_at).getTime() + 9 * 3600000).toISOString().slice(5, 16).replace("T", " ");
     const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(5, 10);
@@ -498,7 +500,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       const rows = await pagedRest(HUB_URL, "sellpia_stock_latest?select=sellpia_sku_code,sellpia_product_code,sellpia_product_name,sellpia_option_name,own_sku,stock,note:raw_payload->>note,memo:raw_payload->>memo&order=sellpia_sku_code.asc", hub, (n) => status(`셀피아 재고 불러오는 중… ${fmt(n)}줄`));
       st.raw = rows.filter((r) => String(r.own_sku || "").trim()).map((r) => ({
         sku: String(r.sellpia_sku_code || ""), productCode: String(r.sellpia_product_code || ""), product: String(r.sellpia_product_name || ""), option: String(r.sellpia_option_name || ""),
-        ownSku: String(r.own_sku || "").trim(), stock: realStock(r.stock), virtual: isVirtualStock(r.stock),
+        ownSku: String(r.own_sku || "").trim(), stock: realStock(r.stock), raw: Number(r.stock) || 0, virtual: isVirtualStock(r.stock),
         ...(r.note == null && r.memo == null ? {} : { note: String(r.note ?? ""), memo: String(r.memo ?? "") }),   // 12-02 허브 업로드가 전달사항·임의필드도 저장 → 두 칸 그대로 (예전 스냅샷은 XX표시 탭)
       }));
       const withMemo = st.raw.filter((o) => o.note !== undefined).length;
@@ -567,7 +569,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     const p = st.plan;
     if (!p) return;
     const moves = [...p.moves, ...p.overflow];
-    const rows = sheetRows(moves, st.checked);
+    const rows = sheetRows(moves, st.checked, st.counts);
     // 12-17: 고르기 목록(마우스 선택) 없앰 — 완료 칸에 0 · o · ㅇ 을 치면 완료
     const bytes = buildXlsx({ sheetName: "자사코드 옮길 목록", columns: FS_SHEET_COLUMNS.map((title, i) => ({ title, width: Math.max(4, Math.round(st.colW[i] / 7)) })), rows });
     download(bytes, `자사코드_옮길목록_${stamp()}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -606,18 +608,48 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
   async function saveDone(items, how) {
     if (!items.length) { status(`${how}: 완료(☑) 표시한 줄이 없습니다`, "is-bad"); return; }
     status(`${how}: ${fmt(items.length)}옵션 저장 중…`);
+    const byId = new Map((st.raw || []).map((o) => [o.sku, o]));
+    const changes = items.filter((it) => it.count !== undefined).map((it) => stockChange({ ...(byId.get(it.sku) || {}), sku: it.sku, product: it.product, option: it.option }, it.count)).filter(Boolean);
     try {
-      const js = await csPost({ action: "slotSave", items });
+      const js = await csPost({ action: "slotSave", items: items.map(({ count, ...rest }) => rest) });
       if (js?.ok === false) throw new Error(js.error || "저장 실패");
       st.checked.clear();
       await loadSaved();
       compute(); render();
-      status(`✓ ${how}: ${fmt(js.saved)}옵션 완료 저장 (${String(js.at || "").slice(5, 16)}) — [엑셀다운로드 (셀피아 CSV)]로 셀피아에 올리세요`);
+      for (const it of items) st.counts.delete(it.sku);
+      const msg = `✓ ${how}: ${fmt(js.saved)}옵션 완료 저장 (${String(js.at || "").slice(5, 16)})`;
+      status(changes.length ? `${msg} · 재고 수정 ${fmt(changes.length)}옵션 셀피아에 요청 중…` : `${msg} — [엑셀다운로드 (셀피아 CSV)]로 셀피아에 올리세요`);
+      if (changes.length) await sendStock(changes, msg);
     } catch (error) { status(`${how} 실패: ${error.message}`, "is-bad"); }
+  }
+  // 12-17 실재고가 다른 옵션 → 원격 실행 보드 → 사무실 PC 가 작업센터 「셀피아_상품」 세션에 메신저로 재고 수정 요청
+  async function sendStock(changes, msg = "") {
+    try {
+      const ids = [];
+      for (const part of csvChunks(stockCsv(changes))) {
+        const r = await boardApi({}, { action: "enqueue", code: SP_STOCK, params: { csv64: part } });
+        if (!r?.ok) throw new Error(r?.error || "요청 등록 실패");
+        ids.push(String(r.id));
+      }
+      status(`${msg} · 재고 수정 ${fmt(changes.length)}옵션 → 셀피아_상품 세션에 요청을 올렸습니다 (사무실 PC 1~2분)`);
+      for (let t = 0; t < 36; t++) {            // 5초마다, 최대 3분
+        await new Promise((ok) => window.setTimeout(ok, 5000));
+        const q = await boardApi({ action: "queue", n: 50 });
+        const rows = ids.map((id) => (q?.queue || []).find((row) => String(row.ID) === id));
+        if (rows.every((r) => r && !SP_ACTIVE.includes(r["상태"]))) {
+          const ok = rows.every((r) => r["상태"] === "완료");
+          status(ok ? `${msg} · ✓ 재고 수정 ${fmt(changes.length)}옵션 셀피아_상품 세션에 보냄` : `${msg} · 재고 수정 요청 실패 — 원격 실행 보드 로그 확인`, ok ? "" : "is-bad");
+          return;
+        }
+      }
+      status(`${msg} · 재고 수정 요청이 아직 처리 중입니다 — 원격 실행 보드에서 확인`);
+    } catch (error) {
+      status(`${msg} · 재고 수정 요청 못 보냄: ${error.message} (${changes.map((c) => `${c.sku} ${c.before}→${c.after}`).join(", ").slice(0, 200)})`, "is-bad");
+    }
   }
   function saveChecked() {
     const moves = (st.plan?.moves || []).filter((m) => st.checked.has(m.sku) && m.to);
-    saveDone(moves.map((m) => ({ sku: m.sku, from: m.from, to: m.to, product: m.product, option: m.option })), "화면 체크");
+    saveDone(moves.map((m) => ({ sku: m.sku, from: m.from, to: m.to, product: m.product, option: m.option, ...(st.counts.has(m.sku) ? { count: st.counts.get(m.sku) } : {}) })), "화면 체크");
   }
   async function uploadDone(file) {
     if (!file) return;
@@ -713,6 +745,13 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     refresh();
   });
   root.querySelector("[data-fs-limit-in]").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
+  root.addEventListener("input", (e) => {           // 12-17 실재고 칸 — 다시 그리지 않음(입력 중 커서 유지)
+    const t = e.target;
+    if (!t.matches?.("[data-fs-count]")) return;
+    const n = parseCount(t.value);
+    if (n === null) st.counts.delete(t.dataset.fsCount); else st.counts.set(t.dataset.fsCount, n);
+    t.classList.toggle("is-bad", !!t.value.trim() && n === null);
+  });
   root.addEventListener("change", (e) => {
     const t = e.target;
     if (t.matches?.("[data-fs-up]")) { uploadDone(t.files?.[0]); t.value = ""; return; }
@@ -772,7 +811,7 @@ export function optionsFromRows(rows = []) {
     const memo = c.memo >= 0 ? String(r[c.memo] ?? "") : undefined;
     const note = c.note >= 0 ? String(r[c.note] ?? "") : undefined;
     const raw = Number(String(r?.[c.stock] ?? "").replace(/[^\d.-]/g, "")) || 0;   // 11-27 가상재고(500 이상)는 1000 단위를 빼고
-    out.push({ sku, ownSku: own, stock: realStock(raw), virtual: isVirtualStock(raw), memo, note, xxx: hasXxx(memo) && (note === undefined || hasXxx(note)), product: c.product >= 0 ? String(r[c.product] ?? "") : "", option: c.option >= 0 ? String(r[c.option] ?? "") : "" });
+    out.push({ sku, ownSku: own, stock: realStock(raw), raw, virtual: isVirtualStock(raw), memo, note, xxx: hasXxx(memo) && (note === undefined || hasXxx(note)), product: c.product >= 0 ? String(r[c.product] ?? "") : "", option: c.option >= 0 ? String(r[c.option] ?? "") : "" });
   }
   return out;
 }

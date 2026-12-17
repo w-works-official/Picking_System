@@ -111,5 +111,6 @@
   "vendorBook.mock.test.mjs",
   "freeSlots.mock.test.mjs",
   "customOrderReceivedSync.mock.test.mjs",
-  "inspHeadTune.mock.test.mjs"
+  "inspHeadTune.mock.test.mjs",
+  "xlsBiff8.mock.test.mjs"
 ]

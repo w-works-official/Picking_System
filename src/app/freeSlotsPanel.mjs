@@ -14,6 +14,7 @@
 import { CS_BOARD_ENDPOINT, CS_BOARD_STORAGE_KEY, isCsBoardTokenValid } from "../domain/csBoard.mjs?v=20261111-msqa1";
 import { buildSales, salesSum } from "../domain/productBoard.mjs?v=20261127-vs2";
 import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261127-slots5";
+import { labelXls } from "../domain/xlsBiff8.mjs?v=20261217-label1";
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
 import { isVirtualStock, realStock } from "../domain/virtualStock.mjs?v=20261127-vs2";
 import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261202-xx30a";
@@ -151,6 +152,16 @@ const CSS = `
 .fs-zone-pad{border-color:#f472b6}
 .fs-pad-tip{color:#64748b;font-size:12.5px}
 .fs-pad-save{min-width:180px;height:44px;font-size:16px;font-weight:800}
+/* 12-17 단계 ①②③… */
+.fs-step{display:grid;grid-template-columns:26px 104px 1fr;align-items:center;gap:6px;margin:5px 0}
+.fs-step-n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#334155;color:#fff;font-weight:900;font-size:13px}
+.fs-zone-pad .fs-step-n{background:#db2777}
+.fs-step-t{font-weight:700;color:#334155;font-size:13px}
+.fs-step-b{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fs-load-btn{min-width:130px;font-weight:800}
+.fs-label-btn{background:#fef3c7;border-color:#f59e0b;color:#92400e;font-weight:800}
+.fs-drop.is-off{opacity:.5;pointer-events:none}
+.fs-need-load{margin:10px 2px;font-weight:800;color:#be185d}
 /* 패드(손가락)에서는 체크칸 · 줄을 크게 */
 @media (pointer:coarse){
   .fs-wrap .fs-tbl.is-list tbody tr:not(.fs-blank) td{height:40px;line-height:40px}
@@ -164,7 +175,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
   const st = {
     options: [], source: "", loading: false, note: "", xxNote: "", salesNote: "", sales: null,
     xxx: true, xxxMode: "both", slowOn: false, days: 90, maxQ: 0, only: new Set(), limit: 5, raw: [], sp: { step: "", ids: [], rows: {}, chunks: [], lines: 0, error: "" }, saved: new Map(), savedNote: "", checked: new Set(), colW: COL_W.slice(), gap: 14, listH: 320,
-    n: 3, shelf: "", mode: "line", plan: null, free: [], copied: "",
+    n: 3, shelf: "", mode: "line", plan: null, free: [], copied: "", fresh: false,   // 12-17 fresh = 이번에 [불러오기]를 눌렀는지 (단계 ②부터 열림)
   };
   const getNum = (k) => { for (const s of storages) { try { const v = Number(s?.getItem?.(k)); if (v) return v; } catch { /* 없음 */ } } return 0; };
   const setNum = (k, v) => { for (const s of storages) { try { s?.setItem?.(k, String(Math.round(v))); } catch { /* 없음 */ } } };
@@ -211,11 +222,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
         <span><i>XX[자사코드]</i> 재고가 거의 없음 — 판매는 유지 + 재고 소진 후 단종 &gt; <u>자사코드 변경 가능</u></span>
         <span><i>XXX[30열 자사코드]</i> XX[30열 코드] + 재고 소진 없음 &gt; <u>사은품 대상</u></span>
       </div>
-      <div class="fs-row">
-        <button type="button" class="fs-btn fs-btn-main" data-fs-load>⟳ 불러오기</button>
-        <label class="fs-btn" title="DB1 PC LIST · DB2 AC-LIST 파일 그대로 (둘 다 한 번에 골라도 됨)">📥 셀피아 엑셀 (DB1 · DB2)<input type="file" accept=".xlsx,.xlsm,.xls" multiple data-fs-file hidden></label>
-        <span class="fs-status" data-fs-status></span>
-      </div>
+      <div class="fs-row"><span class="fs-status" data-fs-status></span></div>
       <div class="fs-box fs-part fs-part-out">
         <h3 class="fs-part-h">뺄 상품 <small>단종코드 정리</small></h3>
         <div class="fs-row"><span class="fs-lab">기준</span>
@@ -263,11 +270,41 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     for (const k of [...st.checked]) if (!live.has(k)) st.checked.delete(k);
   }
 
+  // 12-17 오늘 완료 저장한 것 → 라벨지
+  const todayLabels = () => [...st.saved.values()].filter((r) => String(r.at || "").startsWith(today()))
+    .sort((a, b) => String(a.at).localeCompare(String(b.at)) || String(a.to).localeCompare(String(b.to), "en", { numeric: true }));
+  function stepsHtml(nCheck, hasList) {
+    const off = st.fresh ? "" : "disabled";
+    const nLab = todayLabels().length;
+    const step = (n, title, inner) => `<div class="fs-step"><span class="fs-step-n">${n}</span><span class="fs-step-t">${title}</span><span class="fs-step-b">${inner}</span></div>`;
+    const load = `<button type="button" class="fs-btn fs-btn-main fs-act fs-load-btn" data-fs-load ${st.loading ? "disabled" : ""}>⟳ 불러오기</button>`;
+    const label = `<button type="button" class="fs-btn fs-act fs-label-btn" data-fs-label ${st.fresh && nLab ? "" : "disabled"} title="오늘 완료 저장한 자사코드 — 1열 기존코드(작게) · 2열 변경코드(크게) · 엑셀 97-2003(.xls)">🏷 라벨지 파일 <small>(오늘 ${fmt(nLab)}개 · 엑셀97)</small></button>`;
+    return `
+      <div class="fs-acts fs-split">
+        <div class="fs-zone fs-zone-pc"><b class="fs-zone-h">💻 PC 작업</b>
+          ${step("①", "불러오기", `${load}<label class="fs-btn fs-act" title="DB1 PC LIST · DB2 AC-LIST 파일 그대로 (둘 다 한 번에 골라도 됨)">📥 셀피아 엑셀 <small>(DB1 · DB2)</small><input type="file" accept=".xlsx,.xlsm,.xls" multiple data-fs-file hidden></label>`)}
+          ${step("②", "정리 목록 받기", `<button type="button" class="fs-btn fs-act" data-fs-excel ${st.fresh && hasList ? "" : "disabled"} title="화면의 정리 목록 그대로 (완료 칸 ☐/☑ 고르기)">📄 엑셀다운로드 <small>(정리 목록)</small></button>`)}
+          ${step("③", "☑ 표시 엑셀 올리기", `<label class="fs-drop fs-act ${off ? "is-off" : ""}" data-fs-drop title="완료(☑)를 고른 엑셀을 여기에 끌어다 놓거나 눌러서 고르기">📤 엑셀 업로드 <small>(끌어다 놓기)</small><input type="file" accept=".xlsx,.xlsm,.xls" data-fs-up hidden ${off}></label>`)}
+          ${step("④", "셀피아 반영", `<button type="button" class="fs-btn fs-act" data-fs-csv ${off} title="V3에 저장된 완료 기록 중 바뀐 것 → 셀피아 자사코드 일괄 CSV (옵션코드,자사코드 · 머리줄 없음)">📄 셀피아 CSV</button><button type="button" class="fs-btn fs-btn-main fs-act" data-fs-sp-check ${st.fresh && !spBusy() ? "" : "disabled"} title="완료 저장한 자사코드를 사무실 PC 가 셀피아와 비교 (업로드 안 함) → 확인 뒤 [셀피아에 적용]">🔄 셀피아 업데이트</button>`)}
+          ${step("⑤", "라벨지", label)}
+        </div>
+        <div class="fs-zone fs-zone-pad"><b class="fs-zone-h">📱 패드 작업</b>
+          ${step("①", "불러오기", load)}
+          ${step("②", "완료 체크", `<span class="fs-pad-tip">${st.fresh ? "아래 목록에서 옮긴 상품의 완료 칸을 체크" : "① 불러오기를 먼저 누르세요"}</span>`)}
+          ${step("③", "완료 저장", `<button type="button" class="fs-btn fs-btn-main fs-act fs-pad-save" data-fs-save ${st.fresh && nCheck ? "" : "disabled"}>✓ 완료 저장${nCheck ? ` (${fmt(nCheck)})` : ""}</button>`)}
+          ${step("④", "라벨지", label)}
+          <div class="fs-row"><span class="fs-status">${esc(st.savedNote)}</span></div>
+        </div>
+      </div>`;
+  }
+
   function renderPlan() {
     const box = $("[data-fs-plan]");
-    if (!st.options.length) { box.innerHTML = ""; return; }
     const p = st.plan;
-    if (!p) { box.innerHTML = `<p class="fs-status">기준을 하나 이상 고르세요</p>`; return; }
+    if (!st.fresh || !st.options.length || !p) {
+      box.innerHTML = `${stepsHtml(0, false)}<p class="fs-status fs-need-load">${!st.fresh ? "① [⟳ 불러오기] 를 먼저 누르세요 — 누르면 목록이 나옵니다" : !p ? "기준을 하나 이상 고르세요" : ""}</p>`;
+      return;
+    }
     const all = [...p.moves, ...p.overflow];
     const lines = sheetLines(all.slice(0, LIST_MAX));
     const nCheck = st.checked.size;
@@ -275,24 +312,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     const row = (m) => m ? `<tr><td>${esc(m.sku)}</td><td title="${esc(m.product)}">${esc(m.product)}</td><td title="${esc(m.option)}">${esc(m.option)}</td><td class="c">${fmt(m.stock)}</td><td title="${esc(m.note)}">${esc(m.note)}</td><td title="${esc(m.memo)}">${esc(m.memo)}</td><td>${loose(m.from)}</td><td class="to">${m.to ? loose(m.to) : '<span class="fs-bad">자리 없음</span>'}</td><td class="c">${m.to ? `<input type="checkbox" data-fs-check="${esc(m.productCode)}" ${st.checked.has(m.sku) ? "checked" : ""}>` : ""}</td></tr>`
       : `<tr class="fs-blank"><td colspan="${FS_SHEET_COLUMNS.length}"></td></tr>`;
     box.innerHTML = `
-      <div class="fs-acts fs-split">
-        <div class="fs-zone fs-zone-pc"><b class="fs-zone-h">💻 PC 작업</b>
-          <div class="fs-row"><span class="fs-lab">다운로드</span>
-            <button type="button" class="fs-btn fs-act" data-fs-excel ${all.length ? "" : "disabled"} title="화면의 정리 목록 그대로 (완료 칸 ☐/☑ 고르기)">📄 엑셀다운로드 <small>(정리 목록)</small></button>
-            <button type="button" class="fs-btn fs-act" data-fs-csv title="V3에 저장된 완료 기록 중 바뀐 것 → 셀피아 자사코드 일괄 CSV (옵션코드,자사코드 · 머리줄 없음)">📄 엑셀다운로드 <small>(셀피아 CSV)</small></button>
-          </div>
-          <div class="fs-row"><span class="fs-lab">업로드</span>
-            <label class="fs-drop fs-act" data-fs-drop title="완료(☑)를 고른 엑셀을 여기에 끌어다 놓거나 눌러서 고르기">📤 엑셀 업로드 <small>(끌어다 놓기)</small><input type="file" accept=".xlsx,.xlsm,.xls" data-fs-up hidden></label>
-            <button type="button" class="fs-btn fs-btn-main fs-act" data-fs-sp-check ${spBusy() ? "disabled" : ""} title="완료 저장한 자사코드를 사무실 PC 가 셀피아와 비교 (업로드 안 함) → 확인 뒤 [셀피아에 적용]">🔄 셀피아 업데이트</button>
-          </div>
-        </div>
-        <div class="fs-zone fs-zone-pad"><b class="fs-zone-h">📱 패드 작업</b>
-          <div class="fs-row"><span class="fs-pad-tip">옮긴 상품의 완료 칸을 체크 → </span>
-            <button type="button" class="fs-btn fs-btn-main fs-act fs-pad-save" data-fs-save ${nCheck ? "" : "disabled"}>✓ 완료 저장${nCheck ? ` (${fmt(nCheck)})` : ""}</button>
-          </div>
-          <div class="fs-row"><span class="fs-status">${esc(st.savedNote)}</span></div>
-        </div>
-      </div>
+      ${stepsHtml(nCheck, all.length > 0)}
       ${spHtml()}
       ${lines.length ? `<div class="fs-scroll"><table class="fs-tbl is-list" style="width:${st.colW.reduce((a, x) => a + x, 0)}px"><colgroup>${st.colW.map((w) => `<col style="width:${w}px">`).join("")}</colgroup><thead><tr>${head}</tr></thead><tbody>
         ${lines.map(row).join("")}
@@ -404,7 +424,6 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     applySize();
     $("[data-fs-xxxrow]").hidden = !st.xxx;
     { const dr = $("[data-fs-daysrow]"); if (dr) dr.style.opacity = st.slowOn ? "" : "0.45"; }   // 12-17 기간 줄 없음
-    $("[data-fs-load]").disabled = st.loading;
     renderPlan();
     renderSuggest();
     if (st.options.length && !st.loading) {
@@ -449,6 +468,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       await Promise.all([loadSales(), loadSaved()]);
       compute();
       remember();
+      st.fresh = true;
     } catch (error) {
       status(`불러오지 못했습니다: ${error.message}`, "is-bad");
     } finally { st.loading = false; render(); }
@@ -489,6 +509,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       if (!st.sales) await loadSales();
       compute();
       remember();
+      st.fresh = true;
     } catch (error) {
       status(`엑셀을 읽지 못했습니다: ${error.message}`, "is-bad");
     } finally { st.loading = false; render(); }
@@ -584,6 +605,16 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     render();
   }
 
+  // 12-17 라벨지 파일: 오늘 완료 저장한 자사코드 — 1열 기존코드(작게) · 2열 변경코드(크게) · 엑셀 97-2003(.xls)
+  async function exportLabels() {
+    await loadSaved();
+    const rows = todayLabels();
+    if (!rows.length) { status("오늘 완료 저장한 자사코드가 없습니다", "is-bad"); render(); return; }
+    download(labelXls(rows), `자사코드_라벨지_${stamp()}.xls`, "application/vnd.ms-excel");
+    status(`🏷 라벨지 파일 ${fmt(rows.length)}개 — 다운로드 폴더 (자사코드_라벨지_….xls)`);
+    render();
+  }
+
   async function copy(i) {
     const s = $("[data-fs-suggest]")._list?.[i];
     if (!s) return;
@@ -610,6 +641,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     else if (d.fsExcel !== undefined) exportExcel();
     else if (d.fsSave !== undefined) saveChecked();
     else if (d.fsCsv !== undefined) exportCsv();
+    else if (d.fsLabel !== undefined) exportLabels();
     else if (d.fsSpCheck !== undefined) spCheck();
     else if (d.fsSpApply !== undefined) spApply();
     else if (d.fsSpClose !== undefined) { if (!spBusy()) st.sp.step = ""; renderPlan(); }
@@ -645,6 +677,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
   root.addEventListener("change", (e) => {
     const t = e.target;
     if (t.matches?.("[data-fs-up]")) { uploadDone(t.files?.[0]); t.value = ""; return; }
+    if (t.matches?.("[data-fs-file]")) { loadFile([...(t.files || [])]); t.value = ""; return; }
     const moves = (st.plan?.moves || []).filter((m) => m.to);
     if (t.matches?.("[data-fs-check]")) { for (const m of moves) if (m.productCode === t.dataset.fsCheck) { if (t.checked) st.checked.add(m.sku); else st.checked.delete(m.sku); } renderPlan(); }
     else if (t.matches?.("[data-fs-checkall]")) { if (t.checked) for (const m of moves) st.checked.add(m.sku); else st.checked.clear(); renderPlan(); }
@@ -652,7 +685,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
   // 엑셀 업로드: 끌어다 놓기
   root.addEventListener("dragover", (e) => { const z = e.target.closest?.("[data-fs-drop]"); if (!z) return; e.preventDefault(); z.classList.add("is-over"); });
   root.addEventListener("dragleave", (e) => { e.target.closest?.("[data-fs-drop]")?.classList.remove("is-over"); });
-  root.addEventListener("drop", (e) => { const z = e.target.closest?.("[data-fs-drop]"); if (!z) return; e.preventDefault(); z.classList.remove("is-over"); uploadDone(e.dataTransfer?.files?.[0]); });
+  root.addEventListener("drop", (e) => { const z = e.target.closest?.("[data-fs-drop]"); if (!z) return; e.preventDefault(); z.classList.remove("is-over"); if (!st.fresh) { status("① [⟳ 불러오기] 를 먼저 누르세요", "is-bad"); return; } uploadDone(e.dataTransfer?.files?.[0]); });
   // 칸 너비: 머리줄 칸 경계선을 좌우로 끌어서
   root.addEventListener("pointerdown", (e) => {
     const h = e.target.closest?.("[data-fs-rz]");
@@ -665,10 +698,10 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); h.classList.remove("is-drag"); for (const s of storages) { try { s?.setItem?.(COLS_KEY, JSON.stringify(st.colW)); } catch { /* 없음 */ } } };
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
   });
-  root.querySelector("[data-fs-file]").addEventListener("change", (e) => { loadFile([...(e.target.files || [])]); e.target.value = ""; });
+  // 12-17 셀피아 엑셀 고르기는 PC ① 단계 안 (다시 그려지므로 root 에서 받음)
 
   render();
-  status("[⟳ 불러오기] 를 누르세요");
+  status("① [⟳ 불러오기] 를 누르세요");
   if (autoLoad) {                                       // 11-27 자사코드 자리 화면이 처음 보일 때 마지막 정보로 바로 (다른 메뉴에 있을 땐 안 읽음)
     const go = () => restore().then((ok) => { if (!ok && !st.raw?.length) status("[⟳ 불러오기] (운영 허브) 또는 [📥 셀피아 엑셀] — 한 번 읽으면 다음부터는 마지막 정보로 바로 열립니다"); });
     const IO = window?.IntersectionObserver;

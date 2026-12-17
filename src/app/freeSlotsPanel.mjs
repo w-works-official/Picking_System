@@ -464,10 +464,10 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     status("셀피아 DB(아침) 불러오는 중…");
     const rows = [];
     for (let after = ""; ;) {
-      const page = await rpc("sellpia_snapshot_page", { p_after: after, p_limit: 5000 });
+      const page = await rpc("sellpia_snapshot_page", { p_after: after, p_limit: PAGE });
       rows.push(...page);
       status(`셀피아 DB(아침) 불러오는 중… ${fmt(rows.length)}줄`);
-      if (page.length < 5000) break;
+      if (page.length < PAGE) break;
       after = page[page.length - 1].sku;
     }
     if (!rows.length) return false;

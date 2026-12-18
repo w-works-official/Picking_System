@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { defaultGiftSets, giftChannelOf, giftsFor, normalizeGiftSets } from "../src/domain/giftRules.mjs";
+import { defaultGiftSets, giftChannelOf, giftsFor, normalizeGiftSets, orderDayOf } from "../src/domain/giftRules.mjs";
 
 // 12-18 사은품 표시 셋팅
 assert.equal(giftChannelOf("핑크로켓(메이크샵)"), "자사몰");
@@ -25,4 +25,10 @@ const custom = normalizeGiftSets([{ on: true, name: "A", tiers: [10000, "2만", 
 assert.equal(custom[0].tiers[1], 2, "숫자만 남김"); // "2만" → 2 (이상한 값) — 저장 화면은 버튼으로만 바꿈
 assert.deepEqual(giftsFor(custom, { seller: "쿠팡", total: 15000, today: "2026-12-20" }).map((g) => g.gift), ["스티커", "파우치"]);
 assert.equal(custom[1].on, false);
+// 기간 = 주문 시점
+assert.equal(orderDayOf(["2026-12-17 14:22:00", "2026-12-16 09:00"]), "2026-12-16");
+assert.equal(orderDayOf(["20261231"]), "2026-12-31");
+assert.equal(orderDayOf([""]), "");
+assert.deepEqual(giftsFor(sets, { seller: "핑크로켓(메이크샵)", total: 50000, orderDay: "2026-12-17", today: "2026-12-20" }).map((g) => g.n), [1], "12/17 주문은 크리스마스(12/18~) 아님");
+assert.deepEqual(giftsFor(sets, { seller: "핑크로켓(메이크샵)", total: 50000, orderDay: "2026-12-31", today: "2027-01-03" }).map((g) => g.n), [1, 2], "12/31 주문은 1월에 검품해도 크리스마스");
 console.log("giftRules ok");

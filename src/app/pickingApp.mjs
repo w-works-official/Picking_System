@@ -1,4 +1,4 @@
-import { defaultGiftSets, giftsFor } from "../domain/giftRules.mjs?v=20261218-gift2";
+import { defaultGiftSets, giftsFor, orderDayOf } from "../domain/giftRules.mjs?v=20261218-gift4";
 import { trailParts } from "../domain/staffWork.mjs?v=20261216-insp1";
 import { annotateShippingHoldState, loadWorkflowQueues } from "../adapters/workflowEventAdapter.mjs?v=20260731-cancellation3";
 import { buildPickingViewModel } from "../workflows/picking/buildPickingViewModel.mjs?v=20260706-memo2-text1";
@@ -2951,7 +2951,9 @@ function renderInspectionTotalAmountBadge(invoice) {
 //  · 설정을 못 불러오면 처음 값(1번 기존 · 2번 크리스마스)으로
 const GIFT_STATE = { sets: defaultGiftSets(), by: "" };
 function giftBadgesHtml(invoice, totalAmount, stage) {
-  const gifts = giftsFor(GIFT_STATE.sets, { seller: invoice?.seller, total: totalAmount, stage });
+  const sources = Array.isArray(invoice?.sourceInvoices) && invoice.sourceInvoices.length ? invoice.sourceInvoices : [invoice];
+  const orderDay = orderDayOf(sources.map((x) => x?.orderDateTime)) || orderDayOf(sources.map((x) => x?.receiptDate));   // 기간 = 주문 시점 (없으면 접수일)
+  const gifts = giftsFor(GIFT_STATE.sets, { seller: invoice?.seller, total: totalAmount, stage, orderDay });
   return gifts.map((g) => {
     const title = `${g.set} — ${Number(g.tier).toLocaleString("ko-KR")}원 이상`;
     if (g.n === 1) {
@@ -12887,7 +12889,7 @@ function init() {
   loadPickingData().catch(showError);
   // 12-18 대시보드 ⚙ 셋팅 › 「사은품 셋팅」 — 저장(또는 불러옴)하면 검품·피킹 다시 그림
   if (db) {
-    import("./giftSettingsPanel.mjs?v=20261218-gift2").then((m) => {
+    import("./giftSettingsPanel.mjs?v=20261218-gift4").then((m) => {
       const panel = m.mountGiftSettings({ document, db, host: document.getElementById("dashboard-settings-host") || document.querySelector("#dashboard-panel .dashboard-tools-grid"), by: () => GIFT_STATE.by,
         onSaved: (sets) => { GIFT_STATE.sets = sets; try { render(); } catch { /* 첫 화면 전 */ } } });
       try { const n = Number(window.localStorage.getItem(INSPECTION_PC_KEY)); GIFT_STATE.by = n > 0 ? `컴퓨터${n}` : ""; } catch { /* 저장소 없음 */ }

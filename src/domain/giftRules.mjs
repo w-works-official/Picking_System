@@ -53,8 +53,18 @@ export function giftSetActive(set, today) {
   if (set.to && today > set.to) return false;
   return true;
 }
+// 12-18 기간은 주문 시점 기준(사장님): 주문일시 글 → YYYY-MM-DD (여러 개면 가장 이른 날). 못 읽으면 ""
+export function orderDayOf(values = []) {
+  const days = (Array.isArray(values) ? values : [values]).map((v) => {
+    const m = String(v || "").match(/(20\d{2})[-./]?(\d{1,2})[-./]?(\d{1,2})/);
+    return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : "";
+  }).filter(Boolean).sort();
+  return days[0] || "";
+}
 // 주문 하나에 뜰 사은품: [{ n, set, gift, tier }] — 켠 세트마다 · 이 단계(picking|inspection)에 표시하는 세트만
-export function giftsFor(sets, { seller, total, stage = "inspection", today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10) } = {}) {
+//  · orderDay = 주문일(기간 비교). 없으면 오늘
+export function giftsFor(sets, { seller, total, stage = "inspection", orderDay = "", today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10) } = {}) {
+  if (orderDay) today = orderDay;
   const amount = Number(total);
   const channel = giftChannelOf(seller);
   if (!Number.isFinite(amount) || total === null || total === undefined || total === "") return [];

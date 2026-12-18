@@ -5,7 +5,7 @@ import {
   combineInvoicesBySharedInvoice,
   combineInvoicesWithShipmentGroups,
 } from "../src/domain/shipmentGroups.mjs";
-import { defaultGiftSets, giftsFor } from "../src/domain/giftRules.mjs";
+import { defaultGiftSets, giftsFor, orderDayOf } from "../src/domain/giftRules.mjs";
 
 // Exercise the production helpers without starting the app or accessing a backend.
 const app = await readFile(new URL("../src/app/pickingApp.mjs", import.meta.url), "utf8");
@@ -13,7 +13,7 @@ const start = app.indexOf("function formatAmount(");
 const end = app.indexOf("function invoiceTotalQuantity(", start);
 assert.ok(start >= 0 && end > start);
 // itemIsEffectivelyCancelled: used by the 사은품확인! colour check (giftCheckBadge) in this slice.
-const context = vm.createContext({ escapeHtml: (value) => String(value), itemIsEffectivelyCancelled: () => false, giftsFor, defaultGiftSets });
+const context = vm.createContext({ escapeHtml: (value) => String(value), itemIsEffectivelyCancelled: () => false, giftsFor, defaultGiftSets, orderDayOf });
 vm.runInContext(app.slice(start, end), context);
 const total = (invoice) => context.getInvoiceTotalAmount(invoice);
 const badge = (invoice) => context.renderInspectionTotalAmountBadge(invoice);

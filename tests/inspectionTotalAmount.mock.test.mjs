@@ -5,6 +5,7 @@ import {
   combineInvoicesBySharedInvoice,
   combineInvoicesWithShipmentGroups,
 } from "../src/domain/shipmentGroups.mjs";
+import { xmasGiftTarget } from "../src/domain/xmasGift.mjs";
 
 // Exercise the production helpers without starting the app or accessing a backend.
 const app = await readFile(new URL("../src/app/pickingApp.mjs", import.meta.url), "utf8");
@@ -12,7 +13,7 @@ const start = app.indexOf("function formatAmount(");
 const end = app.indexOf("function invoiceTotalQuantity(", start);
 assert.ok(start >= 0 && end > start);
 // itemIsEffectivelyCancelled: used by the 사은품확인! colour check (giftCheckBadge) in this slice.
-const context = vm.createContext({ escapeHtml: (value) => String(value), itemIsEffectivelyCancelled: () => false });
+const context = vm.createContext({ escapeHtml: (value) => String(value), itemIsEffectivelyCancelled: () => false, xmasGiftTarget });
 vm.runInContext(app.slice(start, end), context);
 const total = (invoice) => context.getInvoiceTotalAmount(invoice);
 const badge = (invoice) => context.renderInspectionTotalAmountBadge(invoice);
@@ -69,3 +70,12 @@ assert.equal(badge({ items: [{ itemSalesAmount: 99999 }] }), "", "single-order u
 assert.doesNotMatch(badge(combine([{ ...first, orderTotalAmount: 9600 }, { ...second, orderTotalAmount: 10399 }])), /사은품확인!/);
 assert.match(badge(combine([{ ...first, orderTotalAmount: 9600 }, { ...second, orderTotalAmount: 10400 }])), /사은품확인!/);
 console.log("Inspection combined-shipment order totals and gift threshold: passed");
+
+// 12-18 크리스마스 사은품: 메이크샵 5만 이상이면 빨간 표시가 기존 사은품 표시 옆에
+{
+  const big = { orderGroupNo: "X", invoiceNo: "X1", seller: "핑크로켓(메이크샵)", orderTotalAmount: 52000, raw: { sellpia_order_total_amount: 52000 }, items: [{ itemSalesAmount: 52000, productName: "(사은품) 샘플" }] };
+  const html = badge(big);
+  const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  if (today <= "2026-12-31") assert.ok(/사은품확인![\s\S]*xmas-gift/.test(html), html);
+  assert.ok(!/xmas-gift/.test(badge({ ...big, seller: "스마트스토어(핑크로켓)" })), "스마트스토어는 6만부터");
+}

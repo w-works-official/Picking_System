@@ -1,3 +1,4 @@
+import { xmasGiftTarget } from "../domain/xmasGift.mjs?v=20261218-xmas1";
 import { trailParts } from "../domain/staffWork.mjs?v=20261216-insp1";
 import { annotateShippingHoldState, loadWorkflowQueues } from "../adapters/workflowEventAdapter.mjs?v=20260731-cancellation3";
 import { buildPickingViewModel } from "../workflows/picking/buildPickingViewModel.mjs?v=20260706-memo2-text1";
@@ -2943,7 +2944,14 @@ function renderInspectionTotalAmountBadge(invoice) {
       : "";
   }
   return `<span class="invoice-badge inspection-total-amount" aria-label="총 주문금액">총금액 ${escapeHtml(formatAmount(totalAmount))}원</span>
-    ${totalAmount >= 20000 ? giftCheckBadge(invoice) : ""}`;
+    ${totalAmount >= 20000 ? giftCheckBadge(invoice) : ""}${xmasGiftBadge(invoice, totalAmount)}`;
+}
+
+// 12-18 크리스마스 시즌 사은품 (사장님): 자사몰(메이크샵) 5만원 · 스마트스토어 6만원 이상 → 기존 사은품 표시 옆 빨간 표시.
+function xmasGiftBadge(invoice, totalAmount) {
+  return xmasGiftTarget(invoice?.seller, totalAmount)
+    ? '<span class="workflow-row-badge xmas-gift" title="크리스마스 시즌 사은품 대상 — 자사몰 5만원 · 스마트스토어 6만원 이상">🎄 크리스마스 사은품</span>'
+    : "";
 }
 
 // 사은품 대상인데 상품명에 "(사은품)"이 하나도 없으면 글씨를 빨강으로 (2026-10-27 대표님 요청).

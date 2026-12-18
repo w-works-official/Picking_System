@@ -3477,6 +3477,18 @@ button.metric-toggle {
   color: #92400e;
 }
 
+/* 12-18 크리스마스 시즌 사은품 (자사몰 5만 · 스마트스토어 6만 이상) */
+.workflow-row-badge.xmas-gift {
+  background: #dc2626;
+  border: 1px solid #b91c1c;
+  color: #fff !important;
+  font-weight: 800;
+}
+.inspection-commerce-summary .workflow-row-badge.xmas-gift {
+  min-height: 2rem;
+  padding: 0.3rem 0.6rem;
+}
+
 /* 사은품 대상인데 (사은품) 상품이 없는 송장 */
 .workflow-row-badge.gift.no-gift {
   color: var(--red);

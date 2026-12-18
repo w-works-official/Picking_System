@@ -1002,22 +1002,22 @@ await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", async (
   await page.waitForFunction(() => document.querySelector("#inspection-detail .inspection-total-amount")?.textContent === "총금액 24,600원");
   assert.match(await inspectionDetail.textContent(), /합배송 2주문/);
   assert.equal(await inspectionDetail.locator(".inspection-total-amount").textContent(), "총금액 24,600원");
-  assert.equal(await inspectionDetail.getByText("사은품확인!", { exact: true }).count(), 1);
+  assert.equal(await inspectionDetail.getByText(/^사은품확인! 기본 사은품$/).count(), 1, "12-18 사은품 셋팅 1번 세트 — 2만원 이상 기본 사은품");
 
   await page.evaluate(() => { window.__tables.orders[1].sellpia_order_total_amount = null; });
   await page.click("#refresh-btn");
   await page.waitForFunction(() => document.querySelector("#inspection-detail")?.textContent.includes("총금액 확인 필요"));
   assert.equal(await inspectionDetail.locator(".inspection-total-amount").count(), 0, "a partial 9,600 total must never look complete");
-  assert.equal(await inspectionDetail.getByText("사은품확인!", { exact: true }).count(), 0);
+  assert.equal(await inspectionDetail.getByText(/^사은품확인!/).count(), 0);
 
   await page.evaluate(() => { window.__tables.orders[1].sellpia_order_total_amount = 10400; });
   await page.click("#refresh-btn");
   await page.waitForFunction(() => document.querySelector("#inspection-detail .inspection-total-amount")?.textContent === "총금액 20,000원");
-  assert.equal(await inspectionDetail.getByText("사은품확인!", { exact: true }).count(), 1);
+  assert.equal(await inspectionDetail.getByText(/^사은품확인! 기본 사은품$/).count(), 1, "12-18 사은품 셋팅 1번 세트 — 2만원 이상 기본 사은품");
   await page.evaluate(() => { window.__tables.orders[1].sellpia_order_total_amount = 10399; });
   await page.click("#refresh-btn");
   await page.waitForFunction(() => document.querySelector("#inspection-detail .inspection-total-amount")?.textContent === "총금액 19,999원");
-  assert.equal(await inspectionDetail.getByText("사은품확인!", { exact: true }).count(), 0);
+  assert.equal(await inspectionDetail.getByText(/^사은품확인!/).count(), 0);
   assert.deepEqual(pageErrors, []);
   assert.equal(supabaseNetworkAttempts.api, 0, "the browser test must never attempt production Supabase API requests");
   assert.equal(

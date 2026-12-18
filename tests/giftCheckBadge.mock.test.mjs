@@ -21,7 +21,9 @@ assert.equal(invoiceHasGiftItem({ items: [normal, { ...gift, cancelled: true }] 
 assert.equal(invoiceHasGiftItem({ items: [] }), false);
 assert.doesNotMatch(giftCheckBadge({ items: [gift] }), /no-gift/);
 assert.match(giftCheckBadge({ items: [normal] }), /class="workflow-row-badge gift no-gift"/);
-assert.match(app, /\$\{totalAmount >= 20000 \? giftCheckBadge\(invoice\) : ""\}/, "badge still only appears at 20,000원 or more");
+// 12-18: 금액 기준은 사은품 설정(giftRules · 1번 세트 2만원 이상)으로 옮김 — tests/giftRules.mock.test.mjs
+assert.match(app, /giftBadgesHtml\(invoice, totalAmount, "inspection"\)/, "검품 총금액 줄은 사은품 설정을 따름");
+assert.match(app, /const miss = !invoiceHasGiftItem\(invoice\)/, "1번 세트 배지는 (사은품) 상품이 없으면 빨간 글씨");
 
 const css = await readFile(new URL("../src/styles/picking.css", import.meta.url), "utf8");
 assert.match(css, /\.workflow-row-badge\.gift\.no-gift \{\s*color: var\(--red\);/);

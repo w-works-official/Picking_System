@@ -5,7 +5,7 @@ import {
   combineInvoicesBySharedInvoice,
   combineInvoicesWithShipmentGroups,
 } from "../src/domain/shipmentGroups.mjs";
-import { xmasGiftTarget } from "../src/domain/xmasGift.mjs";
+import { defaultGiftSets, giftsFor } from "../src/domain/giftRules.mjs";
 
 // Exercise the production helpers without starting the app or accessing a backend.
 const app = await readFile(new URL("../src/app/pickingApp.mjs", import.meta.url), "utf8");
@@ -13,7 +13,7 @@ const start = app.indexOf("function formatAmount(");
 const end = app.indexOf("function invoiceTotalQuantity(", start);
 assert.ok(start >= 0 && end > start);
 // itemIsEffectivelyCancelled: used by the 사은품확인! colour check (giftCheckBadge) in this slice.
-const context = vm.createContext({ escapeHtml: (value) => String(value), itemIsEffectivelyCancelled: () => false, xmasGiftTarget });
+const context = vm.createContext({ escapeHtml: (value) => String(value), itemIsEffectivelyCancelled: () => false, giftsFor, defaultGiftSets });
 vm.runInContext(app.slice(start, end), context);
 const total = (invoice) => context.getInvoiceTotalAmount(invoice);
 const badge = (invoice) => context.renderInspectionTotalAmountBadge(invoice);
@@ -76,6 +76,7 @@ console.log("Inspection combined-shipment order totals and gift threshold: passe
   const big = { orderGroupNo: "X", invoiceNo: "X1", seller: "핑크로켓(메이크샵)", orderTotalAmount: 52000, raw: { sellpia_order_total_amount: 52000 }, items: [{ itemSalesAmount: 52000, productName: "(사은품) 샘플" }] };
   const html = badge(big);
   const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
-  if (today <= "2026-12-31") assert.ok(/사은품확인![\s\S]*xmas-gift/.test(html), html);
+  assert.ok(/사은품확인! 럭키백/.test(html), html);
+  if (today <= "2026-12-31") assert.ok(/xmas-gift[^>]*>🎁 크리스마스 · 럭키백/.test(html), html);
   assert.ok(!/xmas-gift/.test(badge({ ...big, seller: "스마트스토어(핑크로켓)" })), "스마트스토어는 6만부터");
 }

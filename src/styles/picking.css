@@ -7156,3 +7156,19 @@ button.photo-viewer-star:hover { background: rgba(15, 23, 42, .85); color: #facc
 
 /* 12-16 검품 송장 목록: 업체 네모 너비 통일 (스마트/스토어를 다른 업체 폭만큼 넓힘) */
 .workflow-row-badges.is-stacked > .seller-badge { width: 54px; min-width: 54px; padding-left: 2px; padding-right: 2px; }
+
+/* 12-18 대시보드 맨 위 「설정」 영역 (사은품 설정 등) */
+.dashboard-settings-zone {
+  border: 2px solid #94a3b8;
+  border-radius: 10px;
+  background: #f1f5f9;
+  padding: 10px 12px 4px;
+  margin-bottom: 18px;
+}
+.dashboard-zone-title {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #334155;
+}
+.dashboard-settings-host > .dashboard-card { margin-bottom: 10px; }

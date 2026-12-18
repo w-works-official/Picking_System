@@ -1,4 +1,4 @@
-import { xmasGiftTarget } from "../domain/xmasGift.mjs?v=20261218-xmas1";
+import { defaultGiftSets, giftsFor } from "../domain/giftRules.mjs?v=20261218-gift1";
 import { trailParts } from "../domain/staffWork.mjs?v=20261216-insp1";
 import { annotateShippingHoldState, loadWorkflowQueues } from "../adapters/workflowEventAdapter.mjs?v=20260731-cancellation3";
 import { buildPickingViewModel } from "../workflows/picking/buildPickingViewModel.mjs?v=20260706-memo2-text1";
@@ -2944,14 +2944,22 @@ function renderInspectionTotalAmountBadge(invoice) {
       : "";
   }
   return `<span class="invoice-badge inspection-total-amount" aria-label="총 주문금액">총금액 ${escapeHtml(formatAmount(totalAmount))}원</span>
-    ${totalAmount >= 20000 ? giftCheckBadge(invoice) : ""}${xmasGiftBadge(invoice, totalAmount)}`;
+    ${giftBadgesHtml(invoice, totalAmount, "inspection")}`;
 }
 
-// 12-18 크리스마스 시즌 사은품 (사장님): 자사몰(메이크샵) 5만원 · 스마트스토어 6만원 이상 → 기존 사은품 표시 옆 빨간 표시.
-function xmasGiftBadge(invoice, totalAmount) {
-  return xmasGiftTarget(invoice?.seller, totalAmount)
-    ? '<span class="workflow-row-badge xmas-gift" title="크리스마스 시즌 사은품 대상 — 자사몰 5만원 · 스마트스토어 6만원 이상">🎄 크리스마스 사은품</span>'
-    : "";
+// 12-18 사은품 표시 셋팅 (대시보드 ⚙ 셋팅 › 「사은품 셋팅」) — 세트별 사은품 배지. 1번 세트 = 노랑(기존 「사은품확인!」), 2번부터 = 빨강
+//  · 설정을 못 불러오면 처음 값(1번 기존 · 2번 크리스마스)으로
+const GIFT_STATE = { sets: defaultGiftSets(), by: "" };
+function giftBadgesHtml(invoice, totalAmount, stage) {
+  const gifts = giftsFor(GIFT_STATE.sets, { seller: invoice?.seller, total: totalAmount, stage });
+  return gifts.map((g) => {
+    const title = `${g.set} — ${Number(g.tier).toLocaleString("ko-KR")}원 이상`;
+    if (g.n === 1) {
+      const miss = !invoiceHasGiftItem(invoice);
+      return `<span class="workflow-row-badge gift${miss ? " no-gift" : ""}" title="${escapeHtml(title)}${miss ? " · 상품명에 (사은품)이 없습니다. 사은품을 확인해 주세요." : ""}">사은품확인! ${escapeHtml(g.gift)}</span>`;
+    }
+    return `<span class="workflow-row-badge xmas-gift" title="${escapeHtml(title)}">🎁 ${escapeHtml(g.set)} · ${escapeHtml(g.gift)}</span>`;
+  }).join("");
 }
 
 // 사은품 대상인데 상품명에 "(사은품)"이 하나도 없으면 글씨를 빨강으로 (2026-10-27 대표님 요청).
@@ -5571,6 +5579,7 @@ function renderPickingRow(invoice, item, invoiceIndex = 0, itemIndex = 0) {
           <span>${escapeHtml(invoice.displayName || invoice.csDisplayName || "-")}</span>
           <span>${escapeHtml(invoiceSequenceWithGroupLabel(invoice))}</span>
           ${seller ? `<span class="seller-badge ${seller.className}">${escapeHtml(seller.label)}</span>` : ""}
+          ${giftBadgesHtml(invoice, getInvoiceTotalAmount(invoice), "picking")}
         </div>
         ${renderPickingCustomOrderControls(invoice, item)}
       </div>
@@ -12876,10 +12885,19 @@ function init() {
   loadPhotoRequests().catch(() => {});
   renderMetrics();
   loadPickingData().catch(showError);
+  // 12-18 대시보드 ⚙ 셋팅 › 「사은품 셋팅」 — 저장(또는 불러옴)하면 검품·피킹 다시 그림
+  if (db) {
+    import("./giftSettingsPanel.mjs?v=20261218-gift1").then((m) => {
+      const panel = m.mountGiftSettings({ document, db, host: document.getElementById("dashboard-settings-host") || document.querySelector("#dashboard-panel .dashboard-tools-grid"), by: () => GIFT_STATE.by,
+        onSaved: (sets) => { GIFT_STATE.sets = sets; try { render(); } catch { /* 첫 화면 전 */ } } });
+      try { const n = Number(window.localStorage.getItem(INSPECTION_PC_KEY)); GIFT_STATE.by = n > 0 ? `컴퓨터${n}` : ""; } catch { /* 저장소 없음 */ }
+      window.setInterval(() => { if (!document.hidden) panel?.refresh(); }, 10 * 60 * 1000);   // 다른 PC 에서 바꾼 설정 10분마다 반영
+    }).catch((error) => console.warn("사은품 셋팅 불러오기 실패", error));
+  }
   // 12-07 대시보드 「인원 계산」 — 오늘 송장 수 · 피킹 남은 송장 (취소 상품 빼고 안 집은 상품이 있는 송장)
   mountStaffPlanner({
     db,
-    host: document.querySelector("#dashboard-panel .dashboard-tools-grid"),
+    host: document.getElementById("dashboard-settings-host") || document.querySelector("#dashboard-panel .dashboard-tools-grid"),   // 12-18 ⚙ 셋팅 영역으로
     getCounts: () => {
       const all = (state.groups || []).flat();
       const pickLeft = all.filter((invoice) => activeWorkflowItems(invoice).some((item) => !isPicked(item))).length;

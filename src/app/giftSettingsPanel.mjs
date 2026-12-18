@@ -1,0 +1,151 @@
+// 12-18 배송시스템 › 대시보드 「사은품 셋팅」 (사장님 엑셀 모양 그대로)
+//  · 세트마다 [적용] · 이름 · 기간 · 금액 구간 5칸(마우스: − / + · 휠) · 판매처 6줄 칸(사은품 이름 메모) · 표시 단계(피킹 · 검품)
+//  · 저장 = 피킹 DB gift_settings (모든 PC 같은 값). 저장하면 검품·피킹 화면에 바로 반영
+import { GIFT_CHANNELS, GIFT_TIER_COUNT, defaultGiftSets, emptyGiftSet, normalizeGiftSets } from "../domain/giftRules.mjs?v=20261218-gift1";
+
+const STEP = 10000;
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const won = (n) => (n % 10000 === 0 ? `${n / 10000}만원` : `${(n / 10000).toFixed(1).replace(/\.0$/, "")}만원`);
+
+const CSS = `
+.gift-settings{grid-column:1/-1}
+.gs-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.gs-top .gs-status{font-size:12px;color:#475569}
+.gs-top .gs-status.is-bad{color:#dc2626}.gs-top .gs-status.is-dirty{color:#b45309;font-weight:700}
+.gs-set{border:1px solid #cbd5e1;border-radius:8px;margin:0 0 10px;overflow-x:auto;background:#fff}
+.gs-set.is-off{opacity:.55}
+.gs-tbl{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+.gs-tbl th,.gs-tbl td{border:1px solid #e2e8f0;padding:3px 5px;text-align:center;vertical-align:middle}
+.gs-tbl thead th{background:#f1f5f9;font-weight:700}
+.gs-tbl td.ch{background:#f8fafc;font-weight:600;width:96px;white-space:nowrap}
+.gs-name{width:130px;font-weight:700;text-align:center;border:1px solid #cbd5e1;border-radius:4px;padding:3px}
+.gs-tier{display:inline-flex;align-items:center;gap:2px;user-select:none;cursor:ns-resize}
+.gs-tier button{width:20px;height:20px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;cursor:pointer;line-height:1;padding:0}
+.gs-tier b{min-width:62px;display:inline-block}
+.gs-cell{width:100%;min-width:96px;min-height:24px;border:1px solid transparent;border-radius:4px;resize:vertical;font:inherit;text-align:center;padding:2px;background:transparent}
+.gs-cell:hover{border-color:#cbd5e1}.gs-cell:focus{border-color:#60a5fa;outline:none;background:#fff}
+.gs-cell.has{background:#fef3c7;font-weight:700;color:#92400e}
+.gs-set:not(.is-first) .gs-cell.has{background:#fee2e2;color:#b91c1c}
+.gs-side{font-size:12px;white-space:nowrap;text-align:left}
+.gs-side label{display:block;margin:2px 0}
+.gs-side input[type=date]{font-size:12px;padding:1px 2px}
+`;
+
+export function mountGiftSettings({ document, host, db, by = () => "", onSaved = () => {} }) {
+  if (!host || host.querySelector("[data-gift-settings]")) return null;
+  if (!document.getElementById("gift-settings-css")) {
+    const st = document.createElement("style"); st.id = "gift-settings-css"; st.textContent = CSS; document.head.appendChild(st);
+  }
+  const card = document.createElement("div");
+  card.className = "dashboard-card gift-settings";
+  card.dataset.giftSettings = "1";
+  host.appendChild(card);
+  const S = { sets: defaultGiftSets(), dirty: false, msg: "불러오는 중…", bad: false };
+
+  const tierHtml = (si, k, t) => `<span class="gs-tier" data-gs-tier="${si}:${k}" title="− / + 또는 마우스 휠로 ${won(STEP)}씩">
+      <button type="button" data-gs-step="${si}:${k}:-1">−</button><b>${esc(won(t))}이상</b><button type="button" data-gs-step="${si}:${k}:1">+</button></span>`;
+  const setHtml = (s, si) => `<div class="gs-set ${s.on ? "" : "is-off"} ${si === 0 ? "is-first" : ""}">
+    <table class="gs-tbl"><thead><tr>
+      <th style="width:58px"><label><input type="checkbox" data-gs-on="${si}" ${s.on ? "checked" : ""}><br>적용</label></th>
+      <th><input class="gs-name" data-gs-name="${si}" value="${esc(s.name)}" placeholder="${si + 1}번 이름"></th>
+      ${s.tiers.map((t, k) => `<th>${tierHtml(si, k, t)}</th>`).join("")}
+      <th class="gs-side" rowspan="${GIFT_CHANNELS.length + 1}">
+        <b>기간</b> <small>(비우면 늘)</small>
+        <label><input type="date" data-gs-from="${si}" value="${esc(s.from)}"> 부터</label>
+        <label><input type="date" data-gs-to="${si}" value="${esc(s.to)}"> 까지</label>
+        <b>표시 단계</b>
+        <label><input type="checkbox" data-gs-stage="${si}:picking" ${s.picking ? "checked" : ""}> 피킹</label>
+        <label><input type="checkbox" data-gs-stage="${si}:inspection" ${s.inspection ? "checked" : ""}> 검품</label>
+      </th></tr></thead>
+    <tbody>${GIFT_CHANNELS.map((c) => `<tr><td></td><td class="ch">${esc(c)}</td>${Array.from({ length: GIFT_TIER_COUNT }, (_, k) => {
+      const v = s.cells[c][k] || "";
+      return `<td><textarea class="gs-cell ${v.trim() ? "has" : ""}" rows="1" data-gs-cell="${si}:${esc(c)}:${k}" placeholder="">${esc(v)}</textarea></td>`;
+    }).join("")}</tr>`).join("")}</tbody></table></div>`;
+
+  function render() {
+    card.innerHTML = `<h3>사은품 셋팅 <small>세트 여러 개 함께 적용 가능 · 칸에 사은품 이름(여러 개는 줄바꿈·쉼표) · 한 세트에서는 넘은 가장 높은 구간 하나</small></h3>
+      <div class="gs-top">
+        <button class="btn primary" type="button" data-gs-save>저장</button>
+        <button class="btn" type="button" data-gs-add>+ 세트 추가</button>
+        <button class="btn" type="button" data-gs-reload>다시 불러오기</button>
+        <span class="gs-status ${S.bad ? "is-bad" : S.dirty ? "is-dirty" : ""}" data-gs-status>${esc(S.dirty ? "바뀐 내용이 있습니다 — [저장]을 눌러야 검품·피킹에 반영됩니다" : S.msg)}</span>
+      </div>
+      ${S.sets.map(setHtml).join("")}`;
+  }
+  const status = (msg, bad = false) => { S.msg = msg; S.bad = bad; const el = card.querySelector("[data-gs-status]"); if (el) { el.textContent = msg; el.className = `gs-status ${bad ? "is-bad" : ""}`; } };
+  const dirty = () => { S.dirty = true; const el = card.querySelector("[data-gs-status]"); if (el) { el.textContent = "바뀐 내용이 있습니다 — [저장]을 눌러야 검품·피킹에 반영됩니다"; el.className = "gs-status is-dirty"; } };
+  const stepTier = (si, k, dir) => {
+    const t = S.sets[si].tiers;
+    t[k] = Math.max(STEP, Math.min(990000, t[k] + dir * STEP));
+    const span = card.querySelector(`[data-gs-tier="${si}:${k}"] b`);
+    if (span) span.textContent = `${won(t[k])}이상`;
+    dirty();
+  };
+
+  async function load() {
+    try {
+      const { data, error } = await db.rpc("gift_settings_get");
+      if (error) throw error;
+      const saved = Array.isArray(data?.sets) && data.sets.length;
+      S.sets = normalizeGiftSets(saved ? data.sets : defaultGiftSets());
+      S.dirty = false;
+      S.msg = saved ? `저장된 셋팅 (${String(data.updated_at || "").replace("T", " ").slice(5, 16)}${data.updated_by ? ` · ${data.updated_by}` : ""})` : "처음 값입니다 (1번 기존 셋팅 · 2번 크리스마스) — [저장]을 누르면 그대로 씁니다";
+      S.bad = false;
+      onSaved(S.sets, { saved: !!saved });
+    } catch (e) {
+      S.msg = `불러오지 못했습니다: ${e.message || e} (피킹 로그인 확인)`; S.bad = true;
+    }
+    render();
+  }
+  async function save() {
+    const sets = normalizeGiftSets(S.sets);
+    status("저장 중…");
+    try {
+      const { data, error } = await db.rpc("gift_settings_save", { p_sets: sets, p_by: String(by() || "") });
+      if (error) throw error;
+      S.sets = normalizeGiftSets(data?.sets || sets); S.dirty = false;
+      S.msg = `✓ 저장했습니다 (${String(data?.updated_at || "").replace("T", " ").slice(5, 16)}) — 검품·피킹에 반영`; S.bad = false;
+      onSaved(S.sets, { saved: true });
+      render();
+    } catch (e) { status(`저장하지 못했습니다: ${e.message || e}`, true); }
+  }
+
+  card.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.matches("[data-gs-save]")) return void save();
+    if (b.matches("[data-gs-reload]")) return void load();
+    if (b.matches("[data-gs-add]")) { S.sets.push(emptyGiftSet(S.sets.length + 1)); S.sets = normalizeGiftSets(S.sets); render(); dirty(); return; }
+    if (b.dataset.gsStep) { const [si, k, d] = b.dataset.gsStep.split(":").map(Number); stepTier(si, k, d); }
+  });
+  card.addEventListener("wheel", (e) => {
+    const t = e.target.closest("[data-gs-tier]");
+    if (!t) return;
+    e.preventDefault();
+    const [si, k] = t.dataset.gsTier.split(":").map(Number);
+    stepTier(si, k, e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+  card.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.dataset.gsCell) {
+      const [si, ch, k] = t.dataset.gsCell.split(":");
+      S.sets[+si].cells[ch][+k] = t.value;
+      t.classList.toggle("has", !!t.value.trim());
+    } else if (t.dataset.gsName !== undefined) S.sets[+t.dataset.gsName].name = t.value;
+    else if (t.dataset.gsFrom !== undefined) S.sets[+t.dataset.gsFrom].from = t.value;
+    else if (t.dataset.gsTo !== undefined) S.sets[+t.dataset.gsTo].to = t.value;
+    else return;
+    dirty();
+  });
+  card.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.gsOn !== undefined) { S.sets[+t.dataset.gsOn].on = t.checked; t.closest(".gs-set")?.classList.toggle("is-off", !t.checked); }
+    else if (t.dataset.gsStage) { const [si, stage] = t.dataset.gsStage.split(":"); S.sets[+si][stage] = t.checked; }
+    else return;
+    dirty();
+  });
+
+  render();
+  load();
+  return { load, refresh: () => (S.dirty ? null : load()), sets: () => S.sets };
+}

@@ -1,7 +1,7 @@
 // 12-18 배송시스템 › 대시보드 「사은품 셋팅」 (사장님 엑셀 모양 그대로)
 //  · 세트마다 [적용] · 이름 · 기간 · 금액 구간 5칸(마우스: − / + · 휠) · 판매처 6줄 칸(사은품 이름 메모) · 표시 단계(피킹 · 검품)
 //  · 저장 = 피킹 DB gift_settings (모든 PC 같은 값). 저장하면 검품·피킹 화면에 바로 반영
-import { GIFT_CHANNELS, GIFT_TIER_COUNT, defaultGiftSets, emptyGiftSet, normalizeGiftSets } from "../domain/giftRules.mjs?v=20261218-gift5";
+import { GIFT_CHANNELS, GIFT_TIER_COUNT, defaultGiftSets, emptyGiftSet, normalizeGiftSets } from "../domain/giftRules.mjs?v=20261218-gift6";
 
 const STEP = 10000;
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -24,7 +24,9 @@ const CSS = `
 .gs-period input[type=date]:disabled{opacity:.35}
 .gs-unl{display:inline-flex;align-items:center;gap:2px;margin-left:4px;white-space:nowrap;font-weight:700;cursor:pointer}
 .gs-stc{width:84px;font-size:12px;text-align:center}
-td.gs-stc label{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:14px;font-weight:700;cursor:pointer}
+td.gs-stc label{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:14px;font-weight:700;cursor:pointer;margin:6px 0}
+td.gs-merge{background:#fff;vertical-align:middle}
+td.gs-onc input[type=checkbox]{width:26px;height:26px;cursor:pointer}
 td.gs-stc input[type=checkbox]{width:22px;height:22px;cursor:pointer}
 .gs-tbl td.ch{background:#f8fafc;font-weight:600;width:96px;white-space:nowrap}
 .gs-name{width:286px;font-weight:700;text-align:center;border:1px solid #cbd5e1;border-radius:4px;padding:1px 3px;height:22px;box-sizing:border-box}
@@ -53,7 +55,7 @@ export function mountGiftSettings({ document, host, db, by = () => "", onSaved =
   // 12-18 머리줄(사장님): 적용 체크 오른쪽 칸 = 사은품 세트 이름 메모 + 그 아래 기간(주문 시점 기준) · 높이는 처음의 절반쯤
   const setHtml = (s, si) => `<div class="gs-set ${s.on ? "" : "is-off"} ${si === 0 ? "is-first" : ""}">
     <table class="gs-tbl"><thead><tr>
-      <th class="gs-onc"><label><input type="checkbox" data-gs-on="${si}" ${s.on ? "checked" : ""}><br>적용</label></th>
+      <th class="gs-onc">적용</th>
       <th class="gs-nmc">
         <input class="gs-name" data-gs-name="${si}" value="${esc(s.name)}" placeholder="${si + 1}번 이름">
         <div class="gs-period" title="주문 시점 기준 — 이 기간에 주문한 건만"><input type="date" data-gs-from="${si}" value="${esc(s.from)}" ${s.unlimited ? "disabled" : ""}>~<input type="date" data-gs-to="${si}" value="${esc(s.to)}" ${s.unlimited ? "disabled" : ""}><label class="gs-unl"><input type="checkbox" data-gs-unl="${si}" ${s.unlimited ? "checked" : ""}>무제한</label></div>
@@ -61,10 +63,10 @@ export function mountGiftSettings({ document, host, db, by = () => "", onSaved =
       ${s.tiers.map((t, k) => `<th>${tierHtml(si, k, t)}</th>`).join("")}
       <th class="gs-stc">표시 단계</th>
     </tr></thead>
-    <tbody>${GIFT_CHANNELS.map((c, ci) => `<tr><td class="gs-onc"></td><td class="ch">${esc(c)}</td>${Array.from({ length: GIFT_TIER_COUNT }, (_, k) => {
+    <tbody>${GIFT_CHANNELS.map((c, ci) => `<tr>${ci === 0 ? `<td class="gs-onc gs-merge" rowspan="${GIFT_CHANNELS.length}"><input type="checkbox" data-gs-on="${si}" ${s.on ? "checked" : ""} title="적용"></td>` : ""}<td class="ch">${esc(c)}</td>${Array.from({ length: GIFT_TIER_COUNT }, (_, k) => {
       const v = s.cells[c][k] || "";
       return `<td><textarea class="gs-cell ${v.trim() ? "has" : ""}" rows="1" data-gs-cell="${si}:${esc(c)}:${k}">${esc(v)}</textarea></td>`;
-    }).join("")}<td class="gs-stc">${ci === 0 ? `<label><input type="checkbox" data-gs-stage="${si}:picking" ${s.picking ? "checked" : ""}> 피킹</label>` : ci === 1 ? `<label><input type="checkbox" data-gs-stage="${si}:inspection" ${s.inspection ? "checked" : ""}> 검품</label>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+    }).join("")}${ci === 0 ? `<td class="gs-stc gs-merge" rowspan="${GIFT_CHANNELS.length}"><label><input type="checkbox" data-gs-stage="${si}:picking" ${s.picking ? "checked" : ""}> 피킹</label><label><input type="checkbox" data-gs-stage="${si}:inspection" ${s.inspection ? "checked" : ""}> 검품</label></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
 
   function render() {
     card.innerHTML = `<h3>사은품 셋팅 <small>세트 여러 개 함께 적용 · 칸에 사은품 이름(여러 개는 줄바꿈·쉼표) · 한 세트에서는 넘은 가장 높은 구간 하나 · 기간은 주문 시점 기준</small></h3>

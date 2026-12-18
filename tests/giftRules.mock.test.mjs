@@ -31,4 +31,9 @@ assert.equal(orderDayOf(["20261231"]), "2026-12-31");
 assert.equal(orderDayOf([""]), "");
 assert.deepEqual(giftsFor(sets, { seller: "핑크로켓(메이크샵)", total: 50000, orderDay: "2026-12-17", today: "2026-12-20" }).map((g) => g.n), [1], "12/17 주문은 크리스마스(12/18~) 아님");
 assert.deepEqual(giftsFor(sets, { seller: "핑크로켓(메이크샵)", total: 50000, orderDay: "2026-12-31", today: "2027-01-03" }).map((g) => g.n), [1, 2], "12/31 주문은 1월에 검품해도 크리스마스");
+// 무제한: 체크하면 기간 무시 · 예전 값(기간 빈 세트)은 무제한
+assert.equal(normalizeGiftSets([{ on: true }])[0].unlimited, true);
+assert.equal(normalizeGiftSets([{ on: true, from: "2026-12-01" }])[0].unlimited, false);
+const unl = normalizeGiftSets([{ on: true, unlimited: true, from: "2026-01-01", to: "2026-01-02", cells: { 쿠팡: ["A"] } }]);
+assert.equal(giftsFor(unl, { seller: "쿠팡", total: 20000, orderDay: "2026-12-18" }).length, 1, "무제한이면 기간 밖도 표시");
 console.log("giftRules ok");

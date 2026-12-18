@@ -19,7 +19,7 @@ export function giftChannelOf(seller) {
 const row = (cells) => { const out = Array(GIFT_TIER_COUNT).fill(""); cells.forEach((v, i) => { out[i] = v || ""; }); return out; };
 const rows = (map = {}) => Object.fromEntries(GIFT_CHANNELS.map((c) => [c, row(map[c] || [])]));
 export function emptyGiftSet(n = 1) {
-  return { on: false, name: "", from: "", to: "", tiers: [10000, 20000, 30000, 40000, 50000], cells: rows(), picking: false, inspection: true, n };
+  return { on: false, name: "", unlimited: true, from: "", to: "", tiers: [10000, 20000, 30000, 40000, 50000], cells: rows(), picking: false, inspection: true, n };
 }
 // 처음 값: 1번 = 기존 셋팅(2만원 기본 사은품 · 5만원 럭키백), 2번 = 크리스마스(자사몰 5만 · 스마트스토어 6만 럭키백)
 export function defaultGiftSets() {
@@ -27,7 +27,7 @@ export function defaultGiftSets() {
   return [
     { ...emptyGiftSet(1), on: true, name: "기본 사은품", picking: false, inspection: true,
       cells: rows({ 자사몰: basic, 스마트스토어: basic, 지그재그: basic, 에이블리: ["", "에이블리 사은품", "", "", "에이블리 사은품"], 토스: basic, 쿠팡: basic }) },
-    { ...emptyGiftSet(2), on: true, name: "크리스마스", from: "2026-12-18", to: "2026-12-31", tiers: [10000, 20000, 30000, 50000, 60000], picking: false, inspection: true,
+    { ...emptyGiftSet(2), on: true, name: "크리스마스", unlimited: false, from: "2026-12-18", to: "2026-12-31", tiers: [10000, 20000, 30000, 50000, 60000], picking: false, inspection: true,
       cells: rows({ 자사몰: ["", "", "", "럭키백", ""], 스마트스토어: ["", "", "", "", "럭키백"] }) },
     emptyGiftSet(3),
   ];
@@ -42,13 +42,16 @@ export function normalizeGiftSets(sets) {
     const base = emptyGiftSet(i + 1);
     const tiers = Array.from({ length: GIFT_TIER_COUNT }, (_, k) => money(s?.tiers?.[k]) || base.tiers[k]);
     const cells = Object.fromEntries(GIFT_CHANNELS.map((c) => [c, Array.from({ length: GIFT_TIER_COUNT }, (_, k) => String(s?.cells?.[c]?.[k] ?? "").slice(0, 60))]));
-    return { on: !!s?.on, name: String(s?.name ?? "").slice(0, 30), from: ymd(s?.from), to: ymd(s?.to), tiers, cells, picking: !!s?.picking, inspection: s?.inspection === undefined ? true : !!s.inspection, n: i + 1 };
+    const from = ymd(s?.from), to = ymd(s?.to);
+    const unlimited = s?.unlimited === undefined ? !from && !to : !!s.unlimited;   // 12-18 무제한 체크 (예전 값은 기간이 비었으면 무제한)
+    return { on: !!s?.on, name: String(s?.name ?? "").slice(0, 30), unlimited, from, to, tiers, cells, picking: !!s?.picking, inspection: s?.inspection === undefined ? true : !!s.inspection, n: i + 1 };
   });
 }
 
 export const giftNames = (text) => String(text || "").split(/[\n,·]+/).map((x) => x.trim()).filter(Boolean);
 export function giftSetActive(set, today) {
   if (!set?.on) return false;
+  if (set.unlimited) return true;
   if (set.from && today < set.from) return false;
   if (set.to && today > set.to) return false;
   return true;

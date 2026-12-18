@@ -1,7 +1,7 @@
 // 12-18 배송시스템 › 대시보드 「사은품 셋팅」 (사장님 엑셀 모양 그대로)
 //  · 세트마다 [적용] · 이름 · 기간 · 금액 구간 5칸(마우스: − / + · 휠) · 판매처 6줄 칸(사은품 이름 메모) · 표시 단계(피킹 · 검품)
 //  · 저장 = 피킹 DB gift_settings (모든 PC 같은 값). 저장하면 검품·피킹 화면에 바로 반영
-import { GIFT_CHANNELS, GIFT_TIER_COUNT, defaultGiftSets, emptyGiftSet, normalizeGiftSets } from "../domain/giftRules.mjs?v=20261218-gift4";
+import { GIFT_CHANNELS, GIFT_TIER_COUNT, defaultGiftSets, emptyGiftSet, normalizeGiftSets } from "../domain/giftRules.mjs?v=20261218-gift5";
 
 const STEP = 10000;
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -18,14 +18,16 @@ const CSS = `
 .gs-tbl th,.gs-tbl td{border:1px solid #e2e8f0;padding:3px 5px;text-align:center;vertical-align:middle}
 .gs-tbl thead th{background:#f1f5f9;font-weight:700;padding:2px 4px}
 .gs-onc{width:42px;font-size:12px;line-height:1.1}
-.gs-nmc{width:232px}
+.gs-nmc{width:296px}
 .gs-period{display:flex;align-items:center;gap:2px;margin-top:2px;font-size:11px;font-weight:400}
-.gs-period input{font-size:11px;padding:0 1px;height:20px;width:108px}
+.gs-period input[type=date]{font-size:11px;padding:0 1px;height:20px;width:108px}
+.gs-period input[type=date]:disabled{opacity:.35}
+.gs-unl{display:inline-flex;align-items:center;gap:2px;margin-left:4px;white-space:nowrap;font-weight:700;cursor:pointer}
 .gs-stc{width:84px;font-size:12px;text-align:center}
 td.gs-stc label{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:14px;font-weight:700;cursor:pointer}
 td.gs-stc input[type=checkbox]{width:22px;height:22px;cursor:pointer}
 .gs-tbl td.ch{background:#f8fafc;font-weight:600;width:96px;white-space:nowrap}
-.gs-name{width:222px;font-weight:700;text-align:center;border:1px solid #cbd5e1;border-radius:4px;padding:1px 3px;height:22px;box-sizing:border-box}
+.gs-name{width:286px;font-weight:700;text-align:center;border:1px solid #cbd5e1;border-radius:4px;padding:1px 3px;height:22px;box-sizing:border-box}
 .gs-tier{display:inline-flex;align-items:center;gap:2px;user-select:none;cursor:ns-resize}
 .gs-tier button{width:18px;height:18px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;cursor:pointer;line-height:1;padding:0}
 .gs-tier b{min-width:62px;display:inline-block}
@@ -54,7 +56,7 @@ export function mountGiftSettings({ document, host, db, by = () => "", onSaved =
       <th class="gs-onc"><label><input type="checkbox" data-gs-on="${si}" ${s.on ? "checked" : ""}><br>적용</label></th>
       <th class="gs-nmc">
         <input class="gs-name" data-gs-name="${si}" value="${esc(s.name)}" placeholder="${si + 1}번 이름">
-        <div class="gs-period" title="주문 시점 기준 — 이 기간에 주문한 건만 (비우면 계속)"><input type="date" data-gs-from="${si}" value="${esc(s.from)}">~<input type="date" data-gs-to="${si}" value="${esc(s.to)}"></div>
+        <div class="gs-period" title="주문 시점 기준 — 이 기간에 주문한 건만"><input type="date" data-gs-from="${si}" value="${esc(s.from)}" ${s.unlimited ? "disabled" : ""}>~<input type="date" data-gs-to="${si}" value="${esc(s.to)}" ${s.unlimited ? "disabled" : ""}><label class="gs-unl"><input type="checkbox" data-gs-unl="${si}" ${s.unlimited ? "checked" : ""}>무제한</label></div>
       </th>
       ${s.tiers.map((t, k) => `<th>${tierHtml(si, k, t)}</th>`).join("")}
       <th class="gs-stc">표시 단계</th>
@@ -143,6 +145,10 @@ export function mountGiftSettings({ document, host, db, by = () => "", onSaved =
     const t = e.target;
     if (t.dataset.gsOn !== undefined) { S.sets[+t.dataset.gsOn].on = t.checked; t.closest(".gs-set")?.classList.toggle("is-off", !t.checked); }
     else if (t.dataset.gsStage) { const [si, stage] = t.dataset.gsStage.split(":"); S.sets[+si][stage] = t.checked; }
+    else if (t.dataset.gsUnl !== undefined) {
+      S.sets[+t.dataset.gsUnl].unlimited = t.checked;
+      t.closest(".gs-period")?.querySelectorAll("input[type=date]").forEach((d) => { d.disabled = t.checked; });
+    }
     else return;
     dirty();
   });

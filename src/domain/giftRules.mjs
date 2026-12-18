@@ -29,7 +29,6 @@ export function defaultGiftSets() {
       cells: rows({ 자사몰: basic, 스마트스토어: basic, 지그재그: basic, 에이블리: ["", "에이블리 사은품", "", "", "에이블리 사은품"], 토스: basic, 쿠팡: basic }) },
     { ...emptyGiftSet(2), on: true, name: "크리스마스", unlimited: false, from: "2026-12-18", to: "2026-12-31", tiers: [10000, 20000, 30000, 50000, 60000], picking: false, inspection: true,
       cells: rows({ 자사몰: ["", "", "", "럭키백", ""], 스마트스토어: ["", "", "", "", "럭키백"] }) },
-    emptyGiftSet(3),
   ];
 }
 

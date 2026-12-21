@@ -38,7 +38,7 @@ for (const a of ["vendorBook", "vendorUse", "vendorEdit"]) {
   assert.match(gs, new RegExp(`if \\(action === '${a}'\\) return ${a}_\\(`));
 }
 // 11-26 v44 답변예시 탭 채우기 + 직원 말투 규칙
-assert.match(gs, /'exampleImport'\]/);
+assert.match(gs, /'exampleImport'[,\]]/);
 assert.match(gs, /if \(action === 'exampleImport'\) return withLock_\(function \(\) \{ return exampleImport_\(body\); \}\);/);
 assert.match(gs, /var EXAMPLE_HEADER = \['업체', '게시판', '상품', '옵션', '문의', '답변', '날짜'\];/);
 assert.match(gs, /isReview_\(row\.board\) \? REVIEW_RULES : BOARD_STYLE/);

@@ -1,7 +1,7 @@
 /**
  * (v17 부터 'OnlyCurrentDoc' 표시 없음 — 신상품 등록이 '업데이트 list' 시트를 읽고 쓰기 때문. 다른 시트는 정해진 ID 하나만 엽니다)
  *
- * System V3 CS 게시판 답변 시트 (2026-11-27 v47: 🗄 자사코드 자리 완료 기록 — slotList · slotSave, 새 탭 '자사코드이동' (더하기만) · v46: 💰 메이크샵 리뷰 적립금을 사진 리뷰 · 글 리뷰 따로 (MS_POINT_PCT_PHOTO · MS_POINT_MSG_PHOTO, 리뷰마다 pointFor_) · v45: 💬 상담톡 구역마다 수집기 PC 상태(chatList.status — 톡톡 로그인 필요 · 방 개수 · 토스 연결) · 2026-11-26 v44: ✍ AI 답변 형식을 실제 답변처럼 — 게시판 BOARD_STYLE · 리뷰 REVIEW_RULES 를 지난 실제 답변 631건 형식으로 · '답변예시' 탭(지난 실제 답변)을 비슷한 예시 모음에 더함(exampleImport 로 채움) · AI 답 끝 쉼표·줄바꿈 글자(\\n) 정리 · v43: 📦 거래처 등록 — '거래처' 탭(업체명 · 직원별 카톡방 이름 4칸) · '거래처사용' 탭(주문서 올린 날 업체명, 60일치) vendorBook·vendorUse·vendorEdit · 2026-11-25 v42: 🧪 말투 실험 styleLab — 지난 문의·리뷰 글을 지금 AI 규칙(또는 시험 규칙)으로 답변안 만들어 실제 답변과 비교용으로 돌려줌 (시트에 안 씀 · 하루 추천 한도와 따로) · v41: 📋 업무 관리 › 업무 내역 — '업무내역' 탭(자주 하는 업무 + 날짜별 오전·오후 업무·메모) workLoad·workSave·workTemplate·workHistory · v40: 배송기록 — 방금 올린 사진·동영상(_NAS로 칸)도 바로 목록에(⏳ NAS 로 보내는 중) · 확장자로도 영상 판단 · 게시판 AI 답변안에 우리가 실제로 보낸 비슷한 답변을 예시로 · v39: 🗂 기록 보관함 '기록보관' 탭 — 게시판 문의·리뷰 · 상담톡 · 메신저 답장 후보 · 거래처 회신 판독을 평일 5일치만 남기고(더 오래된 줄은 쓸 때마다 지움) logSearch 로 검색 · 피킹시스템 [데이터] 탭에서 봄 · v38: 토스 API 키 요청(tossKey — 수집기 PC 공개키로 잠근 값만, 가져가면 지움) · 수집기 토스 상태(toss · tossOk · tossNote) · v37: 자동 종료 — 글 날짜가 없는 줄(글자 깨짐으로 날짜를 못 읽은 메이크샵 글 등)은 수집 시각으로 판단해, 다시 수집에 안 나오면 종료 · v36: 게시판 수집 업체에 토스 (BOARD_VENDORS · 수집 요청 업체 6곳까지) · v35: 💬 상담톡에 토스쇼핑 문의(채팅방) — chatIngest · chatList platform toss (수집기 PC 웹연결 1.31 이 토스 API 로 읽어 넣음, 읽기만) · v34: 회신 읽기 — 순번 줄마다 그림 속 위치(img · y)도 돌려줌 → 화면이 사진 옆에 판독 숫자를 붙여 보여줌 · v33: 📥 거래처 회신 읽기 — vendorRead(업체가 표시한 주문서 사진 · 메시지 → 순번별 입고 수량, 애매하면 sure:false) · v32: 리포트 요약 결과 표시 = 답변 O · 답변 X · 답변 △(보류) · v31: 리포트 요청 2개를 직원 요청 목록에 넣음(v30 은 '알 수 없는 요청'으로 막힘) · v30: 📊 오늘 CS 리포트 — reportData(오늘 리뷰·문의, 답변 끝난 것까지 + 상담톡) · reportSummary(문의 & 결과를 N줄 제목처럼, AI) · v29 2026-11-13: 💬 상담톡에 에이블리 문의(채팅방) — chatIngest · chatList platform ably · v28 2026-11-12: 메이크샵 글자 깨짐 정리 — 다시 수집되면 상품명도 갱신 · 깨진 글로 만든 AI 답변안은 비우고 다시 추천(채택·등록 전만) · AI 답이 잘려 와도 답변 하나하나로 나눔 · v27: 피킹시스템 맨 위 ★ 공지 메모장(noticeGet · noticeSave — '공지' 탭 한 칸, 먼저 고친 것은 덮어쓰지 않음) · v26: 배송기록 빈 메모 슬롯 선택 지우기(shipMemoDelete — '배송기록 메모_지움' 탭으로 옮김, 되살릴 수 있음) · v25: 메이크샵 Q&A 등 게시판 답변도 자동 등록 요청 받음(웹연결 1.26) · 반품기록 ID 겹침 막음 · v24: 배송기록 메모 칸 늘림(전화번호·매입처 · 상품명·옵션명·자사코드) · 빈 메모 슬롯 · 주문서 찾기용 송장 글자 힌트(shipHints) · v23: 배송기록 메모 기타를 줄마다 · v22: 배송기록 주문별 메모 — 송장 묶음마다 이름·상품코드·수량·기타 ('배송기록 메모' 탭, shipMemoList · shipMemoSave) · v21: 상담톡 보조내용에 상담 상품 카드(사진 주소 · 상품명 · 옵션 · 주문) · v20: 💬 상담톡 — 스마트스토어 톡톡 · 카카오 해피톡 대화를 수집기 PC 가 넣고(chatIngest) 화면이 읽음(chatList), 답변 후보 5개(chatSuggest) · 2026-11-10 v19: 반품기록 메모 — '반품기록' 탭에 카드 메모(retList · retSave, 먼저 고친 것은 덮어쓰지 않음, 삭제는 표시만) · 2026-11-10 v18: 배송기록 업로드 — 화면에서 송장 사진·동영상을 5_배송기록\_NAS로 폴더로 올림 → 사무실 PC 가 NAS [배송기록]으로 옮김(shipUpload: 시트는 드라이브 이어올리기 주소만 만들고 파일은 브라우저가 직접) · 신상품 등록 C열 사진 · 2026-11-10 v17: 신상품 등록 — '업데이트 list' 시트 '업데이트 순서' 탭 읽기·칸 수정·새 줄 추가(newList · newSave · newAdd, 스프레드시트 권한 필요) · 2026-11-10 v16: 배송사진 — 드라이브 '배송사진' 폴더의 송장 사진에서 수신자 이름을 읽어 파일명에 붙임(shipList · shipScan, 드라이브 권한 필요) · 2026-11-10 v15: 옵션 사진 짝짓기 — optionPhotoAi: 자사몰 사진 + 옵션 목록 → AI 가 옵션마다 사진·자리 · 2026-11-09 v14: XX 표시 · v13: 사진 색인 · 2026-11-06 v12: 상품 현황 단종 표시 — '단종' 탭에 셀피아 코드(옵션) 목록 · discList/discSet · 2026-11-06 v11: 원격 로그인 — 수집기 PC 로그인 창 화면을 웹에 보여 주고 웹에서 넣은 퀴즈 정답·클릭을 수집기 PC가 대신 넣음(화면은 10분 임시 보관, 시트에 안 남김) · 2026-11-05 v10: 메이크샵 리뷰 답글 자동 등록 + 리뷰 적립금(실구매금액 × %, 설정은 스크립트 속성 MS_POINT_PCT·MS_POINT_MSG) · 2026-11-05 v9: 메신저 대화창 그림을 AI 가 읽고 답변 후보 (msnSuggest — 그림은 저장 안 함) · 2026-11-04 v8: CS 화면이 열려 있으면 수집기 PC가 3초마다 요청 확인(평소 15초) · 2026-11-03 v7: 수집 결과 넣기를 몰아서 써서 빠르게(잠금 막힘 해소) · 2026-11-02 v6: 간단 비밀번호로 열기 · 2026-10-29 v5: 웹연결 업데이트 요청·상품명 요청 · v4: 로그인·설정·자동 수집·API·IP·파일 목록을 웹에서 · v3: 수집기 PC 처음 설정 상태 표시 · v2: 수집기 PC 연결 — 수집·등록 요청, 리뷰, AI 사용량)
+ * System V3 CS 게시판 답변 시트 (2026-12-21 v48: 📷 신상 사진 등록 — newShotAi(사진 3장 → 옵션·업체) · '신상임시' 탭 newTempList · newTempSave(임시코드 MMDD-순번-[대표코드], 사진은 'V3_신상품 사진' 폴더) · 2026-11-27 v47: 🗄 자사코드 자리 완료 기록 — slotList · slotSave, 새 탭 '자사코드이동' (더하기만) · v46: 💰 메이크샵 리뷰 적립금을 사진 리뷰 · 글 리뷰 따로 (MS_POINT_PCT_PHOTO · MS_POINT_MSG_PHOTO, 리뷰마다 pointFor_) · v45: 💬 상담톡 구역마다 수집기 PC 상태(chatList.status — 톡톡 로그인 필요 · 방 개수 · 토스 연결) · 2026-11-26 v44: ✍ AI 답변 형식을 실제 답변처럼 — 게시판 BOARD_STYLE · 리뷰 REVIEW_RULES 를 지난 실제 답변 631건 형식으로 · '답변예시' 탭(지난 실제 답변)을 비슷한 예시 모음에 더함(exampleImport 로 채움) · AI 답 끝 쉼표·줄바꿈 글자(\\n) 정리 · v43: 📦 거래처 등록 — '거래처' 탭(업체명 · 직원별 카톡방 이름 4칸) · '거래처사용' 탭(주문서 올린 날 업체명, 60일치) vendorBook·vendorUse·vendorEdit · 2026-11-25 v42: 🧪 말투 실험 styleLab — 지난 문의·리뷰 글을 지금 AI 규칙(또는 시험 규칙)으로 답변안 만들어 실제 답변과 비교용으로 돌려줌 (시트에 안 씀 · 하루 추천 한도와 따로) · v41: 📋 업무 관리 › 업무 내역 — '업무내역' 탭(자주 하는 업무 + 날짜별 오전·오후 업무·메모) workLoad·workSave·workTemplate·workHistory · v40: 배송기록 — 방금 올린 사진·동영상(_NAS로 칸)도 바로 목록에(⏳ NAS 로 보내는 중) · 확장자로도 영상 판단 · 게시판 AI 답변안에 우리가 실제로 보낸 비슷한 답변을 예시로 · v39: 🗂 기록 보관함 '기록보관' 탭 — 게시판 문의·리뷰 · 상담톡 · 메신저 답장 후보 · 거래처 회신 판독을 평일 5일치만 남기고(더 오래된 줄은 쓸 때마다 지움) logSearch 로 검색 · 피킹시스템 [데이터] 탭에서 봄 · v38: 토스 API 키 요청(tossKey — 수집기 PC 공개키로 잠근 값만, 가져가면 지움) · 수집기 토스 상태(toss · tossOk · tossNote) · v37: 자동 종료 — 글 날짜가 없는 줄(글자 깨짐으로 날짜를 못 읽은 메이크샵 글 등)은 수집 시각으로 판단해, 다시 수집에 안 나오면 종료 · v36: 게시판 수집 업체에 토스 (BOARD_VENDORS · 수집 요청 업체 6곳까지) · v35: 💬 상담톡에 토스쇼핑 문의(채팅방) — chatIngest · chatList platform toss (수집기 PC 웹연결 1.31 이 토스 API 로 읽어 넣음, 읽기만) · v34: 회신 읽기 — 순번 줄마다 그림 속 위치(img · y)도 돌려줌 → 화면이 사진 옆에 판독 숫자를 붙여 보여줌 · v33: 📥 거래처 회신 읽기 — vendorRead(업체가 표시한 주문서 사진 · 메시지 → 순번별 입고 수량, 애매하면 sure:false) · v32: 리포트 요약 결과 표시 = 답변 O · 답변 X · 답변 △(보류) · v31: 리포트 요청 2개를 직원 요청 목록에 넣음(v30 은 '알 수 없는 요청'으로 막힘) · v30: 📊 오늘 CS 리포트 — reportData(오늘 리뷰·문의, 답변 끝난 것까지 + 상담톡) · reportSummary(문의 & 결과를 N줄 제목처럼, AI) · v29 2026-11-13: 💬 상담톡에 에이블리 문의(채팅방) — chatIngest · chatList platform ably · v28 2026-11-12: 메이크샵 글자 깨짐 정리 — 다시 수집되면 상품명도 갱신 · 깨진 글로 만든 AI 답변안은 비우고 다시 추천(채택·등록 전만) · AI 답이 잘려 와도 답변 하나하나로 나눔 · v27: 피킹시스템 맨 위 ★ 공지 메모장(noticeGet · noticeSave — '공지' 탭 한 칸, 먼저 고친 것은 덮어쓰지 않음) · v26: 배송기록 빈 메모 슬롯 선택 지우기(shipMemoDelete — '배송기록 메모_지움' 탭으로 옮김, 되살릴 수 있음) · v25: 메이크샵 Q&A 등 게시판 답변도 자동 등록 요청 받음(웹연결 1.26) · 반품기록 ID 겹침 막음 · v24: 배송기록 메모 칸 늘림(전화번호·매입처 · 상품명·옵션명·자사코드) · 빈 메모 슬롯 · 주문서 찾기용 송장 글자 힌트(shipHints) · v23: 배송기록 메모 기타를 줄마다 · v22: 배송기록 주문별 메모 — 송장 묶음마다 이름·상품코드·수량·기타 ('배송기록 메모' 탭, shipMemoList · shipMemoSave) · v21: 상담톡 보조내용에 상담 상품 카드(사진 주소 · 상품명 · 옵션 · 주문) · v20: 💬 상담톡 — 스마트스토어 톡톡 · 카카오 해피톡 대화를 수집기 PC 가 넣고(chatIngest) 화면이 읽음(chatList), 답변 후보 5개(chatSuggest) · 2026-11-10 v19: 반품기록 메모 — '반품기록' 탭에 카드 메모(retList · retSave, 먼저 고친 것은 덮어쓰지 않음, 삭제는 표시만) · 2026-11-10 v18: 배송기록 업로드 — 화면에서 송장 사진·동영상을 5_배송기록\_NAS로 폴더로 올림 → 사무실 PC 가 NAS [배송기록]으로 옮김(shipUpload: 시트는 드라이브 이어올리기 주소만 만들고 파일은 브라우저가 직접) · 신상품 등록 C열 사진 · 2026-11-10 v17: 신상품 등록 — '업데이트 list' 시트 '업데이트 순서' 탭 읽기·칸 수정·새 줄 추가(newList · newSave · newAdd, 스프레드시트 권한 필요) · 2026-11-10 v16: 배송사진 — 드라이브 '배송사진' 폴더의 송장 사진에서 수신자 이름을 읽어 파일명에 붙임(shipList · shipScan, 드라이브 권한 필요) · 2026-11-10 v15: 옵션 사진 짝짓기 — optionPhotoAi: 자사몰 사진 + 옵션 목록 → AI 가 옵션마다 사진·자리 · 2026-11-09 v14: XX 표시 · v13: 사진 색인 · 2026-11-06 v12: 상품 현황 단종 표시 — '단종' 탭에 셀피아 코드(옵션) 목록 · discList/discSet · 2026-11-06 v11: 원격 로그인 — 수집기 PC 로그인 창 화면을 웹에 보여 주고 웹에서 넣은 퀴즈 정답·클릭을 수집기 PC가 대신 넣음(화면은 10분 임시 보관, 시트에 안 남김) · 2026-11-05 v10: 메이크샵 리뷰 답글 자동 등록 + 리뷰 적립금(실구매금액 × %, 설정은 스크립트 속성 MS_POINT_PCT·MS_POINT_MSG) · 2026-11-05 v9: 메신저 대화창 그림을 AI 가 읽고 답변 후보 (msnSuggest — 그림은 저장 안 함) · 2026-11-04 v8: CS 화면이 열려 있으면 수집기 PC가 3초마다 요청 확인(평소 15초) · 2026-11-03 v7: 수집 결과 넣기를 몰아서 써서 빠르게(잠금 막힘 해소) · 2026-11-02 v6: 간단 비밀번호로 열기 · 2026-10-29 v5: 웹연결 업데이트 요청·상품명 요청 · v4: 로그인·설정·자동 수집·API·IP·파일 목록을 웹에서 · v3: 수집기 PC 처음 설정 상태 표시 · v2: 수집기 PC 연결 — 수집·등록 요청, 리뷰, AI 사용량)
  * G1 CS 수집기가 모은 문의·리뷰를 이 시트에 모으고, System V3 CS 관리 화면(브라우저)에서
  * 답변안 A~J 중에서 고르고·고치고·보류합니다. AI 추천(답변 후보 10개)도 여기서 대신 부릅니다.
  * 수집기 PC의 연결 프로그램(g1_v3_link.py)이 여기서 요청을 가져가 수집·등록하고 결과를 돌려줍니다.
@@ -253,7 +253,7 @@ function unlock_(body) {
 function route_(body) {
   var action = String(body.action || '');
   if (action === 'unlock') return withLock_(function () { return unlock_(body); });
-  var staff = ['list', 'save', 'suggest', 'request', 'cancel', 'usage', 'name', 'msnSuggest', 'point', 'loginShotGet', 'loginAnswer', 'discList', 'discSet', 'photoIndexBegin', 'photoIndexPut', 'photoIndexCommit', 'photoAi', 'xxList', 'xxSet', 'optionPhotoAi', 'shipList', 'shipScan', 'shipUpload', 'newList', 'newPics', 'newSave', 'newAdd', 'retList', 'retSave', 'chatList', 'chatSuggest', 'shipMemoList', 'shipMemoSave', 'shipHints', 'shipMemoDelete', 'noticeGet', 'noticeSave', 'reportData', 'reportSummary', 'vendorRead', 'logSearch', 'workLoad', 'workSave', 'workTemplate', 'workHistory', 'styleLab', 'vendorBook', 'vendorUse', 'vendorEdit', 'slotList', 'slotSave', 'exampleImport'];
+  var staff = ['list', 'save', 'suggest', 'request', 'cancel', 'usage', 'name', 'msnSuggest', 'point', 'loginShotGet', 'loginAnswer', 'discList', 'discSet', 'photoIndexBegin', 'photoIndexPut', 'photoIndexCommit', 'photoAi', 'xxList', 'xxSet', 'optionPhotoAi', 'shipList', 'shipScan', 'shipUpload', 'newList', 'newPics', 'newSave', 'newAdd', 'retList', 'retSave', 'chatList', 'chatSuggest', 'shipMemoList', 'shipMemoSave', 'shipHints', 'shipMemoDelete', 'noticeGet', 'noticeSave', 'reportData', 'reportSummary', 'vendorRead', 'logSearch', 'workLoad', 'workSave', 'workTemplate', 'workHistory', 'styleLab', 'vendorBook', 'vendorUse', 'vendorEdit', 'slotList', 'slotSave', 'exampleImport', 'newShotAi', 'newTempList', 'newTempSave'];
   var collector = ['ingest', 'close', 'poll', 'finish', 'progress', 'selfJob', 'loginShot', 'chatIngest'];
   if (staff.indexOf(action) >= 0) {
     if (!sameToken_(body.token, prop_('BOARD_TOKEN'))) return { ok: false, denied: true, error: '비밀번호가 맞지 않습니다.' };
@@ -311,6 +311,9 @@ function route_(body) {
   if (action === 'newAdd') return withLock_(function () { return updAdd_(body); });
   if (action === 'xxList') return xxList_();
   if (action === 'xxSet') return withLock_(function () { return xxSet_(body); });
+  if (action === 'newShotAi') return newShotAi_(body);                                     // 12-21 v48 신상 사진 등록
+  if (action === 'newTempList') return newTempList_();
+  if (action === 'newTempSave') return withLock_(function () { return newTempSave_(body); });
   if (action === 'slotList') return slotList_();                                            // 11-27 자사코드 자리 — 완료한 이동 기록
   if (action === 'slotSave') return withLock_(function () { return slotSave_(body); });
   if (action === 'loginShotGet') return loginShotGet_(body);
@@ -3315,3 +3318,137 @@ function vendorEdit_(body) {
   return out;
 }
 
+
+
+// ---------- v48 신상 사진 등록 (2026-12-21) — V3 주문/상품 › 상품등록 › 신상품 등록 맨 위 [📷 사진 촬영] ----------
+//  · newShotAi: 사진 3장 → AI 가 옵션 종류·갯수 · 업체명(사진에 보이면) · 상품 설명 → 사람이 화면에서 확인·수정
+//  · newTempList · newTempSave: CS 시트 '신상임시' 탭 (V3 안에서만 쓰는 임시 정보)
+//    임시코드 = 입고날짜(MMDD) - 그날 순번(2자리) - [셀피아 대표코드]  예) 1221-01-[54321]
+//  · 사진: 드라이브 'V3_신상품 사진' 폴더(신상품 등록 C열 사진과 같은 폴더)에 '임시_임시코드_n.jpg' — 화면은 lh3 주소로 봄
+//  · 줄은 지우지 않음 · 먼저 고친 사람 것을 덮어쓰지 않음(버전)
+var NEWTMP_SHEET = '신상임시';
+var NEWTMP_HEADER = ['임시코드', '입고일', '순번', '대표코드', '업체', '상품명', '옵션', '사진', '추가', '시트줄', '셀피아요청', '만든이', '만든시각', '고친이', '고친시각', '버전'];
+function newTmpSheet_() {
+  var book = book_();
+  var sheet = book.getSheetByName(NEWTMP_SHEET);
+  if (!sheet) {
+    sheet = book.insertSheet(NEWTMP_SHEET);
+    sheet.getRange(1, 1, 1, NEWTMP_HEADER.length).setValues([NEWTMP_HEADER]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+function newTmpRow_(r, v) {
+  var at = function (x) { return x instanceof Date ? Utilities.formatDate(x, 'Asia/Seoul', 'yyyy-MM-dd HH:mm') : plain_(x); };
+  return {
+    r: r, code: plain_(v[0]), day: v[1] instanceof Date ? Utilities.formatDate(v[1], 'Asia/Seoul', 'yyyy-MM-dd') : plain_(v[1]),
+    seq: Number(v[2]) || 0, rep: plain_(v[3]), vendor: plain_(v[4]), name: plain_(v[5]),
+    options: parse_(plain_(v[6]), []), photos: String(plain_(v[7]) || '').split(',').filter(Boolean),
+    extra: parse_(plain_(v[8]), {}), sheetRow: plain_(v[9]), sellpia: plain_(v[10]),
+    by: plain_(v[11]), at: at(v[12]), editBy: plain_(v[13]), editAt: at(v[14]), ver: Number(v[15]) || 0,
+  };
+}
+function newTempList_() {
+  var sheet = newTmpSheet_();
+  var n = sheet.getLastRow() - 1;
+  var vals = n > 0 ? sheet.getRange(2, 1, n, NEWTMP_HEADER.length).getValues() : [];
+  var rows = [];
+  vals.forEach(function (v, i) { if (plain_(v[0])) rows.push(newTmpRow_(i + 2, v)); });
+  return { ok: true, rows: rows };
+}
+function newTmpJson_(value, limit) {
+  var text = JSON.stringify(value == null ? null : value);
+  if (text.length > limit) throw new Error('내용이 너무 깁니다');
+  return text;
+}
+function newTempSave_(body) {
+  var sheet = newTmpSheet_();
+  var who = plain_(clean_(body.editor, 40)), now = new Date();
+  var opts = (Array.isArray(body.options) ? body.options : []).slice(0, 80).map(function (o) {
+    return { name: plain_(clean_(o && o.name, 80)), code: plain_(clean_(o && o.code, 40)), note: plain_(clean_(o && o.note, 120)) };
+  });
+  var extra = body.extra && typeof body.extra === 'object' ? body.extra : {};
+  var rep = plain_(clean_(body.rep, 20)).replace(/[^0-9A-Za-z_-]/g, '');
+  var vendor = plain_(clean_(body.vendor, 60)), name = plain_(clean_(body.name, 120));
+  if (body.code) {                                                    // 고치기
+    var list = newTempList_().rows;
+    var row = null;
+    for (var i = 0; i < list.length; i++) if (list[i].code === String(body.code)) { row = list[i]; break; }
+    if (!row) return { ok: false, error: '임시코드를 찾지 못했습니다: ' + body.code };
+    if (Number(body.ver) !== row.ver) return { ok: false, conflict: true, row: row, error: '다른 곳에서 먼저 고쳤습니다 — 새로 불러온 내용을 확인해 주세요' };
+    var r = row.r;
+    var patch = {};
+    if (body.vendor !== undefined) patch[5] = vendor;
+    if (body.name !== undefined) patch[6] = name;
+    if (body.options !== undefined) patch[7] = newTmpJson_(opts, 40000);
+    if (body.extra !== undefined) patch[9] = newTmpJson_(extra, 40000);
+    if (body.sheetRow !== undefined) patch[10] = plain_(clean_(body.sheetRow, 40));
+    if (body.sellpia !== undefined) patch[11] = plain_(clean_(body.sellpia, 60));
+    Object.keys(patch).forEach(function (c) { sheet.getRange(r, Number(c)).setValue(patch[c]); });
+    sheet.getRange(r, 14, 1, 3).setValues([[who, now, row.ver + 1]]);
+    return { ok: true, row: newTmpRow_(r, sheet.getRange(r, 1, 1, NEWTMP_HEADER.length).getValues()[0]) };
+  }
+  // 새로 만들기 — 입고날짜의 다음 순번
+  if (!rep) return { ok: false, error: '셀피아 대표코드가 없습니다' };
+  var day = /^\d{4}-\d{2}-\d{2}$/.test(String(body.day || '')) ? String(body.day) : Utilities.formatDate(now, 'Asia/Seoul', 'yyyy-MM-dd');
+  var rows = newTempList_().rows;
+  var seq = 1;
+  rows.forEach(function (x) { if (x.day === day && x.seq >= seq) seq = x.seq + 1; });
+  var code = day.slice(5, 7) + day.slice(8, 10) + '-' + (seq < 10 ? '0' : '') + seq + '-[' + rep + ']';
+  var ids = [];
+  var folder = null;
+  (Array.isArray(body.photos) ? body.photos : []).slice(0, 3).forEach(function (p, k) {
+    var data = String(p || '').replace(/^data:image\/\w+;base64,/, '');
+    if (!/^[A-Za-z0-9+\/=]{100,}$/.test(data) || data.length > 2000000) return;
+    folder = folder || updPicFolder_();
+    var file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(data), 'image/jpeg', '임시_' + code + '_' + (k + 1) + '.jpg'));
+    ids.push(file.getId());
+  });
+  sheet.appendRow(["'" + code, day, seq, "'" + rep, vendor, name, newTmpJson_(opts, 40000), ids.join(','), newTmpJson_(extra, 40000), '', '', who, now, who, now, 1]);
+  var last = sheet.getLastRow();
+  return { ok: true, row: newTmpRow_(last, sheet.getRange(last, 1, 1, NEWTMP_HEADER.length).getValues()[0]) };
+}
+function newShotAi_(body) {
+  var apiKey = prop_('CLAUDE_KEY');
+  if (!apiKey) return { ok: false, error: 'AI 키가 없습니다 — 스크립트 속성 CLAUDE_KEY 등록 필요' };
+  var images = (Array.isArray(body.images) ? body.images : []).slice(0, 3).map(function (p) { return String(p || '').replace(/^data:image\/\w+;base64,/, ''); })
+    .filter(function (d) { return /^[A-Za-z0-9+\/=]{100,}$/.test(d) && d.length <= 1600000; });
+  if (!images.length) return { ok: false, error: '사진이 없습니다' };
+  var vendors = (Array.isArray(body.vendors) ? body.vendors : []).slice(0, 400).map(function (v) { return plain_(clean_(v, 40)); }).filter(Boolean);
+  var reserved = withLock_(function () { return reserveAi_(1); });
+  if (!reserved.allow) return { ok: false, error: '오늘 AI 사용 한도(' + reserved.limit + '회)를 다 썼습니다.' };
+  var content = [];
+  images.forEach(function (d, i) {
+    content.push({ type: 'text', text: '[사진 ' + (i + 1) + ']' });
+    content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } });
+  });
+  content.push({ type: 'text', text: '위 사진들은 새로 들어온 상품 하나의 샘플입니다(같은 상품의 여러 옵션).\n'
+    + '1) 옵션 종류를 모두 찾아 순서대로 적어 주세요 — 색·모양·크기·각인 등 옵션을 구분하는 차이로 이름을 짓고(예: 실버 / 골드 / 로즈골드, 3mm / 4mm), 겹치지 않게.\n'
+    + '2) 사진에 업체명(태그·포장·라벨·명함·스티커의 글자)이 보이면 그 글자를 vendor_text 에 그대로. 안 보이면 빈칸.\n'
+    + (vendors.length ? '3) 아래 거래처 목록 중 vendor_text 와 같은 곳이 있으면 vendor 에 목록 이름 그대로 (확실하지 않으면 빈칸): ' + vendors.join(' | ') + '\n' : '')
+    + '4) 상품을 짧게 설명하는 한국어 이름(예: 써지컬 큐빅 하트 링피어싱)을 product 에.' });
+  var model = prop_('NEWSHOT_MODEL') || 'claude-sonnet-5-5';
+  var payload = {
+    model: model, max_tokens: 900,
+    system: '당신은 피어싱·귀걸이·반지 등 액세서리 쇼핑몰의 신상품 입고 담당입니다. 사진을 꼼꼼히 보고 옵션을 셉니다. 출력은 JSON 하나만, 설명 없이: {"options":[{"name":"옵션 이름","note":"근거 한 줄(어느 사진·어디)"}],"count":옵션 수,"sure":true|false,"vendor_text":"사진 속 업체 글자","vendor":"거래처 목록 이름 또는 빈칸","product":"상품 이름","memo":"사람이 확인할 점(겹쳐 보이는 옵션·잘린 사진 등) 한두 줄"}',
+    messages: [{ role: 'user', content: content }],
+  };
+  var response = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify(payload),
+  });
+  if (response.getResponseCode() !== 200) return { ok: false, error: 'AI 응답 오류 (' + response.getResponseCode() + ')' };
+  var data = parse_(response.getContentText(), {});
+  var text = '';
+  (Array.isArray(data.content) ? data.content : []).forEach(function (c) { if (c && c.type === 'text') text += c.text; });
+  recordUsage_(data.usage, model, '신상사진');
+  var m = /\{[\s\S]*\}/.exec(text);
+  var out = parse_(m ? m[0] : '', {});
+  var options = (Array.isArray(out.options) ? out.options : []).slice(0, 60).map(function (o) {
+    return { name: plain_(clean_(o && o.name, 60)), note: plain_(clean_(o && o.note, 120)) };
+  }).filter(function (o) { return o.name; });
+  var vendor = plain_(clean_(out.vendor, 40));
+  if (vendor && vendors.indexOf(vendor) < 0) vendor = '';
+  return { ok: true, options: options, sure: out.sure === true, vendorText: plain_(clean_(out.vendor_text, 60)), vendor: vendor,
+    product: plain_(clean_(out.product, 80)), memo: plain_(clean_(out.memo, 200)) };
+}

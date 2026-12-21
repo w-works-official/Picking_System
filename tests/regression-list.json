@@ -114,5 +114,6 @@
   "inspHeadTune.mock.test.mjs",
   "xlsBiff8.mock.test.mjs",
   "sellpiaSnapshot.db.test.mjs",
-  "giftRules.mock.test.mjs"
+  "giftRules.mock.test.mjs",
+  "newShot.mock.test.mjs"
 ]

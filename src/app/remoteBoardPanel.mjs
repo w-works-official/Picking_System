@@ -108,6 +108,8 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
     const code = esc(job["작업코드"]);
     const busy = state.busyCodes.has(job["작업코드"]) ? "disabled" : "";
     if (kind === "title") return "";
+    // 12-21 사장님: A_2 사진 촬영(하위사진·그룹사진)은 V3 안에서 바로 촬영 — 보드와 같은 화면 (보드도 그대로 씀)
+    if (kind === "board" && ["하위사진", "그룹사진"].includes(String(job["파라미터"] ?? "").trim())) return `<button type="button" class="rb-btn" data-remote-cam="${code}">적용</button>`;
     if (kind === "board") return `<a class="rb-btn" href="${REMOTE_BOARD_PAGE}" target="_blank" rel="noopener" title="카메라·사진이 필요한 작업이라 원격 실행 보드에서 엽니다">보드에서</a>`;
     if (kind === "mock") return `<button type="button" class="rb-btn" data-remote-mock="${code}">적용</button>`;
     return `<button type="button" class="rb-btn" data-remote-run="${code}" ${busy}>적용</button>`;
@@ -203,6 +205,7 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
       state.jobs = Array.isArray(res.jobs) ? res.jobs : [];
       state.runners = res.runners || {};
       state.user = res.user || "";
+      state.guide = res.guide_panels || null;
       state.loaded = true;
       await refreshQueue();
     } catch (error) {
@@ -263,6 +266,13 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
     if (openBtn) {   // 전용 링크(v3open:) — 등록된 PC 에서는 탐색기가 바로 열림
       const link = String(openBtn.dataset.remoteOpenlink || "");
       if (/^v3open:[BC]$/.test(link)) { window.location.href = link; toast("폴더를 엽니다 — 크롬이 물으면 [항상 허용] · 안 열리면 이 PC 에 링크 등록이 필요합니다"); }
+      return;
+    }
+    const camBtn = target.closest("[data-remote-cam]");
+    if (camBtn) {   // 12-21 A_2 사진 촬영 — 보드와 같은 촬영 화면(직통 · 매대 글자 · SEND)
+      import("./stockCamera.mjs?v=20261221-cam1")
+        .then(({ openStockCamera }) => openStockCamera({ document, window, api, token: state.token, guide: state.guide, onDone: () => { void refreshQueue(); } }))
+        .catch((error) => toast(`촬영 화면을 열지 못했습니다: ${error?.message || error}`));
       return;
     }
     const runBtn = target.closest("[data-remote-run]");

@@ -158,3 +158,12 @@ console.log("remoteBoard.mock.test: OK");
   assert.equal(remoteOpenLink({ "작업코드": "PO_A" }), "");
   console.log("remoteBoard 폴더 열기 링크: OK");
 }
+
+// 12-21 A_2 사진 촬영은 V3 안에서 바로 (보드 촬영 화면을 옮긴 stockCamera.mjs) — 보드도 그대로
+{
+  const fsx = await import("node:fs");
+  const panel = fsx.readFileSync(new URL("../src/app/remoteBoardPanel.mjs", import.meta.url), "utf8");
+  const cam = fsx.readFileSync(new URL("../src/app/stockCamera.mjs", import.meta.url), "utf8");
+  if (!/data-remote-cam=/.test(panel) || !/stockCamera\.mjs/.test(panel)) throw new Error("V3 촬영 버튼 연결 없음");
+  for (const key of ["const PANELS = ['AB'", "MIN_SHOTS = 4", "BLUR_MIN = 1000", "async function directSend", "X-Token"]) if (!cam.includes(key)) throw new Error("촬영 화면 원문 누락: " + key);
+}

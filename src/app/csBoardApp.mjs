@@ -1458,6 +1458,10 @@ export function createCsBoardApp({ document, window, endpoint = CS_BOARD_ENDPOIN
     import("./csDailyReportPanel.mjs?v=20261125-nomsn1")
       .then((m) => { report = m.mountDailyReport({ document, window, root: $("[data-report-box]"), post: postRaw, isLive: () => state.connected && !state.sample, storage: (() => { try { return window.localStorage; } catch { return null; } })() }) || {}; })
       .catch((error) => { report = null; toast(`오늘 CS 리포트 화면을 불러오지 못했습니다: ${error?.message || error}`); });
+    // 12-22 🧠 말투 학습 (시트 v49)
+    import("./csLearnPanel.mjs?v=20261222-learn1")
+      .then((m) => m.mountCsLearn({ root: $("[data-learn-box]"), post: postRaw, isLive: () => state.connected && !state.sample }))
+      .catch(() => { /* 학습 칸 없이 */ });
   }
   async function postRaw(body) {
     const response = await doFetch(state.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...body, token: state.token }) });

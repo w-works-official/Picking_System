@@ -1,7 +1,7 @@
 /**
  * (v17 부터 'OnlyCurrentDoc' 표시 없음 — 신상품 등록이 '업데이트 list' 시트를 읽고 쓰기 때문. 다른 시트는 정해진 ID 하나만 엽니다)
  *
- * System V3 CS 게시판 답변 시트 (2026-12-21 v48: 📷 신상 사진 등록 — newShotAi(사진 3장 → 옵션·업체) · '신상임시' 탭 newTempList · newTempSave(임시코드 MMDD-순번-[대표코드], 사진은 'V3_신상품 사진' 폴더) · 2026-11-27 v47: 🗄 자사코드 자리 완료 기록 — slotList · slotSave, 새 탭 '자사코드이동' (더하기만) · v46: 💰 메이크샵 리뷰 적립금을 사진 리뷰 · 글 리뷰 따로 (MS_POINT_PCT_PHOTO · MS_POINT_MSG_PHOTO, 리뷰마다 pointFor_) · v45: 💬 상담톡 구역마다 수집기 PC 상태(chatList.status — 톡톡 로그인 필요 · 방 개수 · 토스 연결) · 2026-11-26 v44: ✍ AI 답변 형식을 실제 답변처럼 — 게시판 BOARD_STYLE · 리뷰 REVIEW_RULES 를 지난 실제 답변 631건 형식으로 · '답변예시' 탭(지난 실제 답변)을 비슷한 예시 모음에 더함(exampleImport 로 채움) · AI 답 끝 쉼표·줄바꿈 글자(\\n) 정리 · v43: 📦 거래처 등록 — '거래처' 탭(업체명 · 직원별 카톡방 이름 4칸) · '거래처사용' 탭(주문서 올린 날 업체명, 60일치) vendorBook·vendorUse·vendorEdit · 2026-11-25 v42: 🧪 말투 실험 styleLab — 지난 문의·리뷰 글을 지금 AI 규칙(또는 시험 규칙)으로 답변안 만들어 실제 답변과 비교용으로 돌려줌 (시트에 안 씀 · 하루 추천 한도와 따로) · v41: 📋 업무 관리 › 업무 내역 — '업무내역' 탭(자주 하는 업무 + 날짜별 오전·오후 업무·메모) workLoad·workSave·workTemplate·workHistory · v40: 배송기록 — 방금 올린 사진·동영상(_NAS로 칸)도 바로 목록에(⏳ NAS 로 보내는 중) · 확장자로도 영상 판단 · 게시판 AI 답변안에 우리가 실제로 보낸 비슷한 답변을 예시로 · v39: 🗂 기록 보관함 '기록보관' 탭 — 게시판 문의·리뷰 · 상담톡 · 메신저 답장 후보 · 거래처 회신 판독을 평일 5일치만 남기고(더 오래된 줄은 쓸 때마다 지움) logSearch 로 검색 · 피킹시스템 [데이터] 탭에서 봄 · v38: 토스 API 키 요청(tossKey — 수집기 PC 공개키로 잠근 값만, 가져가면 지움) · 수집기 토스 상태(toss · tossOk · tossNote) · v37: 자동 종료 — 글 날짜가 없는 줄(글자 깨짐으로 날짜를 못 읽은 메이크샵 글 등)은 수집 시각으로 판단해, 다시 수집에 안 나오면 종료 · v36: 게시판 수집 업체에 토스 (BOARD_VENDORS · 수집 요청 업체 6곳까지) · v35: 💬 상담톡에 토스쇼핑 문의(채팅방) — chatIngest · chatList platform toss (수집기 PC 웹연결 1.31 이 토스 API 로 읽어 넣음, 읽기만) · v34: 회신 읽기 — 순번 줄마다 그림 속 위치(img · y)도 돌려줌 → 화면이 사진 옆에 판독 숫자를 붙여 보여줌 · v33: 📥 거래처 회신 읽기 — vendorRead(업체가 표시한 주문서 사진 · 메시지 → 순번별 입고 수량, 애매하면 sure:false) · v32: 리포트 요약 결과 표시 = 답변 O · 답변 X · 답변 △(보류) · v31: 리포트 요청 2개를 직원 요청 목록에 넣음(v30 은 '알 수 없는 요청'으로 막힘) · v30: 📊 오늘 CS 리포트 — reportData(오늘 리뷰·문의, 답변 끝난 것까지 + 상담톡) · reportSummary(문의 & 결과를 N줄 제목처럼, AI) · v29 2026-11-13: 💬 상담톡에 에이블리 문의(채팅방) — chatIngest · chatList platform ably · v28 2026-11-12: 메이크샵 글자 깨짐 정리 — 다시 수집되면 상품명도 갱신 · 깨진 글로 만든 AI 답변안은 비우고 다시 추천(채택·등록 전만) · AI 답이 잘려 와도 답변 하나하나로 나눔 · v27: 피킹시스템 맨 위 ★ 공지 메모장(noticeGet · noticeSave — '공지' 탭 한 칸, 먼저 고친 것은 덮어쓰지 않음) · v26: 배송기록 빈 메모 슬롯 선택 지우기(shipMemoDelete — '배송기록 메모_지움' 탭으로 옮김, 되살릴 수 있음) · v25: 메이크샵 Q&A 등 게시판 답변도 자동 등록 요청 받음(웹연결 1.26) · 반품기록 ID 겹침 막음 · v24: 배송기록 메모 칸 늘림(전화번호·매입처 · 상품명·옵션명·자사코드) · 빈 메모 슬롯 · 주문서 찾기용 송장 글자 힌트(shipHints) · v23: 배송기록 메모 기타를 줄마다 · v22: 배송기록 주문별 메모 — 송장 묶음마다 이름·상품코드·수량·기타 ('배송기록 메모' 탭, shipMemoList · shipMemoSave) · v21: 상담톡 보조내용에 상담 상품 카드(사진 주소 · 상품명 · 옵션 · 주문) · v20: 💬 상담톡 — 스마트스토어 톡톡 · 카카오 해피톡 대화를 수집기 PC 가 넣고(chatIngest) 화면이 읽음(chatList), 답변 후보 5개(chatSuggest) · 2026-11-10 v19: 반품기록 메모 — '반품기록' 탭에 카드 메모(retList · retSave, 먼저 고친 것은 덮어쓰지 않음, 삭제는 표시만) · 2026-11-10 v18: 배송기록 업로드 — 화면에서 송장 사진·동영상을 5_배송기록\_NAS로 폴더로 올림 → 사무실 PC 가 NAS [배송기록]으로 옮김(shipUpload: 시트는 드라이브 이어올리기 주소만 만들고 파일은 브라우저가 직접) · 신상품 등록 C열 사진 · 2026-11-10 v17: 신상품 등록 — '업데이트 list' 시트 '업데이트 순서' 탭 읽기·칸 수정·새 줄 추가(newList · newSave · newAdd, 스프레드시트 권한 필요) · 2026-11-10 v16: 배송사진 — 드라이브 '배송사진' 폴더의 송장 사진에서 수신자 이름을 읽어 파일명에 붙임(shipList · shipScan, 드라이브 권한 필요) · 2026-11-10 v15: 옵션 사진 짝짓기 — optionPhotoAi: 자사몰 사진 + 옵션 목록 → AI 가 옵션마다 사진·자리 · 2026-11-09 v14: XX 표시 · v13: 사진 색인 · 2026-11-06 v12: 상품 현황 단종 표시 — '단종' 탭에 셀피아 코드(옵션) 목록 · discList/discSet · 2026-11-06 v11: 원격 로그인 — 수집기 PC 로그인 창 화면을 웹에 보여 주고 웹에서 넣은 퀴즈 정답·클릭을 수집기 PC가 대신 넣음(화면은 10분 임시 보관, 시트에 안 남김) · 2026-11-05 v10: 메이크샵 리뷰 답글 자동 등록 + 리뷰 적립금(실구매금액 × %, 설정은 스크립트 속성 MS_POINT_PCT·MS_POINT_MSG) · 2026-11-05 v9: 메신저 대화창 그림을 AI 가 읽고 답변 후보 (msnSuggest — 그림은 저장 안 함) · 2026-11-04 v8: CS 화면이 열려 있으면 수집기 PC가 3초마다 요청 확인(평소 15초) · 2026-11-03 v7: 수집 결과 넣기를 몰아서 써서 빠르게(잠금 막힘 해소) · 2026-11-02 v6: 간단 비밀번호로 열기 · 2026-10-29 v5: 웹연결 업데이트 요청·상품명 요청 · v4: 로그인·설정·자동 수집·API·IP·파일 목록을 웹에서 · v3: 수집기 PC 처음 설정 상태 표시 · v2: 수집기 PC 연결 — 수집·등록 요청, 리뷰, AI 사용량)
+ * System V3 CS 게시판 답변 시트 (2026-12-22 v49: 🧠 CS 대화 DB · 말투 학습 — 'CS대화DB' 탭(실제 보낸 답·상담톡 대화 짝, 지우지 않음) · 매일 21시 이후 하루 한 번 '말투학습' 탭에 규칙 갱신 → 게시판·상담톡·메신저 답변 제안에 붙임 · learnStatus · learnNow · 상담톡 후보에도 지난 실제 대응 예시 · 2026-12-21 v48: 📷 신상 사진 등록 — newShotAi(사진 3장 → 옵션·업체) · '신상임시' 탭 newTempList · newTempSave(임시코드 MMDD-순번-[대표코드], 사진은 'V3_신상품 사진' 폴더) · 2026-11-27 v47: 🗄 자사코드 자리 완료 기록 — slotList · slotSave, 새 탭 '자사코드이동' (더하기만) · v46: 💰 메이크샵 리뷰 적립금을 사진 리뷰 · 글 리뷰 따로 (MS_POINT_PCT_PHOTO · MS_POINT_MSG_PHOTO, 리뷰마다 pointFor_) · v45: 💬 상담톡 구역마다 수집기 PC 상태(chatList.status — 톡톡 로그인 필요 · 방 개수 · 토스 연결) · 2026-11-26 v44: ✍ AI 답변 형식을 실제 답변처럼 — 게시판 BOARD_STYLE · 리뷰 REVIEW_RULES 를 지난 실제 답변 631건 형식으로 · '답변예시' 탭(지난 실제 답변)을 비슷한 예시 모음에 더함(exampleImport 로 채움) · AI 답 끝 쉼표·줄바꿈 글자(\\n) 정리 · v43: 📦 거래처 등록 — '거래처' 탭(업체명 · 직원별 카톡방 이름 4칸) · '거래처사용' 탭(주문서 올린 날 업체명, 60일치) vendorBook·vendorUse·vendorEdit · 2026-11-25 v42: 🧪 말투 실험 styleLab — 지난 문의·리뷰 글을 지금 AI 규칙(또는 시험 규칙)으로 답변안 만들어 실제 답변과 비교용으로 돌려줌 (시트에 안 씀 · 하루 추천 한도와 따로) · v41: 📋 업무 관리 › 업무 내역 — '업무내역' 탭(자주 하는 업무 + 날짜별 오전·오후 업무·메모) workLoad·workSave·workTemplate·workHistory · v40: 배송기록 — 방금 올린 사진·동영상(_NAS로 칸)도 바로 목록에(⏳ NAS 로 보내는 중) · 확장자로도 영상 판단 · 게시판 AI 답변안에 우리가 실제로 보낸 비슷한 답변을 예시로 · v39: 🗂 기록 보관함 '기록보관' 탭 — 게시판 문의·리뷰 · 상담톡 · 메신저 답장 후보 · 거래처 회신 판독을 평일 5일치만 남기고(더 오래된 줄은 쓸 때마다 지움) logSearch 로 검색 · 피킹시스템 [데이터] 탭에서 봄 · v38: 토스 API 키 요청(tossKey — 수집기 PC 공개키로 잠근 값만, 가져가면 지움) · 수집기 토스 상태(toss · tossOk · tossNote) · v37: 자동 종료 — 글 날짜가 없는 줄(글자 깨짐으로 날짜를 못 읽은 메이크샵 글 등)은 수집 시각으로 판단해, 다시 수집에 안 나오면 종료 · v36: 게시판 수집 업체에 토스 (BOARD_VENDORS · 수집 요청 업체 6곳까지) · v35: 💬 상담톡에 토스쇼핑 문의(채팅방) — chatIngest · chatList platform toss (수집기 PC 웹연결 1.31 이 토스 API 로 읽어 넣음, 읽기만) · v34: 회신 읽기 — 순번 줄마다 그림 속 위치(img · y)도 돌려줌 → 화면이 사진 옆에 판독 숫자를 붙여 보여줌 · v33: 📥 거래처 회신 읽기 — vendorRead(업체가 표시한 주문서 사진 · 메시지 → 순번별 입고 수량, 애매하면 sure:false) · v32: 리포트 요약 결과 표시 = 답변 O · 답변 X · 답변 △(보류) · v31: 리포트 요청 2개를 직원 요청 목록에 넣음(v30 은 '알 수 없는 요청'으로 막힘) · v30: 📊 오늘 CS 리포트 — reportData(오늘 리뷰·문의, 답변 끝난 것까지 + 상담톡) · reportSummary(문의 & 결과를 N줄 제목처럼, AI) · v29 2026-11-13: 💬 상담톡에 에이블리 문의(채팅방) — chatIngest · chatList platform ably · v28 2026-11-12: 메이크샵 글자 깨짐 정리 — 다시 수집되면 상품명도 갱신 · 깨진 글로 만든 AI 답변안은 비우고 다시 추천(채택·등록 전만) · AI 답이 잘려 와도 답변 하나하나로 나눔 · v27: 피킹시스템 맨 위 ★ 공지 메모장(noticeGet · noticeSave — '공지' 탭 한 칸, 먼저 고친 것은 덮어쓰지 않음) · v26: 배송기록 빈 메모 슬롯 선택 지우기(shipMemoDelete — '배송기록 메모_지움' 탭으로 옮김, 되살릴 수 있음) · v25: 메이크샵 Q&A 등 게시판 답변도 자동 등록 요청 받음(웹연결 1.26) · 반품기록 ID 겹침 막음 · v24: 배송기록 메모 칸 늘림(전화번호·매입처 · 상품명·옵션명·자사코드) · 빈 메모 슬롯 · 주문서 찾기용 송장 글자 힌트(shipHints) · v23: 배송기록 메모 기타를 줄마다 · v22: 배송기록 주문별 메모 — 송장 묶음마다 이름·상품코드·수량·기타 ('배송기록 메모' 탭, shipMemoList · shipMemoSave) · v21: 상담톡 보조내용에 상담 상품 카드(사진 주소 · 상품명 · 옵션 · 주문) · v20: 💬 상담톡 — 스마트스토어 톡톡 · 카카오 해피톡 대화를 수집기 PC 가 넣고(chatIngest) 화면이 읽음(chatList), 답변 후보 5개(chatSuggest) · 2026-11-10 v19: 반품기록 메모 — '반품기록' 탭에 카드 메모(retList · retSave, 먼저 고친 것은 덮어쓰지 않음, 삭제는 표시만) · 2026-11-10 v18: 배송기록 업로드 — 화면에서 송장 사진·동영상을 5_배송기록\_NAS로 폴더로 올림 → 사무실 PC 가 NAS [배송기록]으로 옮김(shipUpload: 시트는 드라이브 이어올리기 주소만 만들고 파일은 브라우저가 직접) · 신상품 등록 C열 사진 · 2026-11-10 v17: 신상품 등록 — '업데이트 list' 시트 '업데이트 순서' 탭 읽기·칸 수정·새 줄 추가(newList · newSave · newAdd, 스프레드시트 권한 필요) · 2026-11-10 v16: 배송사진 — 드라이브 '배송사진' 폴더의 송장 사진에서 수신자 이름을 읽어 파일명에 붙임(shipList · shipScan, 드라이브 권한 필요) · 2026-11-10 v15: 옵션 사진 짝짓기 — optionPhotoAi: 자사몰 사진 + 옵션 목록 → AI 가 옵션마다 사진·자리 · 2026-11-09 v14: XX 표시 · v13: 사진 색인 · 2026-11-06 v12: 상품 현황 단종 표시 — '단종' 탭에 셀피아 코드(옵션) 목록 · discList/discSet · 2026-11-06 v11: 원격 로그인 — 수집기 PC 로그인 창 화면을 웹에 보여 주고 웹에서 넣은 퀴즈 정답·클릭을 수집기 PC가 대신 넣음(화면은 10분 임시 보관, 시트에 안 남김) · 2026-11-05 v10: 메이크샵 리뷰 답글 자동 등록 + 리뷰 적립금(실구매금액 × %, 설정은 스크립트 속성 MS_POINT_PCT·MS_POINT_MSG) · 2026-11-05 v9: 메신저 대화창 그림을 AI 가 읽고 답변 후보 (msnSuggest — 그림은 저장 안 함) · 2026-11-04 v8: CS 화면이 열려 있으면 수집기 PC가 3초마다 요청 확인(평소 15초) · 2026-11-03 v7: 수집 결과 넣기를 몰아서 써서 빠르게(잠금 막힘 해소) · 2026-11-02 v6: 간단 비밀번호로 열기 · 2026-10-29 v5: 웹연결 업데이트 요청·상품명 요청 · v4: 로그인·설정·자동 수집·API·IP·파일 목록을 웹에서 · v3: 수집기 PC 처음 설정 상태 표시 · v2: 수집기 PC 연결 — 수집·등록 요청, 리뷰, AI 사용량)
  * G1 CS 수집기가 모은 문의·리뷰를 이 시트에 모으고, System V3 CS 관리 화면(브라우저)에서
  * 답변안 A~J 중에서 고르고·고치고·보류합니다. AI 추천(답변 후보 10개)도 여기서 대신 부릅니다.
  * 수집기 PC의 연결 프로그램(g1_v3_link.py)이 여기서 요청을 가져가 수집·등록하고 결과를 돌려줍니다.
@@ -253,7 +253,7 @@ function unlock_(body) {
 function route_(body) {
   var action = String(body.action || '');
   if (action === 'unlock') return withLock_(function () { return unlock_(body); });
-  var staff = ['list', 'save', 'suggest', 'request', 'cancel', 'usage', 'name', 'msnSuggest', 'point', 'loginShotGet', 'loginAnswer', 'discList', 'discSet', 'photoIndexBegin', 'photoIndexPut', 'photoIndexCommit', 'photoAi', 'xxList', 'xxSet', 'optionPhotoAi', 'shipList', 'shipScan', 'shipUpload', 'newList', 'newPics', 'newSave', 'newAdd', 'retList', 'retSave', 'chatList', 'chatSuggest', 'shipMemoList', 'shipMemoSave', 'shipHints', 'shipMemoDelete', 'noticeGet', 'noticeSave', 'reportData', 'reportSummary', 'vendorRead', 'logSearch', 'workLoad', 'workSave', 'workTemplate', 'workHistory', 'styleLab', 'vendorBook', 'vendorUse', 'vendorEdit', 'slotList', 'slotSave', 'exampleImport', 'newShotAi', 'newTempList', 'newTempSave'];
+  var staff = ['list', 'save', 'suggest', 'request', 'cancel', 'usage', 'name', 'msnSuggest', 'point', 'loginShotGet', 'loginAnswer', 'discList', 'discSet', 'photoIndexBegin', 'photoIndexPut', 'photoIndexCommit', 'photoAi', 'xxList', 'xxSet', 'optionPhotoAi', 'shipList', 'shipScan', 'shipUpload', 'newList', 'newPics', 'newSave', 'newAdd', 'retList', 'retSave', 'chatList', 'chatSuggest', 'shipMemoList', 'shipMemoSave', 'shipHints', 'shipMemoDelete', 'noticeGet', 'noticeSave', 'reportData', 'reportSummary', 'vendorRead', 'logSearch', 'workLoad', 'workSave', 'workTemplate', 'workHistory', 'styleLab', 'vendorBook', 'vendorUse', 'vendorEdit', 'slotList', 'slotSave', 'exampleImport', 'newShotAi', 'newTempList', 'newTempSave', 'learnStatus', 'learnNow'];
   var collector = ['ingest', 'close', 'poll', 'finish', 'progress', 'selfJob', 'loginShot', 'chatIngest'];
   if (staff.indexOf(action) >= 0) {
     if (!sameToken_(body.token, prop_('BOARD_TOKEN'))) return { ok: false, denied: true, error: '비밀번호가 맞지 않습니다.' };
@@ -311,6 +311,8 @@ function route_(body) {
   if (action === 'newAdd') return withLock_(function () { return updAdd_(body); });
   if (action === 'xxList') return xxList_();
   if (action === 'xxSet') return withLock_(function () { return xxSet_(body); });
+  if (action === 'learnStatus') return learnStatus_();                                     // 12-22 v49 CS 대화 학습
+  if (action === 'learnNow') return learnRun_(true);
   if (action === 'newShotAi') return newShotAi_(body);                                     // 12-21 v48 신상 사진 등록
   if (action === 'newTempList') return newTempList_();
   if (action === 'newTempSave') return withLock_(function () { return newTempSave_(body); });
@@ -326,7 +328,7 @@ function route_(body) {
     return result;
   }
   if (action === 'close') return withLock_(function () { return close_(sheet_(), body.keys, '수집기 종료'); });
-  if (action === 'poll') return withLock_(function () { return poll_(body); });
+  if (action === 'poll') { var pr = withLock_(function () { return poll_(body); }); learnMaybe_(); return pr; }   // v49 21시 이후 하루 한 번 말투학습
   if (action === 'progress') return withLock_(function () { return progress_(body); });
   if (action === 'selfJob') return withLock_(function () { return selfJob_(body); });
   return withLock_(function () { return finish_(body); });
@@ -741,7 +743,7 @@ function claudeRequest_(apiKey, row) {
   var payload = {
     model: prop_('CLAUDE_MODEL') || DEFAULT_MODEL,
     max_tokens: 2500,
-    system: [{ type: 'text', text: SHOP_RULES + (isReview_(row.board) ? REVIEW_RULES : BOARD_STYLE), cache_control: { type: 'ephemeral' } }],   // v44 게시판 = 실제 답변 형식
+    system: [{ type: 'text', text: SHOP_RULES + (isReview_(row.board) ? REVIEW_RULES : BOARD_STYLE), cache_control: { type: 'ephemeral' } }].concat(learnedBlock_() ? [{ type: 'text', text: learnedBlock_() }] : []),   // v49 학습 규칙   // v44 게시판 = 실제 답변 형식
     messages: [{ role: 'user', content: promptFor_(row) }],
   };
   return {
@@ -1126,7 +1128,7 @@ function msnSuggest_(body) {
   var payload = {
     model: model,
     max_tokens: 1200,
-    system: [{ type: 'text', text: SHOP_RULES + MSN_RULES, cache_control: { type: 'ephemeral' } }],
+    system: [{ type: 'text', text: SHOP_RULES + MSN_RULES, cache_control: { type: 'ephemeral' } }].concat(learnedBlock_() ? [{ type: 'text', text: learnedBlock_() }] : []),   // v49 학습 규칙
     messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: mime, data: data } }, { type: 'text', text: text }] }],
   };
   var response = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
@@ -2112,11 +2114,15 @@ function chatSuggest_(body) {
   if (aux) text += '\n\n보조내용(참고):\n' + aux;
   var avoid = (Array.isArray(body.avoid) ? body.avoid : []).slice(-15).map(function (a) { return body_(a, 300); }).filter(String);
   if (avoid.length) text += '\n\n이미 보여 준 후보(이것과 다르게):\n' + avoid.map(function (a) { return '- ' + a; }).join('\n');
+  // v49 DB 에서 비슷한 지난 실제 대응
+  var lastQ = ''; for (var qi = msgs.length - 1; qi >= 0 && msgs[qi] && msgs[qi].who !== 's'; qi--) lastQ = body_(msgs[qi].text, 400) + ' ' + lastQ;
+  var cex = csdbChatExamples_(lastQ, 5);
+  if (cex.length) text += '\n\n우리가 전에 비슷한 고객 말에 실제로 보낸 답 (말투·대응 방식 참고, 그대로 베끼지 말 것):\n' + cex.map(function (e, k) { return '[예시 ' + (k + 1) + '] 고객: ' + e.q + '\n          우리: ' + e.a; }).join('\n');
   text += '\n\n마지막 고객 말에 보낼 답장 후보 ' + count + '개를 서로 다르게, JSON 문자열 배열로만 출력하세요.';
   var response = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-    payload: JSON.stringify({ model: model, max_tokens: 1200, system: [{ type: 'text', text: SHOP_RULES + CHAT_RULES, cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: text }] }),
+    payload: JSON.stringify({ model: model, max_tokens: 1200, system: [{ type: 'text', text: SHOP_RULES + CHAT_RULES, cache_control: { type: 'ephemeral' } }].concat(learnedBlock_() ? [{ type: 'text', text: learnedBlock_() }] : []), messages: [{ role: 'user', content: text }] }),   // v49 학습 규칙
   });
   if (response.getResponseCode() !== 200) return { ok: false, error: 'AI 응답 오류 (' + response.getResponseCode() + ')' };
   var res = parse_(response.getContentText(), {});
@@ -3451,4 +3457,222 @@ function newShotAi_(body) {
   if (vendor && vendors.indexOf(vendor) < 0) vendor = '';
   return { ok: true, options: options, sure: out.sure === true, vendorText: plain_(clean_(out.vendor_text, 60)), vendor: vendor,
     product: plain_(clean_(out.product, 80)), memo: plain_(clean_(out.memo, 200)) };
+}
+
+// ---------- v49 (2026-12-22) 🧠 CS 대화 DB · 매일 1회 말투 학습 ----------
+//  사장님: V3 로 나눈 CS 대화를 지우지 않고 DB 로 쌓고, 매일 한 번 사람의 대응 방식·말투를 학습해 답변 제안에 반영 → 점점 좋아지게
+//  · 'CS대화DB' 탭 (더하기만, 지우지 않음): 게시판 문의·리뷰에 실제로 보낸 답 + 상담톡 [고객]→[우리] 실제 대화 짝
+//      ('기록보관' 은 평일 5일치만 남으므로 그 전에 옮겨 담음. 같은 내용은 한 번만 — ID = 내용 해시)
+//  · '말투학습' 탭: 학습할 때마다 한 줄 (날짜 · 학습한 규칙 전문 · 바뀐 점 · 새 대화 수 · AI 후보 채택 통계)
+//      답변 제안(게시판 suggest · 상담톡 chatSuggest · 메신저 msnSuggest)은 맨 아래 줄 규칙을 가게 규칙 뒤에 붙여 씀 (가게 규칙이 우선)
+//  · 언제: 수집기 PC 의 poll 이 21시(한국) 이후 처음 올 때 하루 한 번 (트리거 없이, 실패해도 그날은 다시 안 함 — CSDB_LEARN_ERR 에 기록) · learnNow 로 바로 실행 가능
+//  · 상담톡 답장 후보에도 DB 에서 비슷한 지난 실제 대응 예시를 붙임
+var CSDB_SHEET = 'CS대화DB';
+var CSDB_HEADER = ['ID', '날짜', '종류', '매체', '상품', '고객', '우리답', '출처', '채택'];
+var LEARN_SHEET = '말투학습';
+var LEARN_HEADER = ['날짜', '학습 규칙', '바뀐 점', '새 대화', '채택 통계', '모델', '시각'];
+var LEARN_HOUR = 21;
+var LEARN_RULES_MAX = 2500;
+
+function csdbSheet_() {
+  var book = book_();
+  var s = book.getSheetByName(CSDB_SHEET);
+  if (!s) { s = book.insertSheet(CSDB_SHEET); s.appendRow(CSDB_HEADER); s.setFrozenRows(1); }
+  return s;
+}
+function learnSheet_() {
+  var book = book_();
+  var s = book.getSheetByName(LEARN_SHEET);
+  if (!s) { s = book.insertSheet(LEARN_SHEET); s.appendRow(LEARN_HEADER); s.setFrozenRows(1); }
+  return s;
+}
+function csdbId_(kind, q, a) {
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, kind + '|' + String(q).replace(/\s+/g, ' ').trim() + '|' + String(a).replace(/\s+/g, ' ').trim(), Utilities.Charset.UTF_8);
+  return d.slice(0, 10).map(function (b) { return ((b + 256) % 256).toString(16); }).map(function (h) { return h.length < 2 ? '0' + h : h; }).join('');
+}
+// AI 후보를 그대로 / 고쳐서 / 직접 — 게시판 줄
+function csdbAdopt_(r) {
+  var c = r.choice || {};
+  if (!(c.pick >= 0)) return r.reg && r.reg.text ? '직접' : '';
+  var e = c.edits || {};
+  return Object.prototype.hasOwnProperty.call(e, c.pick) && String(e[c.pick] || '').trim() !== String(((r.drafts || [])[c.pick] || {}).text || '').trim() ? '고쳐서' : '그대로';
+}
+function csdbDay_(t) { var d = t ? new Date(t) : new Date(); return isFinite(d.getTime()) ? Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd') : Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'); }
+
+// 새 대화를 DB 에 더함 → { added, total, rows:[새 줄] }
+function csdbCollect_() {
+  var sheet = csdbSheet_();
+  var n = sheet.getLastRow() - 1;
+  var seen = {};
+  if (n > 0) sheet.getRange(2, 1, n, 1).getValues().forEach(function (r) { seen[String(r[0])] = 1; });
+  var add = [];
+  function push(day, kind, platform, product, q, a, src, adopt) {
+    q = String(q || '').trim(); a = String(a || '').trim();
+    if (!q || !a) return;
+    var id = csdbId_(kind, q, a);
+    if (seen[id]) return;
+    seen[id] = 1;
+    add.push([id, day, kind, logCell_(platform, 80), logCell_(product, 200), logCell_(q, 3000), logCell_(a, 3000), src, adopt || '']);
+  }
+  values_(sheet_()).forEach(function (v) {
+    var r = rowOut_(v);
+    if (!r.key) return;
+    var a = sentAnswer_(r);
+    if (!a.trim()) return;
+    var inq = r.inquiry || {};
+    push(csdbDay_(r.editedAt || r.date), isReview_(r.board) ? '리뷰' : '문의', [r.vendor, r.board].filter(String).join(' · '), r.product,
+      [inq.title, inq.option ? '옵션: ' + inq.option : '', inq.question].filter(String).join('\n'), a, 'CS문의', csdbAdopt_(r));
+  });
+  try {
+    var ls = book_().getSheetByName(LOG_SHEET);
+    var ln = ls ? ls.getLastRow() - 1 : 0;
+    if (ln > 0) ls.getRange(2, 1, ln, LOG_HEADER.length).getValues().forEach(function (r) {
+      if (String(r[2]) !== '상담톡') return;
+      var product = '', last = '';
+      String(plain_(r[5]) || '').split('\n').forEach(function (line) {
+        var p = /^상품: (.*)$/.exec(line); if (p && !product) product = p[1];
+        var m = /^\[(고객|우리)[^\]]*\]\s*(.*)$/.exec(line);
+        if (!m) return;
+        if (m[1] === '고객') last = (last ? last + '\n' : '') + m[2];
+        else if (last && m[2].trim()) { push(csdbDay_(r[1]), '상담톡', plain_(r[3]), product, last, m[2], '기록보관', ''); last = ''; }
+      });
+    });
+  } catch (error) { Logger.log('CS대화DB 상담톡 실패: ' + error); }
+  try {   // '답변예시' 탭(지난 실제 답변 — 수집기가 모아 둔 것)도 함께 (처음 한 번 많이 들어오고 뒤로는 새 것만)
+    var es = book_().getSheetByName(EXAMPLE_SHEET);
+    var en = es ? es.getLastRow() - 1 : 0;
+    if (en > 0) es.getRange(2, 1, en, EXAMPLE_HEADER.length).getValues().forEach(function (r) {
+      push(plain_(r[6]) ? csdbDay_(r[6]) : '', isReview_(plain_(r[1])) ? '리뷰' : '문의', [plain_(r[0]), plain_(r[1])].filter(String).join(' · '), plain_(r[2]),
+        [plain_(r[3]) ? '옵션: ' + plain_(r[3]) : '', plain_(r[4])].filter(String).join('\n'), plain_(r[5]), '답변예시', '');
+    });
+  } catch (error) { Logger.log('CS대화DB 답변예시 실패: ' + error); }
+  if (add.length) {
+    if (sheet.getMaxRows() < n + 1 + add.length) sheet.insertRowsAfter(sheet.getMaxRows(), n + 1 + add.length - sheet.getMaxRows());
+    sheet.getRange(n + 2, 1, add.length, CSDB_HEADER.length).setValues(add);
+  }
+  return { added: add.length, total: n + add.length, rows: add };
+}
+
+// 지금 쓰는 학습 규칙 (맨 아래 줄) — 10분 캐시
+function learnedRules_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('learned_rules_v49');
+  if (hit != null) return parse_(hit, { rules: '', day: '' });
+  var out = { rules: '', day: '' };
+  try {
+    var s = book_().getSheetByName(LEARN_SHEET);
+    var n = s ? s.getLastRow() - 1 : 0;
+    if (n > 0) { var r = s.getRange(n + 1, 1, 1, 2).getValues()[0]; out = { day: plain_(r[0] instanceof Date ? csdbDay_(r[0]) : r[0]), rules: plain_(r[1]).slice(0, LEARN_RULES_MAX) }; }
+  } catch (error) { Logger.log('학습 규칙 읽기 실패: ' + error); }
+  try { cache.put('learned_rules_v49', JSON.stringify(out), 600); } catch (e) { /* */ }
+  return out;
+}
+function learnedBlock_() {
+  var l = learnedRules_();
+  if (!l.rules) return '';
+  return '\n\n[지난 실제 대응에서 배운 우리 말투·대응 방식 — 자동 학습 ' + l.day + ']\n' + l.rules +
+    '\n(위 학습 내용이 위 가게 규칙과 다르면 가게 규칙을 따를 것)';
+}
+
+// 학습: 새 대화 + 지금 규칙 → 새 규칙 (AI 1회)
+function learnRun_(force) {
+  var today = csdbDay_();
+  var props = PropertiesService.getScriptProperties();
+  if (!force && props.getProperty('CSDB_LEARN_DAY') === today) return { ok: true, skipped: '오늘 이미 학습함' };
+  props.setProperty('CSDB_LEARN_DAY', today);   // 먼저 표시 (동시에 두 번 돌지 않게)
+  var got = withLock_(function () { return csdbCollect_(); });
+  var fresh = got.rows;
+  // 오늘 새로 들어온 것이 적으면 최근 DB 줄로 채움 (최대 120)
+  var sheet = csdbSheet_(), n = sheet.getLastRow() - 1;
+  var recent = n > 0 ? sheet.getRange(Math.max(2, n + 2 - 400), 1, Math.min(n, 400), CSDB_HEADER.length).getValues() : [];
+  var dayOf = function (r) { return r[1] instanceof Date ? csdbDay_(r[1]) : String(r[1] || ''); };
+  var use = (fresh.length >= 40 ? fresh : recent).slice().sort(function (a, b) { var x = dayOf(a), y = dayOf(b); return x < y ? -1 : x > y ? 1 : 0; }).slice(-120);   // 최근 날짜 순
+  // 채택 통계 (CS문의 줄 전체 · 최근 7일)
+  var stat = { '그대로': 0, '고쳐서': 0, '직접': 0 };
+  var since = csdbDay_(Date.now() - 7 * 86400000);
+  (n > 0 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, CSDB_HEADER.length).getValues() : []).forEach(function (r) { var d = dayOf(r); if (String(r[7]) === 'CS문의' && d >= since && stat.hasOwnProperty(String(r[8]))) stat[String(r[8])]++; });   // 통계는 DB 전체의 게시판 줄
+  var tot = stat['그대로'] + stat['고쳐서'] + stat['직접'];
+  var statText = tot ? '최근 7일 게시판 답 ' + tot + '건: AI 그대로 ' + stat['그대로'] + ' (' + Math.round(stat['그대로'] * 100 / tot) + '%) · 고쳐서 ' + stat['고쳐서'] + ' · 직접 ' + stat['직접'] : '최근 7일 게시판 답 없음';
+  if (!use.length) return { ok: true, added: got.added, skipped: '학습할 대화가 없음', stat: statText };
+  var apiKey = prop_('CLAUDE_KEY');
+  if (!apiKey) return { ok: false, error: 'AI 키가 없습니다 — 스크립트 속성 CLAUDE_KEY 등록 필요', added: got.added };
+  var model = prop_('CLAUDE_LEARN_MODEL') || 'claude-sonnet-5-5';
+  var cur = learnedRules_().rules;
+  var text = '지금까지 학습한 규칙:\n' + (cur || '(아직 없음 — 처음 학습)') + '\n\n우리 직원이 실제로 보낸 대응 ' + use.length + '건 (최근 것):\n' +
+    use.map(function (r, i) { return (i + 1) + '. [' + r[2] + ' · ' + plain_(r[3]) + '] 고객: ' + body_(r[5], 300).replace(/\n/g, ' / ') + '\n   우리: ' + body_(r[6], 400).replace(/\n/g, ' / '); }).join('\n') +
+    '\n\n위 실제 대응을 보고 "우리 말투·대응 방식" 규칙을 갱신하세요.\n' +
+    '- 지금 규칙에서 맞는 것은 남기고, 실제 대응과 다른 것은 고치고, 새로 보이는 패턴(자주 나오는 문의 유형별 대응 방식, 첫인사·끝인사, 호칭, 이모티콘·문장부호 습관, 길이, 사과·안내 순서 등)은 더함\n' +
+    '- 한두 번만 나온 것은 넣지 말고 여러 번 반복되는 것만. 고객 이름·전화·주소·주문번호·특정 날짜는 넣지 않음\n' +
+    '- 규칙은 짧은 줄 목록, 전체 ' + LEARN_RULES_MAX + '자 이내 (넘으면 덜 중요한 것을 줄임)\n' +
+    'JSON 하나만 출력: {"rules":"- 규칙1\\n- 규칙2 …","changes":["이번에 바뀐 점 한 줄", …]}';
+  var quota = withLock_(function () { return reserveAi_(1); });
+  if (!quota.allow) { props.setProperty('CSDB_LEARN_ERR', today + ' ' + new Date().toISOString()); return { ok: false, error: '오늘 AI 사용 한도를 다 써서 학습 못 함', added: got.added }; }
+  var response = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+    payload: JSON.stringify({ model: model, max_tokens: 8000, system: SHOP_RULES + '\n\n지금 당신의 일: 위 쇼핑몰 CS 직원들의 실제 답변을 분석해 말투·대응 방식 규칙을 정리합니다. 사실만, 지어내지 않습니다.', messages: [{ role: 'user', content: text }] }),
+  });
+  if (response.getResponseCode() !== 200) { props.setProperty('CSDB_LEARN_ERR', today + ' ' + new Date().toISOString()); return { ok: false, error: 'AI 응답 오류 (' + response.getResponseCode() + ')', added: got.added }; }
+  var res = parse_(response.getContentText(), {});
+  var out = '';
+  (Array.isArray(res.content) ? res.content : []).forEach(function (c) { if (c && c.type === 'text') out += c.text; });
+  withLock_(function () { recordUsage_(res.usage, model, '말투학습'); });
+  var m = /\{[\s\S]*\}/.exec(out);
+  var js = m ? parse_(m[0], {}) : {};
+  if (!js.rules) {   // JSON 이 잘렸거나 깨졌을 때: "rules":"…" 부분만 꺼냄
+    var rm = /"rules"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(out);
+    if (rm) { try { js.rules = JSON.parse('"' + rm[1].replace(/\\$/, '') + '"'); } catch (e) { js.rules = rm[1].replace(/\\n/g, '\n'); } }
+  }
+  var rules = plain_(String(js.rules || '')).slice(0, LEARN_RULES_MAX).trim();
+  if (rules.length < 30) { props.setProperty('CSDB_LEARN_ERR', today + ' ' + new Date().toISOString()); return { ok: false, error: 'AI 가 규칙을 만들지 못함 (' + (res.stop_reason || '') + ') ' + plain_(out).slice(0, 160), added: got.added }; }
+  var changes = (Array.isArray(js.changes) ? js.changes : []).map(function (c) { return plain_(String(c)).slice(0, 200); }).slice(0, 10).join('\n');
+  withLock_(function () { learnSheet_().appendRow([today, logCell_(rules, LEARN_RULES_MAX + 10), logCell_(changes, 2500), fresh.length, statText, model, new Date()]); });
+  try { CacheService.getScriptCache().remove('learned_rules_v49'); } catch (e) { /* */ }
+  return { ok: true, day: today, added: got.added, used: use.length, rules: rules, changes: changes, stat: statText };
+}
+// poll 에서: 21시 이후 하루 한 번
+function learnMaybe_() {
+  try {
+    var hour = Number(Utilities.formatDate(new Date(), 'Asia/Seoul', 'H'));
+    if (hour < LEARN_HOUR) return;
+    if (PropertiesService.getScriptProperties().getProperty('CSDB_LEARN_DAY') === csdbDay_()) return;
+    learnRun_(false);
+  } catch (error) { Logger.log('말투학습 실패: ' + error); }
+}
+// 화면: 학습 현황 (최근 7줄)
+function learnStatus_() {
+  var s = book_().getSheetByName(LEARN_SHEET);
+  var n = s ? s.getLastRow() - 1 : 0;
+  var rows = n > 0 ? s.getRange(Math.max(2, n - 5), 1, Math.min(n, 7), LEARN_HEADER.length).getValues() : [];
+  var d = book_().getSheetByName(CSDB_SHEET);
+  return { ok: true, dbRows: d ? Math.max(0, d.getLastRow() - 1) : 0, learnDay: prop_('CSDB_LEARN_DAY') || '', learnErr: prop_('CSDB_LEARN_ERR') || '',
+    history: rows.map(function (r) { return { day: r[0] instanceof Date ? csdbDay_(r[0]) : plain_(r[0]), rules: plain_(r[1]), changes: plain_(r[2]), fresh: Number(r[3]) || 0, stat: plain_(r[4]) }; }).reverse() };
+}
+// 상담톡 답장 후보용 예시: DB 의 상담톡 줄에서 마지막 고객 말과 비슷한 것
+function csdbChatExamples_(lastQ, max) {
+  max = max || 5;
+  try {
+    var me = bigrams_(lastQ);
+    if (!me.n) return [];
+    var s = book_().getSheetByName(CSDB_SHEET);
+    var n = s ? s.getLastRow() - 1 : 0;
+    if (n <= 0) return [];
+    var rows = s.getRange(Math.max(2, n + 2 - 3000), 1, Math.min(n, 3000), CSDB_HEADER.length).getValues();
+    var scored = [];
+    rows.forEach(function (r, i) {
+      if (String(r[2]) !== '상담톡') return;
+      var b = bigrams_(r[5]);
+      if (!b.n) return;
+      var hit = 0; for (var g in b.set) if (me.set[g]) hit++;
+      var sc = hit / Math.sqrt(me.n * b.n) + i * 0.000005;
+      if (hit >= 2 && sc >= 0.15) scored.push({ q: plain_(r[5]), a: plain_(r[6]), s: sc });
+    });
+    scored.sort(function (a, b) { return b.s - a.s; });
+    var seen = {}, out = [];
+    for (var k = 0; k < scored.length && out.length < max; k++) {
+      var a = exampleClip_(scored[k].a, 300); if (seen[a]) continue; seen[a] = 1;
+      out.push({ q: exampleClip_(scored[k].q, 200), a: a });
+    }
+    return out;
+  } catch (error) { Logger.log('상담톡 예시 실패: ' + error); return []; }
 }

@@ -1238,3 +1238,5 @@ input.np-in { height: 34px; }
 .np-step.is-all { background:#16a34a; color:#fff; }
 .np-btn-sp { background:#fff7ed; border-color:#fb923c; color:#9a3412; font-weight:800; }
 .np-btn-sp.is-armed { background:#ea580c; color:#fff; }
+/* 12-22 제품폴더 = "코드\n이름" 두 줄 그대로 */
+.np-folder { white-space: pre-line; line-height: 1.35; }

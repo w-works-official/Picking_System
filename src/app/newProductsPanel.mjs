@@ -5,7 +5,7 @@
 //  · 🤖 Claude: 그 줄 정보를 복사하고 Claude 대화를 엶 (주소는 ⚙ 에서 바꿈 — 이 기기에만 저장)
 //  · 비밀번호는 CS 관리 화면과 같은 것 (이 브라우저에 한 번 넣으면 같이 씀)
 import { CS_BOARD_ENDPOINT, CS_BOARD_STORAGE_KEY, isCsBoardTokenValid } from "../domain/csBoard.mjs?v=20261105-point1";
-import { ADD_FIELDS, CHECK_ITEMS, SELLPIA_REQ_CODE, b64utf8, sellpiaRequestText, CLAUDE_URL_DEFAULT, COL, DONE_STEPS, MAIN_FIELDS, MULTILINE, STEPS, allDone, checksText, claudeLink, claudePrompt, colName, filterRows, isHtml, labelOf, parseChecks, photoCandidates, preview, stepsOf, INFO_GROUPS, infoText, optsCells, optsOf, parseInfo, priceCalc } from "../domain/newProducts.mjs?v=20261222-opt1";
+import { ADD_FIELDS, CHECK_ITEMS, SELLPIA_REQ_CODE, b64utf8, sellpiaRequestText, CLAUDE_URL_DEFAULT, COL, DONE_STEPS, MAIN_FIELDS, MULTILINE, STEPS, allDone, checksText, claudeLink, claudePrompt, colName, filterRows, isHtml, labelOf, parseChecks, photoCandidates, preview, stepsOf, INFO_GROUPS, infoText, optsCells, optsOf, parseInfo, priceCalc, WEAR_ITEMS, parseWear, wearText } from "../domain/newProducts.mjs?v=20261222-wear1";
 import { publicUrl } from "../domain/subPhotos.mjs?v=20261107-finder1";
 
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
@@ -249,7 +249,7 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
   const TABLE_COLS = [COL.option, COL.cost, COL.price, COL.ratio, COL.check, COL.model];
   const CARD_FIELDS = MAIN_FIELDS.filter((c) => !TABLE_COLS.includes(c));
   const draftOf = (row) => {
-    if (!st.drafts.has(row.r)) st.drafts.set(row.r, { opts: optsOf(row.cells), info: parseInfo(row.cells[COL.check], `${row.cells[COL.name] || ""} ${row.cells[COL.folder] || ""}`), dirty: false });
+    if (!st.drafts.has(row.r)) st.drafts.set(row.r, { opts: optsOf(row.cells), info: parseInfo(row.cells[COL.check], `${row.cells[COL.name] || ""} ${row.cells[COL.folder] || ""}`), wear: parseWear(row.cells[COL.model], `${row.cells[COL.name] || ""} ${row.cells[COL.folder] || ""}`), dirty: false });
     return st.drafts.get(row.r);
   };
   const optsHtml = (row) => {
@@ -259,22 +259,42 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
       <table class="np-otable"><thead><tr><th>#</th><th>옵션명</th><th>매입가</th><th>배율</th><th>소비자가</th><th></th></tr></thead><tbody>
       ${d.opts.map((o, i) => `<tr><td class="np-onum">${i + 1}</td><td>${cell(i, "name", o, "옵션명")}</td><td>${cell(i, "cost", o, "매입가")}</td><td>${cell(i, "ratio", o, "배율")}</td><td>${cell(i, "price", o, "자동")}</td><td><button type="button" class="np-btn np-btn-mini" data-np-orm="${row.r}:${i}" title="이 옵션 빼기" ${d.opts.length < 2 ? "disabled" : ""}>−</button></td></tr>`).join("")}
       </tbody></table>
-      <button type="button" class="np-btn np-btn-mini" data-np-oadd="${row.r}">＋ 옵션 추가</button> <small class="np-hint"><span class="np-ai-dot"></span> 노랑 = 추천(자동으로 채움) — 맞으면 그대로, 틀리면 고치기</small></div>`;
+      <button type="button" class="np-btn np-btn-mini" data-np-oadd="${row.r}">＋ 옵션 추가</button> <button type="button" class="np-btn np-btn-mini" data-np-rerec="${row.r}" title="지운 추천(노랑)을 다시 채움 — 옵션 빈칸 · 체크항목 · 착용부위">↺ 추천 다시 채우기</button> <small class="np-hint"><span class="np-ai-dot"></span> 노랑 = 추천(자동으로 채움) — 맞으면 그대로, 틀리면 고치기</small></div>`;
   };
   const infoHtml = (row) => {
     const d = draftOf(row), info = d.info;
     const box = (g, item, on) => `<label class="np-chk${info.ai[g.k]?.has(item) ? " np-ai" : ""}"><input type="checkbox" data-np-ic="${row.r}|${esc(g.k)}|${esc(item)}" ${on ? "checked" : ""}> ${esc(item)}</label>`;
     return `<section class="np-info"><b class="np-k">체크 항목 <small>E열 · 모델 착용 H열</small></b>
       <div class="np-igrid">${INFO_GROUPS.map((g) => `<div class="np-igroup"><span class="np-ig">${esc(g.k)}</span>${g.items.map((it) => box(g, it, g.yn ? info.디자인[it] === true : info[g.k].includes(it))).join("")}</div>`).join("")}
-      <div class="np-igroup is-wide">${fieldHtml(row, COL.model)}</div></div>
+      <div class="np-igroup"><span class="np-ig">모델 착용부위 <small>H · 여러 개</small></span>${WEAR_ITEMS.map((it) => `<label class="np-chk${d.wear.ai.has(it) ? " np-ai" : ""}"><input type="checkbox" data-np-ic="${row.r}|착용부위|${esc(it)}" ${d.wear.items.includes(it) ? "checked" : ""}> ${esc(it)}</label>`).join("")}${d.wear.extra.length ? `<small class="np-hint">그 밖: ${esc(d.wear.extra.join(", "))}</small>` : ""}</div></div>
       ${info.extra.length ? `<small class="np-hint">예전 글 (저장해도 그대로 둠): ${esc(info.extra.join(" / "))}</small>` : ""}</section>`;
   };
-  const saveBarHtml = (row) => `<div class="np-savebar" data-np-bar="${row.r}" ${draftOf(row).dirty ? "" : "hidden"}><span>옵션·체크항목을 고쳤습니다 — 시트에 아직 안 들어감</span><button type="button" class="np-btn np-btn-main" data-np-dsave="${row.r}" ${st.saving ? "disabled" : ""}>💾 시트에 저장</button><button type="button" class="np-btn" data-np-dcancel="${row.r}">되돌리기</button></div>`;
+  const saveBarHtml = (row) => `<div class="np-savebar" data-np-bar="${row.r}" ${draftOf(row).dirty ? "" : "hidden"}><span>옵션·체크항목·착용부위를 고쳤습니다 — 시트에 아직 안 들어감</span><button type="button" class="np-btn np-btn-main" data-np-dsave="${row.r}" ${st.saving ? "disabled" : ""}>💾 시트에 저장</button><button type="button" class="np-btn" data-np-dcancel="${row.r}">되돌리기</button></div>`;
+  // 12-22 [↺ 추천 다시 채우기] — 실수로 지운 추천(노랑)을 다시: 빈 매입가·배율은 첫 옵션 값, 빈 소비자가는 계산, 체크·착용부위는 상품명에서 찾은 것 더함
+  function reRecommend(r) {
+    const row = st.rows.find((x) => x.r === r); if (!row) return;
+    const d = draftOf(row);
+    const hint = `${row.cells[COL.name] || ""} ${row.cells[COL.folder] || ""} ${d.info.extra.join(" ")}`;
+    const first = d.opts.find((o) => String(o.cost || "").trim()) || {}, firstR = d.opts.find((o) => String(o.ratio || "").trim()) || {};
+    for (const o of d.opts) {
+      o.ai ||= {};
+      if (!String(o.cost || "").trim() && first.cost) { o.cost = first.cost; o.ai.cost = true; }
+      if (!String(o.ratio || "").trim() && firstR.ratio) { o.ratio = firstR.ratio; o.ai.ratio = true; }
+      if (!String(o.price || "").trim()) { o.price = priceCalc(o.cost, o.ratio); o.ai.price = !!o.price; }
+    }
+    const g = parseInfo("", hint);
+    for (const k of ["소재", "카테고리"]) for (const it of g[k]) if (!d.info[k].includes(it)) { d.info[k].push(it); d.info.ai[k].add(it); }
+    for (const it of g.ai.디자인) if (d.info.디자인[it] !== true) { d.info.디자인[it] = true; d.info.ai.디자인.add(it); }
+    const w = parseWear("", hint);
+    for (const it of w.items) if (!d.wear.items.includes(it)) { d.wear.items.push(it); d.wear.ai.add(it); }
+    d.dirty = true; render();
+    msg(`${r}줄 추천을 다시 채웠습니다 (노랑) — 맞으면 [💾 시트에 저장]`, "is-ok");
+  }
   const markDirty = (r) => { const d = st.drafts.get(r); if (d) d.dirty = true; const bar = root.querySelector(`[data-np-bar="${r}"]`); if (bar) bar.hidden = false; };
   async function saveDraft(r) {
     const row = st.rows.find((x) => x.r === r), d = st.drafts.get(r);
     if (!row || !d || st.saving) return;
-    const want = { ...optsCells(d.opts), [COL.check]: infoText(d.info) };
+    const want = { ...optsCells(d.opts), [COL.check]: infoText(d.info), [COL.model]: wearText(d.wear) };
     const skipped = [];
     for (const [k, v] of Object.entries(want)) {
       const c = Number(k);
@@ -305,8 +325,7 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
       <div class="np-body">${photoHtml(row)}<div class="np-grid">${CARD_FIELDS.map((i) => fieldHtml(row, i)).join("")}${optsHtml(row)}</div></div>
       ${infoHtml(row)}
       ${saveBarHtml(row)}
-      <button type="button" class="np-more" data-np-open="${row.r}">${open ? "▴ 나머지 칸 접기" : `▾ 나머지 칸 ${rest.length + STEPS.length}개`}</button>
-      ${open ? `<div class="np-grid is-rest">${[...rest, ...STEPS.map((s) => s.c)].map((i) => fieldHtml(row, i)).join("")}</div>` : ""}
+      <div class="np-grid is-rest">${[...rest, ...STEPS.map((s) => s.c)].map((i) => fieldHtml(row, i)).join("")}</div>
     </article>`;
   };
   function render() {
@@ -342,7 +361,8 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
       const box = root.querySelector("[data-np-editval]"); box?.focus(); box?.setSelectionRange?.(box.value.length, box.value.length);
     } else if (b.dataset.npOadd) { const d = st.drafts.get(Number(b.dataset.npOadd)); if (d) { const last = d.opts[d.opts.length - 1] || {}; d.opts.push({ name: "", cost: last.cost || "", ratio: last.ratio || "", price: priceCalc(last.cost, last.ratio), ai: { cost: true, ratio: true, price: true } }); d.dirty = true; render(); root.querySelector(`[data-np-o="${b.dataset.npOadd}:${d.opts.length - 1}:name"]`)?.focus(); }
     } else if (b.dataset.npOrm) { const [r, i] = b.dataset.npOrm.split(":").map(Number); const d = st.drafts.get(r); if (d && d.opts.length > 1) { d.opts.splice(i, 1); d.dirty = true; render(); }
-    } else if (b.dataset.npDsave) saveDraft(Number(b.dataset.npDsave));
+    } else if (b.dataset.npRerec) reRecommend(Number(b.dataset.npRerec));
+    else if (b.dataset.npDsave) saveDraft(Number(b.dataset.npDsave));
     else if (b.dataset.npDcancel) { st.drafts.delete(Number(b.dataset.npDcancel)); render(); }
     else if (b.matches("[data-np-save]")) saveEdit();
     else if (b.matches("[data-np-cancel]")) { st.edit = null; render(); }
@@ -384,6 +404,7 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     const t = e.target;
     if (t.matches?.("[data-np-ic]")) {
       const [r, g, item] = t.dataset.npIc.split("|"); const d = st.drafts.get(Number(r)); if (!d) return;
+      if (g === "착용부위") { d.wear.items = t.checked ? [...new Set([...d.wear.items, item])] : d.wear.items.filter((x) => x !== item); d.wear.ai.delete(item); t.closest("label")?.classList.remove("np-ai"); markDirty(Number(r)); return; }
       if (g === "디자인") d.info.디자인[item] = t.checked;
       else d.info[g] = t.checked ? [...new Set([...d.info[g], item])] : d.info[g].filter((x) => x !== item);
       d.info.ai[g]?.delete(item); t.closest("label")?.classList.remove("np-ai"); markDirty(Number(r)); return;

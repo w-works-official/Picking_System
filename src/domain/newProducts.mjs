@@ -176,3 +176,15 @@ export function infoText(info) {
   for (const k of INFO_GROUPS[2].items) { const v = info.디자인?.[k]; out.push(`${SHEET_KEY[k] || k} : ${v === true ? "ㅇ" : "x"}`); }
   return [...out, ...(info.extra || [])].join("\n");
 }
+
+// 12-22 모델 착용부위 (H열) — 여러 개 고름 · 시트 글 = "귓볼, 이너컨츠" (모르는 글은 뒤에 그대로)
+export const WEAR_ITEMS = ["귓볼", "이너컨츠", "아웃컨츠", "트라거스", "귓바퀴", "기타"];
+export function parseWear(text, hint = "") {
+  const parts = String(text ?? "").split(/[,/\n·]/).map((x) => x.trim()).filter(Boolean);
+  const items = parts.filter((x) => WEAR_ITEMS.includes(x));
+  const extra = parts.filter((x) => !WEAR_ITEMS.includes(x));
+  const ai = new Set();
+  if (!items.length) for (const k of WEAR_ITEMS.slice(0, 5)) if (String(hint).includes(k) || extra.some((x) => x.includes(k))) { items.push(k); ai.add(k); }
+  return { items, extra: extra.filter((x) => !items.some((k) => x === k)), ai };
+}
+export const wearText = (w) => [...WEAR_ITEMS.filter((k) => w.items.includes(k)), ...(w.extra || [])].join(", ");

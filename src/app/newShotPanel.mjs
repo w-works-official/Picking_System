@@ -5,7 +5,7 @@
 //  · 사람 확인 체크가 모두 있어야 저장됨 (AI 결과를 그대로 쓰지 않음)
 import { CS_BOARD_ENDPOINT, CS_BOARD_STORAGE_KEY, isCsBoardTokenValid } from "../domain/csBoard.mjs?v=20261105-point1";
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
-import { INFO_CAT, INFO_DESIGN, INFO_MAT, emptyOpt, infoOf, infoSave, priceOf, SHOT_PICK, cleanNames, drivePic, filterTemps, pairOptions, readyToSave, repOf, repOptions, sellpiaCsv, sellpiaHead, sheetCells } from "../domain/newShot.mjs?v=20261222-form1";
+import { INFO_CAT, INFO_DESIGN, INFO_WEAR, INFO_MAT, emptyOpt, infoOf, infoSave, priceOf, SHOT_PICK, cleanNames, drivePic, filterTemps, pairOptions, readyToSave, repOf, repOptions, sellpiaCsv, sellpiaHead, sheetCells } from "../domain/newShot.mjs?v=20261222-wear1";
 import { CHECK_ITEMS } from "../domain/newProducts.mjs?v=20261222-chk1";
 
 const PICK_URL = "https://vgxocngpykhlkosiaeew.supabase.co";
@@ -213,7 +213,7 @@ export function mountNewShot({ document, window, root, storages = [], fetchImpl 
           <div class="ns-ccol ns-ai"><b>소재</b>${boxList("mat", INFO_MAT)}</div>
           <div class="ns-ccol ns-ai"><b>카테고리</b>${boxList("cat", INFO_CAT)}</div>
           <div class="ns-ccol ns-ai"><b>디자인</b>${boxList("design", INFO_DESIGN)}</div>
-          <div class="ns-ccol ns-ai"><b>모델 착용부위</b><textarea data-ns-in="wear" rows="5" placeholder="예: 귓볼, 귓바퀴">${esc(f.wear)}</textarea></div>
+          <div class="ns-ccol ns-ai"><b>모델 착용부위</b>${boxList("wear", INFO_WEAR)}</div>
           <div class="ns-ccol ns-ai"><b>사이즈</b><textarea data-ns-in="size" rows="5" placeholder="예: 6mm바, 8mm바">${esc(f.size)}</textarea></div>
         </div>
         <p class="ns-note">노랑 칸 = 사진을 AI 가 판독해 채우는 칸 (사람이 확인·수정) · 매입옵션명은 제품명을 따라가므로 따로 안 넣음</p>

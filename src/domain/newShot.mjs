@@ -104,6 +104,7 @@ export const drivePic = (id, w = 400) => `https://lh3.googleusercontent.com/d/${
 export const INFO_MAT = ["써지컬", "14K", "925 실버", "신주", "아크릴", "가죽", "기타"];
 export const INFO_CAT = ["피어싱", "귀걸이", "반지", "팔찌", "목걸이", "헤어", "기타"];
 export const INFO_DESIGN = ["전체 써지컬", "바변경 가능", "원터치", "진주", "큐빅"];
+export const INFO_WEAR = ["귓볼", "이너컨츠", "아웃컨츠", "트라거스", "귓바퀴", "기타"];   // 12-22 모델 착용부위 (여러 개 고름)
 export const INFO_MIN_ROWS = 5;
 const n0 = (v) => { const x = Number(String(v ?? "").replace(/[^0-9.]/g, "")); return Number.isFinite(x) ? x : 0; };
 // 판매가 = 매입가 × 배율 (100원 단위 반올림) — 사람이 판매가를 직접 고치면 그 값 그대로
@@ -118,7 +119,7 @@ export function infoOf(rec = {}) {
     : (rec.options || []).map((o, i) => ({ ...emptyOpt(), name: o.name || "", code: o.code || "", main: i === 0, cost: ex.cost || "", price: ex.price || "" }));
   while (opts.length < INFO_MIN_ROWS) opts.push(emptyOpt());
   if (!opts.some((o) => o.main) && opts[0]) opts[0].main = true;
-  return { opts, mat: [...(inf.mat || [])], cat: [...(inf.cat || [])], design: [...(inf.design || [])], wear: inf.wear || "", size: inf.size || "", ai: { ...(inf.ai || {}) } };
+  return { opts, mat: [...(inf.mat || [])], cat: [...(inf.cat || [])], design: [...(inf.design || [])], wear: Array.isArray(inf.wear) ? [...inf.wear] : String(inf.wear || "").split(/[,/\n·]/).map((x) => x.trim()).filter(Boolean), size: inf.size || "", ai: { ...(inf.ai || {}) } };
 }
 // 저장용: 빈 줄 빼고 · 옵션(이름·셀피아코드)도 같이
 export function infoSave(info = {}) {

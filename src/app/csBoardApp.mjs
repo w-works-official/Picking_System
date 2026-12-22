@@ -1377,6 +1377,7 @@ export function createCsBoardApp({ document, window, endpoint = CS_BOARD_ENDPOIN
     renderReview();
   }
 
+  const REVIEW_SITE_ORDER = ["메이크샵", "스마트스토어", "지그재그", "에이블리", "토스"];
   function renderReview() {
     const list = $("#cs-review-list");
     if (!list) return;
@@ -1387,7 +1388,16 @@ export function createCsBoardApp({ document, window, endpoint = CS_BOARD_ENDPOIN
       return;
     }
     if (banner) banner.hidden = true;
-    const rows = sortCsRows(filterCsRows(state.rows, { kind: "리뷰" }));
+    const all = sortCsRows(filterCsRows(state.rows, { kind: "리뷰" }));
+    // 12-22 사이트별로 나눠 보기 (선택은 이 기기에 기억)
+    if (state.reviewSite === undefined) { try { state.reviewSite = window.localStorage?.getItem("cs_review_site") || ""; } catch { state.reviewSite = ""; } }
+    const counts = {}; all.forEach((r) => { counts[r.vendor] = (counts[r.vendor] || 0) + 1; });
+    const sites = REVIEW_SITE_ORDER.filter((v) => counts[v]).concat(Object.keys(counts).filter((v) => !REVIEW_SITE_ORDER.includes(v)));
+    if (state.reviewSite && !counts[state.reviewSite]) state.reviewSite = "";
+    const tabs = $("#cs-review-sites");
+    if (tabs) tabs.innerHTML = [["", `전체 ${all.length}`], ...sites.map((v) => [v, `${v} ${counts[v]}`])]
+      .map(([v, label]) => `<button type="button" class="cs-site-tab${state.reviewSite === v ? " active" : ""}" data-review-site="${escapeHtml(v)}" role="tab" aria-selected="${state.reviewSite === v}">${escapeHtml(label)}</button>`).join("");
+    const rows = state.reviewSite ? all.filter((r) => r.vendor === state.reviewSite) : all;
     list.innerHTML = rows.length
       ? rows.map((row, i) => cardHtml(row, i + 1, viewFor(row), cardOptions(row))).join("")
       : `<div class="cs-empty">답글 달 리뷰가 없습니다 — [▶ 수집 시작]으로 리뷰를 모아 보세요.</div>`;
@@ -1863,6 +1873,8 @@ export function createCsBoardApp({ document, window, endpoint = CS_BOARD_ENDPOIN
   // ---------- 이벤트 ----------
   function onListClick(event) {
     const statusButton = event.target.closest("[data-status]");
+    const siteTab = event.target.closest?.("[data-review-site]");
+    if (siteTab) { state.reviewSite = siteTab.dataset.reviewSite || ""; try { window.localStorage?.setItem("cs_review_site", state.reviewSite); } catch { /* 이번만 */ } renderReview(); return; }
     if (statusButton) { state.filter.status = statusButton.dataset.status; renderBoard(); return; }
     const button = event.target.closest("[data-act]");
     if (!button || button.disabled || button.tagName === "TEXTAREA" || button.type === "checkbox") return;
@@ -1952,6 +1964,7 @@ export function createCsBoardApp({ document, window, endpoint = CS_BOARD_ENDPOIN
       list?.addEventListener("change", onListChange);
     }
     $("#cs-filter-status")?.addEventListener("click", onListClick);
+    $("#cs-review-sites")?.addEventListener("click", onListClick);   // 12-22 사이트 탭
     $("#cs-filter-vendor")?.addEventListener("change", (e) => { state.filter.vendor = e.target.value; renderBoard(); });
     $("#cs-filter-search")?.addEventListener("input", (e) => { state.filter.search = e.target.value; renderBoard(); });
     $("#cs-reload")?.addEventListener("click", () => load());

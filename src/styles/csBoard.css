@@ -2708,3 +2708,8 @@ body.cs-board-workspace { font-weight: 500; -webkit-font-smoothing: antialiased;
 .ct-ai { padding: 2px 4px; }
 .ct-ai button { padding: 1px 8px; }
 .ct-talk { gap: 4px; padding: 5px 6px; }
+
+/* 12-22 리뷰 사이트별 나눠 보기 */
+.cs-site-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; }
+.cs-site-tab { border:1px solid #d1d5db; background:#fff; border-radius:999px; padding:6px 14px; font-weight:700; font-size:14px; cursor:pointer; color:#374151; }
+.cs-site-tab.active { background:#f97316; border-color:#f97316; color:#fff; }

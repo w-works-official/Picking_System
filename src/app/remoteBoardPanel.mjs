@@ -123,6 +123,15 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
     return link ? `<button type="button" class="rb-btn rb-btn-open" data-remote-openlink="${esc(link)}" title="이 PC 탐색기로 폴더를 바로 엽니다 (처음 한 번 크롬이 물으면 [항상 허용])">폴더 열기</button>` : "";
   }
 
+  // 12-22 A_2 촬영 화면(stockCamera.mjs)이 이 기기에 남긴 오늘 마지막 전송 결과
+  function sentBadgeHtml() {
+    let v = null;
+    try { v = JSON.parse(storage?.getItem?.("stockSentLast") || "null"); } catch { v = null; }
+    if (!v || v.day !== new Date().toDateString()) return "";
+    const t = new Date(v.at); const hm = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+    return `<span class="rb-sent${v.fail ? " is-bad" : ""}">${v.fail ? "✕ 사진 전송 실패" : `✓ 사진 ${esc(v.n)}장 전송 성공`} ${hm}${v.note ? ` · ${esc(v.note)}` : ""}</span>`;
+  }
+
   function boardHtml(tab) {
     const runners = remoteRunnerStates(state.runners, state.queue)
       .map((runner) => `<span class="rb-runner rb-runner-${runner.state}" title="${esc(runner.name)} 러너 ${runner.state === "busy" ? "작업 실행 중" : runner.state === "on" ? "켜짐" : "꺼짐"}">${runner.state === "busy" ? "◐" : runner.state === "on" ? "●" : "○"} ${esc(runner.name)}</span>`)
@@ -153,9 +162,11 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
       const rows = section.rows.map((job) => {
         const kind = remoteJobKind(job);
         const desc = job["설명"] ? `<span class="rb-desc">${esc(job["설명"])}</span>` : "";
+        // 12-22 사장님: A_2 사진 전송 성공 표시(이 기기에서 오늘 보낸 것) · A_3 판독 평균 시간(최근 12번 1분 30초 안팎)
+        const extra = job["작업코드"] === "STOCK_PHOTO" ? sentBadgeHtml() : job["작업코드"] === "STOCK_JUDGE" ? '<span class="rb-avg">⏱ 보통 1분 30초 · 늦어도 5분</span>' : "";
         return `<div class="rb-row${isRemoteSubJob(job) ? " rb-sub" : ""}${kind === "title" ? " rb-title" : ""}">
             <div class="rb-job"><span class="rb-name" title="${esc(job["설명"] || job["버튼이름"])}">${esc(job["버튼이름"])}${desc}</span>${jobButton(job)}</div>
-            <div class="rb-stat">${openButton(job)}${kind === "title" ? "" : chipsHtml(byCode[job["작업코드"]], job["작업코드"])}</div>
+            <div class="rb-stat">${extra}${openButton(job)}${kind === "title" ? "" : chipsHtml(byCode[job["작업코드"]], job["작업코드"])}</div>
           </div>`;
       }).join("");
       return `<section class="rb-group">
@@ -270,7 +281,7 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
     }
     const camBtn = target.closest("[data-remote-cam]");
     if (camBtn) {   // 12-21 A_2 사진 촬영 — 보드와 같은 촬영 화면(직통 · 매대 글자 · SEND)
-      import("./stockCamera.mjs?v=20261221-cam1")
+      import("./stockCamera.mjs?v=20261222-sent1")
         .then(({ openStockCamera }) => openStockCamera({ document, window, api, token: state.token, guide: state.guide, onDone: () => { void refreshQueue(); } }))
         .catch((error) => toast(`촬영 화면을 열지 못했습니다: ${error?.message || error}`));
       return;

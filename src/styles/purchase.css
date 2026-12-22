@@ -1222,3 +1222,8 @@ input.np-in { height: 34px; }
 /* 12-02 원격 실행 [파일 열기] — [적용] 옆 바로가기 (테두리만) */
 .rb-btn-open { margin-right: 4px; background: #ffffff; color: #111827; border: 1px solid #9ca3af; }
 .rb-btn-open:hover:not(:disabled) { background: #f3f4f6; }
+
+/* 12-22 A_2 사진 전송 성공 표시 · A_3 판독 평균 시간 */
+.rb-sent { display:inline-block; margin-right:6px; padding:3px 8px; border-radius:6px; background:#dcfce7; border:2px solid #16a34a; color:#14532d; font-weight:800; font-size:13px; white-space:nowrap; }
+.rb-sent.is-bad { background:#fee2e2; border-color:#dc2626; color:#7f1d1d; }
+.rb-avg { display:inline-block; margin-right:6px; color:#475569; font-size:12px; font-weight:700; white-space:nowrap; }

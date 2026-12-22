@@ -298,6 +298,7 @@ async function uploadStockPhotos(job, cell, statCell, shots){
   }
   if(fails.length) photoErr[job['작업코드']] = fails.join(' / ');
   toast(fails.length ? `${okN}장 저장, ${fails.length}장 실패 — ${fails[0]}` : `${okN}장 저장 완료 — PC 에 AI 판독을 요청합니다`);
+  sentMark(okN, '드라이브', fails.length ? `${fails.length}장 실패` : 'PC 로 내려가는 중 — 1~2분 뒤 A_3 판독', !okN);
   if(okN) await enqueueAI();   // PC 러너가 사진을 정리·판정 → [빈칸코드]. 결과 칩은 「A_2 빈칸 판독 및 적용」 줄
   delete uploading[job['작업코드']]; btn.disabled = false;
   refreshStatus();
@@ -402,6 +403,7 @@ async function directSend(job, cell, statCell, shots, d){
       return;
     }
     toast(`${okN}장 직통 전송 완료 — PC 가 라벨 위치 파악 중`);
+    sentMark(okN, '직통', 'PC 위치 파악 중');
     for(let guard = 0; guard < 400; guard++){   // 3초 간격, 최대 20분
       await new Promise(r => setTimeout(r, 3000));
       let j = null;
@@ -410,6 +412,7 @@ async function directSend(job, cell, statCell, shots, d){
       if(!j){ chip(`직통 판독 확인 중… ${sec}초`); continue; }
       if(!j.ok){ photoErr[code] = '직통: ' + (j.error || ''); break; }
       if(j.stage === '완료'){
+        sentMark(okN, '직통', 'PC 위치 파악 완료 — 이제 A_3 판독');
         const n = (j.result && j.result.n) || {};
         // 2026-10-27 사장님 확정 흐름: 사진 서버는 위치만 파악하고 멈춤 → 판정은 A_3 「파일 판독」 버튼 (result.hint 에 안내문)
         if(j.result && j.result.hint) toast(`사진 ${j.photos || 0}장 위치 파악 완료 (SEND 후 ${sec}초) — ${j.result.hint}`, 6000);
@@ -425,6 +428,32 @@ async function directSend(job, cell, statCell, shots, d){
 }
 
 const STOCK_AI_CODE = 'STOCK_AI';
+// 2026-12-22 사장님: 사진 전송이 성공했는지 계속 보이게 — 오늘 마지막 전송 결과를 이 기기에 기억해 초록(성공)·빨강(실패) 띠로 표시
+//   (보드·V3 주문-발주 각각 그 화면에서 보낸 것만 보임)
+const SENT_KEY = 'stockSentLast';
+function sentMark(n, how, note, fail){
+  const v = { n, how, note: note || '', fail: !!fail, at: Date.now(), day: new Date().toDateString() };
+  try{ localStorage.setItem(SENT_KEY, JSON.stringify(v)); }catch(_){}
+  sentShow();
+}
+function sentRead(){
+  try{ const v = JSON.parse(localStorage.getItem(SENT_KEY) || 'null'); return v && v.day === new Date().toDateString() ? v : null; }catch(_){ return null; }
+}
+function sentHtml(v){
+  if(!v) return '';
+  const t = new Date(v.at), hm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  return `<div class="sentBadge${v.fail ? ' bad' : ''}">${v.fail ? '✕ 사진 전송 실패' : `✓ 사진 ${v.n}장 전송 성공`} · ${hm} (${v.how}${v.note ? ' · ' + v.note : ''})</div>`;
+}
+function sentShow(){
+  if(!document.getElementById('sentBadgeCss')){ const s = document.createElement('style'); s.id = 'sentBadgeCss';
+    s.textContent = '.sentBadge{margin:6px 0 8px;padding:10px 12px;border-radius:8px;background:#dcfce7;border:2px solid #16a34a;color:#14532d;font-weight:800;font-size:15px}.sentBadge.bad{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}';
+    document.head.appendChild(s); }
+  const board = document.getElementById('board');
+  if(board){   // 원격실행 보드 화면: 맨 위 띠
+    let el = document.getElementById('sentBadgeBox'); if(!el){ el = document.createElement('div'); el.id = 'sentBadgeBox'; board.prepend(el); }
+    el.innerHTML = sentHtml(sentRead());
+  } else if(typeof ctx !== 'undefined' && ctx && ctx.onDone){ try{ ctx.onDone(); }catch(_){} }   // V3: 원격 실행 칸을 다시 그림
+}
 async function enqueueAI(){
   // 2026-10-27 사장님 확정 흐름: 업로드 뒤 자동 판독 없음 — 사진은 드라이브로 PC 에 내려가고, 판독은 A_3 「파일 판독」 버튼으로 (STOCK_AI 자동 등록 폐지)
   toast('사진을 드라이브로 올렸습니다 — 재고체크 파일을 만든 뒤 A_3 「파일 판독」을 누르면 판독합니다', 6000);

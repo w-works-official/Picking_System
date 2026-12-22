@@ -1227,3 +1227,14 @@ input.np-in { height: 34px; }
 .rb-sent { display:inline-block; margin-right:6px; padding:3px 8px; border-radius:6px; background:#dcfce7; border:2px solid #16a34a; color:#14532d; font-weight:800; font-size:13px; white-space:nowrap; }
 .rb-sent.is-bad { background:#fee2e2; border-color:#dc2626; color:#7f1d1d; }
 .rb-avg { display:inline-block; margin-right:6px; color:#475569; font-size:12px; font-weight:700; white-space:nowrap; }
+
+/* 12-22 신상품 등록 체크 항목 체크박스 · 등록 끝(HTML 3칸) */
+.np-chkrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.np-chk { display:inline-flex; align-items:center; gap:5px; font-weight:700; font-size:14px; cursor:pointer; }
+.np-chk input { width:20px; height:20px; }
+.np-chk.is-unset { color:#9ca3af; }
+.np-btn-mini { padding:2px 8px; font-size:12px; }
+.np-step.is-opt { opacity:.55; }
+.np-step.is-all { background:#16a34a; color:#fff; }
+.np-btn-sp { background:#fff7ed; border-color:#fb923c; color:#9a3412; font-weight:800; }
+.np-btn-sp.is-armed { background:#ea580c; color:#fff; }

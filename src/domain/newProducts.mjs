@@ -41,7 +41,27 @@ export function preview(v, max = 120) {
 }
 
 export const stepsOf = (cells = []) => STEPS.map((s) => ({ ...s, done: !!String(cells[s.c] || "").trim() }));
-export const allDone = (cells = []) => stepsOf(cells).every((s) => s.done);
+// 12-22 사장님: HTML 메이크샵 · 스스 · 에이블리 세 칸이 ✓ 면 등록 끝 (「메이크샵 등록」 칸은 비어 있어도 됨)
+export const DONE_STEPS = 3;
+export const allDone = (cells = []) => stepsOf(cells).slice(0, DONE_STEPS).every((s) => s.done);
+
+// 12-22 사장님: 「체크 항목」(E열) 반복 입력 → V3 체크박스. 시트 글자 = "전체 써지컬 : ㅇ\n바변경 : x\n원터치 : x" (ㅇ = 예 · x = 아니오 · 빈칸 = 안 정함)
+export const CHECK_ITEMS = ["전체 써지컬", "바변경", "원터치"];
+export function parseChecks(text) {
+  const out = {};
+  const s = String(text ?? "");
+  let any = false;
+  for (const k of CHECK_ITEMS) {
+    const m = new RegExp(`${k}\\s*:\\s*([^\\n]*)`).exec(s);
+    const v = m ? m[1].trim().toLowerCase() : "";
+    out[k] = /^(ㅇ|o|0|○|y|예|v|✓|☑)$/.test(v) ? true : /^(x|ㄴ|n|아니오|no|-)$/.test(v) ? false : null;
+    if (m) any = true;
+  }
+  return { checks: out, form: any || !s.trim() };   // form: 체크 양식(또는 빈칸)이면 체크박스로 보여 줌
+}
+export function checksText(checks = {}) {
+  return CHECK_ITEMS.map((k) => `${k} : ${checks[k] === true ? "ㅇ" : checks[k] === false ? "x" : ""}`).join("\n");
+}
 
 // 찾기: 띄어쓰기로 나눈 낱말이 모두 어딘가 칸에 있으면 (HTML 칸은 빼고)
 export function filterRows(rows = [], { q = "", todo = false } = {}) {
@@ -77,3 +97,18 @@ export function photoCandidates(row) {
   }
   return out;
 }
+
+// 12-22 사장님: 카드마다 [🏷 셀피아 등록 요청] → 「셀피아_상품」 세션이 구글 드라이브 수정 · 셀피아 셋팅 · 메이크샵 배포
+//  보낼 글: 첫 줄 '#상품명' + 그 줄의 정보 (HTML 칸은 빼고, 빈 칸 빼고)
+export const SELLPIA_REQ_CODE = "SELLPIA_PRODUCT_REQ";
+export function sellpiaRequestText(row = {}, labels = []) {
+  const c = row.cells || [];
+  const pick = [COL.folder, COL.name, COL.vendor, COL.buyOption, COL.option, COL.check, COL.cost, COL.price, COL.orderUnit, COL.minOrder, COL.sellpia, COL.own, COL.feature, COL.etc, COL.memo];
+  const lines = pick
+    .map((i) => [labelOf(labels, i), String(c[i] ?? "").trim()])
+    .filter(([, v]) => v && !isHtml(v))
+    .map(([k, v]) => `- ${k}: ${v.replace(/\n+/g, " / ")}`);
+  const title = String(c[COL.name] || c[COL.folder] || `${row.r}줄`).trim().replace(/\n+/g, " ");
+  return `#${title}\n- 구글시트: 업데이트 list › 업데이트 순서 ${row.r}줄\n${lines.join("\n")}`.slice(0, 4000);   // 사무실 PC 명령줄 길이 한도 안
+}
+export function b64utf8(text) { const bytes = new TextEncoder().encode(String(text)); let s = ""; bytes.forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); }

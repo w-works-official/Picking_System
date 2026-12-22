@@ -5,9 +5,10 @@
 //  · 🤖 Claude: 그 줄 정보를 복사하고 Claude 대화를 엶 (주소는 ⚙ 에서 바꿈 — 이 기기에만 저장)
 //  · 비밀번호는 CS 관리 화면과 같은 것 (이 브라우저에 한 번 넣으면 같이 씀)
 import { CS_BOARD_ENDPOINT, CS_BOARD_STORAGE_KEY, isCsBoardTokenValid } from "../domain/csBoard.mjs?v=20261105-point1";
-import { ADD_FIELDS, CLAUDE_URL_DEFAULT, COL, MAIN_FIELDS, MULTILINE, STEPS, claudeLink, claudePrompt, colName, filterRows, isHtml, labelOf, photoCandidates, preview, stepsOf } from "../domain/newProducts.mjs?v=20261110-new4";
+import { ADD_FIELDS, CHECK_ITEMS, SELLPIA_REQ_CODE, b64utf8, sellpiaRequestText, CLAUDE_URL_DEFAULT, COL, DONE_STEPS, MAIN_FIELDS, MULTILINE, STEPS, allDone, checksText, claudeLink, claudePrompt, colName, filterRows, isHtml, labelOf, parseChecks, photoCandidates, preview, stepsOf } from "../domain/newProducts.mjs?v=20261222-chk1";
 import { publicUrl } from "../domain/subPhotos.mjs?v=20261107-finder1";
 
+import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const URL_KEY = "system_v3_new_claude_url";
 
@@ -30,6 +31,31 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     const js = await res.json();
     if (js?.denied) throw new Error("비밀번호가 맞지 않습니다");
     return js;
+  }
+
+  // 12-22 [🏷 셀피아 등록 요청] — 원격 실행 보드(사무실 PC 러너)로 셀피아_상품 세션에 요청
+  const boardToken = () => {
+    for (const s of storages) { try { const v = JSON.parse(s?.getItem?.(REMOTE_BOARD_STORAGE_KEY) || "null"); if (isRemoteBoardTokenValid(v?.token)) return String(v.token).trim(); } catch { /* 다음 */ } }
+    return "";
+  };
+  const armed = { r: 0, at: 0 };
+  const sentReq = new Map();   // 줄 → 보낸 시각 (이 화면에서)
+  async function sellpiaReq(r) {
+    const row = st.rows.find((x) => x.r === r);
+    if (!row) return;
+    if (armed.r !== r || Date.now() - armed.at > 3000) { armed.r = r; armed.at = Date.now(); msg(`🏷 ${r}줄 — 3초 안에 한 번 더 누르면 셀피아_상품 세션에 등록 요청을 보냅니다`, "is-ok"); render(); return; }
+    armed.r = 0;
+    const tk = boardToken();
+    if (!tk) { msg("⚠ 원격 실행 보드 연결 필요 — 주문 › 발주 화면에서 보드 토큰을 한 번 넣어 주세요", "is-bad"); render(); return; }
+    msg(`🏷 ${r}줄 셀피아 등록 요청을 올리는 중…`);
+    try {
+      const res = await fetchImpl(`${REMOTE_BOARD_URL}?token=${encodeURIComponent(tk)}`, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: tk, action: "enqueue", code: SELLPIA_REQ_CODE, params: { text64: b64utf8(sellpiaRequestText(row, st.labels)) } }) });
+      const js = await res.json();
+      if (!js?.ok) throw new Error(js?.error || "요청 등록 실패");
+      sentReq.set(r, new Date().toTimeString().slice(0, 5));
+      msg(`✓ ${r}줄 셀피아 등록 요청을 올렸습니다 — 사무실 PC 가 1~2분 안에 셀피아_상품 세션에 보냅니다 (드라이브 수정 · 셀피아 셋팅 · 메이크샵 배포)`, "is-ok");
+    } catch (error) { msg(`⚠ 셀피아 요청 실패: ${error?.message || error}`, "is-bad"); }
+    render();
   }
 
   root.innerHTML = `
@@ -122,6 +148,16 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
   }
 
   // ---------- 고치기 ----------
+  async function saveCell(row, c, value) {
+    st.saving = true; render();
+    try {
+      const js = await post({ action: "newSave", r: row.r, c, expect: row.cells[c], value });
+      if (js.ok) { row.cells[c] = js.value; msg(`${colName(c)}${row.r} 저장했습니다`, "is-ok"); }
+      else if (js.conflict) { row.cells[c] = js.current; msg(`⚠ ${colName(c)}${row.r} — 시트에서 먼저 바뀌었습니다. 다시 눌러 주세요`, "is-bad"); }
+      else msg(`⚠ ${js.error || "저장 못 함"}`, "is-bad");
+    } catch (error) { msg(`⚠ ${error?.message || error}`, "is-bad"); }
+    st.saving = false; render();
+  }
   async function saveEdit() {
     const e = st.edit;
     if (!e || st.saving) return;
@@ -147,6 +183,8 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     if (st.adding) return;
     const cells = {};
     root.querySelectorAll("[data-np-new]").forEach((el) => { if (el.value.trim()) cells[el.dataset.npNew] = el.value; });
+    const chk = {}; root.querySelectorAll("[data-np-newchk]").forEach((el) => { chk[el.dataset.npNewchk] = el.checked; });
+    if (Object.keys(chk).length && Object.keys(cells).length) cells[COL.check] = checksText(chk);   // 12-22 체크 항목 (다른 칸을 하나라도 넣었을 때)
     if (!Object.keys(cells).length) { msg("⚠ 넣을 내용이 없습니다", "is-bad"); return; }
     st.adding = true; render();
     try {
@@ -176,6 +214,15 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
   // ---------- 그리기 ----------
   const fieldHtml = (row, c) => {
     const v = String(row.cells[c] ?? "");
+    // 12-22 체크 항목(E열): 체크박스 — 누르면 바로 시트에 (ㅇ / x)
+    if (c === COL.check && !(st.edit && st.edit.r === row.r && st.edit.c === c)) {
+      const p = parseChecks(v);
+      if (p.form) {
+        return `<div class="np-f np-checks"><span class="np-k">${esc(labelOf(st.labels, c))} <small>${colName(c)}</small></span>
+          <span class="np-chkrow">${CHECK_ITEMS.map((k) => `<label class="np-chk${p.checks[k] == null ? " is-unset" : ""}" title="${p.checks[k] == null ? "아직 안 정함 — 누르면 ㅇ" : p.checks[k] ? "ㅇ" : "x"}"><input type="checkbox" data-np-chk="${row.r}:${esc(k)}" ${p.checks[k] ? "checked" : ""} ${st.saving ? "disabled" : ""}> ${esc(k)}</label>`).join("")}
+          <button type="button" class="np-btn np-btn-mini" data-np-edit="${row.r}:${c}" title="글자로 직접 고치기">✎</button></span></div>`;
+      }
+    }
     const label = labelOf(st.labels, c);
     const formula = (row.formulas || []).includes(c);
     const editing = st.edit && st.edit.r === row.r && st.edit.c === c;
@@ -204,13 +251,14 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     const open = st.open.has(row.r);
     const rest = c.map((_, i) => i).filter((i) => i >= 1 && !MAIN_FIELDS.includes(i) && ![COL.folder, COL.vendor, COL.sellpia, COL.own].includes(i) && !STEPS.some((s) => s.c === i));
     const codes = [[COL.sellpia, "셀피아"], [COL.own, "자사"]].filter(([i]) => String(c[i] || "").trim() && !isHtml(c[i])).map(([i, k]) => `<span class="np-chip">${k} ${esc(c[i])}</span>`).join("");
-    return `<article class="np-card${steps.every((s) => s.done) ? " is-done" : ""}">
+    return `<article class="np-card${allDone(c) ? " is-done" : ""}">
       <header class="np-head">
         <span class="np-row">${row.r}줄</span>
         <button type="button" class="np-folder" data-np-edit="${row.r}:${COL.folder}" title="제품폴더 고치기">${esc(String(c[COL.folder] || "").trim() || "(제품폴더 없음)")}</button>
         ${String(c[COL.vendor] || "").trim() ? `<span class="np-chip is-vendor">${esc(c[COL.vendor])}</span>` : ""}${codes}
         <span class="np-flex"></span>
-        <span class="np-steps">${steps.map((s) => `<span class="np-step${s.done ? " is-done" : ""}" title="${esc(s.label)} ${s.done ? "끝" : "아직"}">${s.done ? "✓" : "·"} ${esc(s.label)}</span>`).join("")}</span>
+        <span class="np-steps">${allDone(c) ? '<span class="np-step is-done is-all" title="HTML 메이크샵 · 스스 · 에이블리 ✓ = 등록 끝">✅ 등록 끝</span>' : ""}${steps.map((s, i) => `<span class="np-step${s.done ? " is-done" : ""}${i >= DONE_STEPS ? " is-opt" : ""}" title="${esc(s.label)} ${s.done ? "끝" : i >= DONE_STEPS ? "비어 있어도 등록 끝으로 봄" : "아직"}">${s.done ? "✓" : "·"} ${esc(s.label)}</span>`).join("")}</span>
+        <button type="button" class="np-btn np-btn-sp${armed.r === row.r && Date.now() - armed.at < 3000 ? " is-armed" : ""}" data-np-sellpia="${row.r}" title="이 상품 정보를 셀피아_상품 세션에 보내 구글 드라이브 수정 · 셀피아 셋팅 · 메이크샵 배포 요청 (두 번 누르기)">${armed.r === row.r && Date.now() - armed.at < 3000 ? "한 번 더 → 보내기" : sentReq.has(row.r) ? `🏷 요청함 ${sentReq.get(row.r)}` : "🏷 셀피아 등록 요청"}</button>
         <button type="button" class="np-btn np-btn-ai" data-np-claude="${row.r}" title="이 줄 정보를 복사하고 Claude 대화를 엶">🤖 Claude</button>
       </header>
       ${st.edit && st.edit.r === row.r && st.edit.c === COL.folder ? `<div class="np-grid">${fieldHtml(row, COL.folder)}</div>` : ""}
@@ -229,14 +277,14 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     if (st.error) { list.innerHTML = `<p class="np-empty-msg is-bad">${esc(st.error)}</p>`; return; }
     if (!st.loaded) { list.innerHTML = `<p class="np-empty-msg">${st.loading ? "시트 읽는 중…" : "[⟳ 새로고침]을 누르면 시트를 읽습니다."}</p>`; return; }
     const rows = filterRows(st.rows, { q: st.q, todo: st.todo });
-    const done = st.rows.filter((r) => stepsOf(r.cells).every((s) => s.done)).length;
+    const done = st.rows.filter((r) => allDone(r.cells)).length;
     list.innerHTML = `<p class="np-count">업데이트 순서 ${st.rows.length}줄 · 등록 끝 ${done} · 안 끝남 ${st.rows.length - done}${rows.length !== st.rows.length ? ` · 찾은 것 ${rows.length}` : ""}${st.loading ? " · 다시 읽는 중…" : ""}</p>`
       + (rows.length ? rows.map(cardHtml).join("") : '<p class="np-empty-msg">맞는 줄이 없습니다.</p>');
   }
   function renderAdd() {
     const box = $("[data-np-addbox]");
     box.innerHTML = `<b>＋ 새 상품</b> <small>시트 맨 아래 빈 줄에 넣습니다 (다른 칸은 시트에서)</small>
-      <div class="np-grid">${ADD_FIELDS.map((c) => `<label class="np-f"><span class="np-k">${esc(labelOf(st.labels, c))} <small>${colName(c)}</small></span>${MULTILINE.has(c) ? `<textarea class="np-in" rows="3" data-np-new="${c}"></textarea>` : `<input class="np-in" data-np-new="${c}">`}</label>`).join("")}</div>
+      <div class="np-grid">${ADD_FIELDS.map((c) => c === COL.check ? `<div class="np-f np-checks"><span class="np-k">${esc(labelOf(st.labels, c))} <small>${colName(c)}</small></span><span class="np-chkrow">${CHECK_ITEMS.map((k) => `<label class="np-chk"><input type="checkbox" data-np-newchk="${esc(k)}"> ${esc(k)}</label>`).join("")}</span></div>` : `<label class="np-f"><span class="np-k">${esc(labelOf(st.labels, c))} <small>${colName(c)}</small></span>${MULTILINE.has(c) ? `<textarea class="np-in" rows="3" data-np-new="${c}"></textarea>` : `<input class="np-in" data-np-new="${c}">`}</label>`).join("")}</div>
       <span class="np-editbtns"><button type="button" class="np-btn np-btn-main" data-np-addgo>시트에 넣기</button><button type="button" class="np-btn" data-np-addcancel>취소</button></span>`;
   }
 
@@ -253,6 +301,7 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     else if (b.matches("[data-np-cancel]")) { st.edit = null; render(); }
     else if (b.dataset.npOpen) { const r = Number(b.dataset.npOpen); if (st.open.has(r)) st.open.delete(r); else st.open.add(r); render(); }
     else if (b.dataset.npClaude) toClaude(Number(b.dataset.npClaude));
+    else if (b.dataset.npSellpia) sellpiaReq(Number(b.dataset.npSellpia));
     else if (b.dataset.npTodo) { st.todo = b.dataset.npTodo === "1"; render(); }
     else if (b.matches("[data-np-reload]")) load();
     else if (b.matches("[data-np-add]")) { renderAdd(); $("[data-np-addbox]").hidden = false; root.querySelector("[data-np-new]")?.focus(); }
@@ -284,6 +333,17 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
       if (e.key === "Escape") { st.edit = null; render(); }
       else if (e.key === "Enter" && (e.ctrlKey || e.metaKey || e.target.tagName === "INPUT")) { e.preventDefault(); saveEdit(); }
     }
+  });
+  root.addEventListener("change", (e) => {
+    const t = e.target;
+    if (!t.matches?.("[data-np-chk]")) return;
+    const [r, k] = t.dataset.npChk.split(":");
+    const row = st.rows.find((x) => x.r === Number(r));
+    if (!row || st.saving) return;
+    const p = parseChecks(row.cells[COL.check]);
+    // 하나라도 누르면 세 칸 모두 정해짐 (안 누른 칸 = x)
+    const next = {}; for (const key of CHECK_ITEMS) next[key] = key === k ? t.checked : !!p.checks[key];
+    saveCell(row, COL.check, checksText(next));
   });
   root.addEventListener("input", (e) => {
     if (e.target.matches?.("[data-np-q]")) { st.q = e.target.value; render(); }

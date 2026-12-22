@@ -5,7 +5,8 @@
 //  · 사람 확인 체크가 모두 있어야 저장됨 (AI 결과를 그대로 쓰지 않음)
 import { CS_BOARD_ENDPOINT, CS_BOARD_STORAGE_KEY, isCsBoardTokenValid } from "../domain/csBoard.mjs?v=20261105-point1";
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
-import { SHOT_PICK, cleanNames, drivePic, filterTemps, pairOptions, readyToSave, repOf, repOptions, sellpiaCsv, sellpiaHead, sheetCells } from "../domain/newShot.mjs?v=20261221-shot1";
+import { SHOT_PICK, cleanNames, drivePic, filterTemps, pairOptions, readyToSave, repOf, repOptions, sellpiaCsv, sellpiaHead, sheetCells } from "../domain/newShot.mjs?v=20261222-chk1";
+import { CHECK_ITEMS } from "../domain/newProducts.mjs?v=20261222-chk1";
 
 const PICK_URL = "https://vgxocngpykhlkosiaeew.supabase.co";
 const PICK_KEY = "sb_publishable_XVnKGJo66GZiYTq5Ivu8dA_SjBVvX0g";
@@ -170,6 +171,7 @@ export function mountNewShot({ document, window, root, storages = [], fetchImpl 
       <div class="ns-row"><b>매입옵션명</b><input type="text" class="ns-opt" data-ns-x="buyOption" value="${esc(ex.buyOption || "")}"></div>
       <div class="ns-row"><b>매입가</b><input type="text" inputmode="numeric" data-ns-x="cost" value="${esc(ex.cost || "")}" style="width:100px"><b>소비자가</b><input type="text" inputmode="numeric" data-ns-x="price" value="${esc(ex.price || "")}" style="width:100px"><b>제품폴더</b><input type="text" data-ns-x="folder" value="${esc(ex.folder || "")}"></div>
       <div class="ns-row"><b>메모</b><input type="text" class="ns-opt" data-ns-x="memo" value="${esc(ex.memo || "")}"></div>
+      <div class="ns-row"><b>체크 항목</b>${CHECK_ITEMS.map((k) => `<label class="ns-chk" style="font-size:14px;margin:0 6px"><input type="checkbox" data-ns-ck="${esc(k)}" ${ex.checks && ex.checks[k] ? "checked" : ""}> ${esc(k)}</label>`).join("")}</div>
       <div class="ns-row"><button type="button" class="ns-btn ns-go" data-ns-esave>저장</button>
         <button type="button" class="ns-btn" data-ns-sheet title="업데이트 list 에 새 줄 — 옵션 · 제품명 · 매입처 · 셀피아코드 · 메모(임시코드) 등 해당 칸만">📄 구글 시트에 정리</button>
         <button type="button" class="ns-btn" data-ns-sellpia title="정식 사진 촬영 뒤 — 셀피아_상품 세션에 옵션코드·옵션명·상품 정보 보내 바로 등록 요청">🏷 셀피아 등록 요청</button></div></div>`;
@@ -298,6 +300,7 @@ export function mountNewShot({ document, window, root, storages = [], fetchImpl 
       for (const f of files) { try { st.shots.push(await shrink(f, 1280, 0.82)); if (st.pick.length < SHOT_PICK) st.pick.push(st.shots.length - 1); } catch (err) { say(err.message, true); } }
       say(`찍은 사진 ${st.shots.length}장 — 고른 사진은 파란 테두리·번호 (눌러서 바꾸기)`); render(); return;
     }
+    if (t.dataset.nsCk && st.edit) { const c = { ...(st.edit.extra.checks || {}) }; for (const k of CHECK_ITEMS) if (!(k in c)) c[k] = false; c[t.dataset.nsCk] = t.checked; st.edit.extra.checks = c; return; }   // 12-22 체크 항목
     if (t.dataset.nsOk && st.d) { st.d[t.dataset.nsOk] = t.checked; render(); return; }
     if (t.dataset.nsF === "day" && st.d) { st.d.day = t.value; }
   });

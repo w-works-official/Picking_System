@@ -1,7 +1,7 @@
 // 📷 신상 사진 등록 (2026-12-21 사장님) — 주문/상품 › 상품등록 › 신상품 등록 맨 위 (순수 함수)
 //  · 촬영 → 3장 고르기 → AI 가 옵션·업체 → 사람 확인·수정 → 셀피아 대표코드의 옵션 코드와 갯수 맞춰 짝짓기 → 종합 확인 → 임시 저장
 //  · 임시코드 = 입고날짜(MMDD) - 그날 순번(2자리) - [대표코드]   예) 1221-01-[54321]   (번호는 CS 시트가 매김)
-import { COL } from "./newProducts.mjs?v=20261110-new4";
+import { COL, checksText } from "./newProducts.mjs?v=20261222-chk1";
 
 export const SHOT_PICK = 3;
 
@@ -71,6 +71,7 @@ export function sheetCells(rec = {}) {
   if (ex.cost) cells[COL.cost] = ex.cost;
   if (ex.price) cells[COL.price] = ex.price;
   if (ex.folder) cells[COL.folder] = ex.folder;
+  if (ex.checks && typeof ex.checks === "object") cells[COL.check] = checksText(ex.checks);   // 12-22 체크 항목 (V3 체크박스)
   Object.keys(cells).forEach((k) => { if (!String(cells[k]).trim()) delete cells[k]; });
   return cells;
 }

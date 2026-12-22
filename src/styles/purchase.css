@@ -1240,3 +1240,21 @@ input.np-in { height: 34px; }
 .np-btn-sp.is-armed { background:#ea580c; color:#fff; }
 /* 12-22 제품폴더 = "코드\n이름" 두 줄 그대로 */
 .np-folder { white-space: pre-line; line-height: 1.35; }
+/* 12-22 옵션표 · 체크항목(아래) */
+.np-opts { grid-column: 1 / -1; }
+.np-otable { width:100%; border-collapse:collapse; margin:4px 0 6px; }
+.np-otable th { font-size:12px; color:#6b7280; text-align:left; padding:2px 4px; }
+.np-otable td { padding:2px 4px; }
+.np-otable .np-onum { width:22px; font-weight:800; color:#6b7280; }
+.np-oin { width:100%; min-width:60px; padding:6px 8px; }
+.np-ai { background:#fef9c3 !important; }
+label.np-ai { border-radius:6px; padding:1px 4px; }
+.np-ai-dot { display:inline-block; width:10px; height:10px; background:#fef08a; border:1px solid #eab308; border-radius:2px; vertical-align:middle; }
+.np-hint { color:#6b7280; }
+.np-info { margin-top:10px; padding-top:8px; border-top:1px dashed #d1d5db; }
+.np-igrid { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px 14px; margin-top:6px; }
+.np-igroup { display:flex; flex-direction:column; gap:4px; }
+.np-igroup.is-wide { grid-column: span 2; }
+.np-ig { font-weight:800; font-size:13px; color:#0f766e; }
+.np-savebar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; padding:8px 10px; background:#fff7ed; border:1px solid #fdba74; border-radius:8px; font-weight:700; }
+.np-savebar[hidden] { display:none; }

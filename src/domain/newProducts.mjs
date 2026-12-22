@@ -112,3 +112,67 @@ export function sellpiaRequestText(row = {}, labels = []) {
   return `#${title}\n- 구글시트: 업데이트 list › 업데이트 순서 ${row.r}줄\n${lines.join("\n")}`.slice(0, 4000);   // 사무실 PC 명령줄 길이 한도 안
 }
 export function b64utf8(text) { const bytes = new TextEncoder().encode(String(text)); let s = ""; bytes.forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); }
+
+// ───────── 12-22 사장님: 카드 = 옵션표(옵션마다 매입가·배율·소비자가) + 체크항목(소재·카테고리·디자인 전부 체크박스, 아래쪽)
+//  시트 칸은 그대로: F 옵션 · M 매입가 · O 배율 · N 소비자가 — 여러 옵션이면 줄바꿈으로 한 줄씩 짝 (값이 모두 같으면 한 칸에 하나만)
+const num = (v) => { const n = Number(String(v ?? "").replace(/[^0-9.]/g, "")); return Number.isFinite(n) ? n : 0; };
+export function priceCalc(cost, ratio) { const c = num(cost), r = num(ratio); return c > 0 && r > 0 ? String(Math.round((c * r) / 100) * 100) : ""; }
+const lines = (v) => String(v ?? "").split(/\r?\n/).map((s) => s.trim());
+export function optsOf(cells = []) {
+  const names = lines(cells[COL.option]).filter(Boolean);
+  const pick = (c) => { const a = lines(cells[c]).filter(Boolean); return (i) => (a[i] != null ? { v: a[i], ai: false } : a.length === 1 ? { v: a[0], ai: i > 0 } : { v: "", ai: false }); };
+  const cost = pick(COL.cost), ratio = pick(COL.ratio), price = pick(COL.price);
+  const n = Math.max(names.length, 1);
+  return Array.from({ length: n }, (_, i) => {
+    const c = cost(i), r = ratio(i), p = price(i);
+    const calc = !p.v && priceCalc(c.v, r.v);
+    return { name: names[i] || "", cost: c.v, ratio: r.v, price: p.v || calc || "", ai: { cost: c.ai, ratio: r.ai, price: p.ai || !!calc } };
+  });
+}
+const joinCol = (vals) => { const t = vals.map((v) => String(v ?? "").trim()); return t.every((v) => v === t[0]) ? t[0] : t.join("\n"); };
+export function optsCells(opts = []) {
+  const o = opts.filter((x) => String(x.name || x.cost || x.price || "").trim());
+  return { [COL.option]: o.map((x) => String(x.name || "").trim()).join("\n"), [COL.cost]: joinCol(o.map((x) => x.cost)), [COL.ratio]: joinCol(o.map((x) => x.ratio)), [COL.price]: joinCol(o.map((x) => x.price)) };
+}
+
+export const INFO_GROUPS = [
+  { k: "소재", items: ["써지컬", "14K", "925 실버", "신주", "아크릴", "가죽", "기타"] },
+  { k: "카테고리", items: ["피어싱", "귀걸이", "반지", "팔찌", "목걸이", "헤어", "기타"] },
+  { k: "디자인", items: ["전체 써지컬", "바변경 가능", "원터치", "진주", "큐빅"], yn: true },
+];
+const SHEET_KEY = { "바변경 가능": "바변경" };   // 예전 시트 글자 "바변경 : x" 와 맞춤
+const GUESS = {
+  소재: [[/써지컬|surgical|316l/i, "써지컬"], [/14\s*k/i, "14K"], [/925|실버/i, "925 실버"], [/신주/, "신주"], [/아크릴/, "아크릴"], [/가죽/, "가죽"]],
+  카테고리: [[/피어싱/, "피어싱"], [/귀걸이|이어링/, "귀걸이"], [/반지/, "반지"], [/팔찌|발찌/, "팔찌"], [/목걸이|네크리스/, "목걸이"], [/헤어|집게|핀$/, "헤어"]],
+  디자인: [[/전체\s*써지컬/, "전체 써지컬"], [/원터치/, "원터치"], [/진주/, "진주"], [/큐빅|지르코니아|프롱/, "큐빅"]],
+};
+// E열 글 → { 소재:[…], 카테고리:[…], 디자인:{항목:true/false/null}, extra:[알아보지 못한 줄 — 저장할 때 그대로 붙임], ai:{그룹:Set(추천)} }
+export function parseInfo(text, hint = "") {
+  const info = { 소재: [], 카테고리: [], 디자인: {}, extra: [], ai: { 소재: new Set(), 카테고리: new Set(), 디자인: new Set() } };
+  const design = INFO_GROUPS[2].items;
+  for (const k of design) info.디자인[k] = null;
+  for (const raw of lines(text)) {
+    if (!raw) continue;
+    const m = /^([^:：]+)[:：]\s*(.*)$/.exec(raw);
+    const key = m ? m[1].trim() : "";
+    if (key === "소재" || key === "카테고리") { info[key] = m[2].split(/[,/·]/).map((s) => s.trim()).filter(Boolean); continue; }
+    const d = design.find((x) => x === key || SHEET_KEY[x] === key);
+    if (d) { const v = m[2].trim().toLowerCase(); info.디자인[d] = /^(ㅇ|o|0|○|y|예|v|✓|☑)$/.test(v) ? true : /^(x|ㄴ|n|아니오|no|-)$/.test(v) ? false : null; continue; }
+    info.extra.push(raw);
+  }
+  // 추천(노랑): 정해지지 않은 것만 — 예전 글·상품명에서 찾음. 사람이 누르면 확정
+  const hay = `${info.extra.join(" ")} ${hint}`;
+  for (const [g, rules] of Object.entries(GUESS)) {
+    for (const [re, item] of rules) {
+      if (!re.test(hay)) continue;
+      if (g === "디자인") { if (info.디자인[item] == null) { info.디자인[item] = true; info.ai.디자인.add(item); } }
+      else if (!info[g].length || info.ai[g].size) { if (!info[g].includes(item)) { info[g].push(item); info.ai[g].add(item); } }
+    }
+  }
+  return info;
+}
+export function infoText(info) {
+  const out = [`소재 : ${(info.소재 || []).join(", ")}`, `카테고리 : ${(info.카테고리 || []).join(", ")}`];
+  for (const k of INFO_GROUPS[2].items) { const v = info.디자인?.[k]; out.push(`${SHEET_KEY[k] || k} : ${v === true ? "ㅇ" : "x"}`); }
+  return [...out, ...(info.extra || [])].join("\n");
+}

@@ -5,7 +5,7 @@
 //  · 🤖 Claude: 그 줄 정보를 복사하고 Claude 대화를 엶 (주소는 ⚙ 에서 바꿈 — 이 기기에만 저장)
 //  · 비밀번호는 CS 관리 화면과 같은 것 (이 브라우저에 한 번 넣으면 같이 씀)
 import { CS_BOARD_ENDPOINT, CS_BOARD_STORAGE_KEY, isCsBoardTokenValid } from "../domain/csBoard.mjs?v=20261105-point1";
-import { ADD_FIELDS, CHECK_ITEMS, SELLPIA_REQ_CODE, b64utf8, sellpiaRequestText, CLAUDE_URL_DEFAULT, COL, DONE_STEPS, MAIN_FIELDS, MULTILINE, STEPS, allDone, checksText, claudeLink, claudePrompt, colName, filterRows, isHtml, labelOf, parseChecks, photoCandidates, preview, stepsOf } from "../domain/newProducts.mjs?v=20261222-chk1";
+import { ADD_FIELDS, CHECK_ITEMS, SELLPIA_REQ_CODE, b64utf8, sellpiaRequestText, CLAUDE_URL_DEFAULT, COL, DONE_STEPS, MAIN_FIELDS, MULTILINE, STEPS, allDone, checksText, claudeLink, claudePrompt, colName, filterRows, isHtml, labelOf, parseChecks, photoCandidates, preview, stepsOf, INFO_GROUPS, infoText, optsCells, optsOf, parseInfo, priceCalc } from "../domain/newProducts.mjs?v=20261222-opt1";
 import { publicUrl } from "../domain/subPhotos.mjs?v=20261107-finder1";
 
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
@@ -14,7 +14,7 @@ const URL_KEY = "system_v3_new_claude_url";
 
 export function mountNewProducts({ document, window, root, storages = [], fetchImpl = (...a) => window.fetch(...a), navigator = window.navigator } = {}) {
   if (!root) return null;
-  const st = { rows: [], labels: [], sheetUrl: "", loaded: false, loading: false, error: "", q: "", todo: false, open: new Set(), edit: null, saving: false, adding: false, note: "", claudeUrl: "", picsAsked: new Set(), picsGen: 0 };
+  const st = { drafts: new Map(), rows: [], labels: [], sheetUrl: "", loaded: false, loading: false, error: "", q: "", todo: false, open: new Set(), edit: null, saving: false, adding: false, note: "", claudeUrl: "", picsAsked: new Set(), picsGen: 0 };
   for (const s of storages) { try { const v = s?.getItem?.(URL_KEY); if (v) { st.claudeUrl = v; break; } } catch { /* 없음 */ } }
 
   const token = () => {
@@ -245,11 +245,52 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     const [first, ...rest] = list;
     return `<a class="np-pic" data-np-pic="${row.r}" href="${esc(first.src)}" target="_blank" rel="noopener" title="${esc(first.from)} 사진 — 크게 보기"><img src="${esc(first.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-np-next="${esc(JSON.stringify(rest))}"><small>${esc(first.from)}</small></a>`;
   };
+  // ---------- 12-22 옵션표 · 체크항목 (고친 것은 이 기기 초안에 두었다가 [💾 저장] 한 번에) ----------
+  const TABLE_COLS = [COL.option, COL.cost, COL.price, COL.ratio, COL.check, COL.model];
+  const CARD_FIELDS = MAIN_FIELDS.filter((c) => !TABLE_COLS.includes(c));
+  const draftOf = (row) => {
+    if (!st.drafts.has(row.r)) st.drafts.set(row.r, { opts: optsOf(row.cells), info: parseInfo(row.cells[COL.check], `${row.cells[COL.name] || ""} ${row.cells[COL.folder] || ""}`), dirty: false });
+    return st.drafts.get(row.r);
+  };
+  const optsHtml = (row) => {
+    const d = draftOf(row);
+    const cell = (i, k, o, ph) => `<input class="np-in np-oin${o.ai?.[k] ? " np-ai" : ""}" data-np-o="${row.r}:${i}:${k}" value="${esc(o[k] ?? "")}" placeholder="${ph}"${k === "name" ? "" : ' inputmode="decimal"'}>`;
+    return `<div class="np-f np-opts"><span class="np-k">옵션 <small>F · 매입가 M · 배율 O · 소비자가 N — 한 줄씩 짝</small></span>
+      <table class="np-otable"><thead><tr><th>#</th><th>옵션명</th><th>매입가</th><th>배율</th><th>소비자가</th><th></th></tr></thead><tbody>
+      ${d.opts.map((o, i) => `<tr><td class="np-onum">${i + 1}</td><td>${cell(i, "name", o, "옵션명")}</td><td>${cell(i, "cost", o, "매입가")}</td><td>${cell(i, "ratio", o, "배율")}</td><td>${cell(i, "price", o, "자동")}</td><td><button type="button" class="np-btn np-btn-mini" data-np-orm="${row.r}:${i}" title="이 옵션 빼기" ${d.opts.length < 2 ? "disabled" : ""}>−</button></td></tr>`).join("")}
+      </tbody></table>
+      <button type="button" class="np-btn np-btn-mini" data-np-oadd="${row.r}">＋ 옵션 추가</button> <small class="np-hint"><span class="np-ai-dot"></span> 노랑 = 추천(자동으로 채움) — 맞으면 그대로, 틀리면 고치기</small></div>`;
+  };
+  const infoHtml = (row) => {
+    const d = draftOf(row), info = d.info;
+    const box = (g, item, on) => `<label class="np-chk${info.ai[g.k]?.has(item) ? " np-ai" : ""}"><input type="checkbox" data-np-ic="${row.r}|${esc(g.k)}|${esc(item)}" ${on ? "checked" : ""}> ${esc(item)}</label>`;
+    return `<section class="np-info"><b class="np-k">체크 항목 <small>E열 · 모델 착용 H열</small></b>
+      <div class="np-igrid">${INFO_GROUPS.map((g) => `<div class="np-igroup"><span class="np-ig">${esc(g.k)}</span>${g.items.map((it) => box(g, it, g.yn ? info.디자인[it] === true : info[g.k].includes(it))).join("")}</div>`).join("")}
+      <div class="np-igroup is-wide">${fieldHtml(row, COL.model)}</div></div>
+      ${info.extra.length ? `<small class="np-hint">예전 글 (저장해도 그대로 둠): ${esc(info.extra.join(" / "))}</small>` : ""}</section>`;
+  };
+  const saveBarHtml = (row) => `<div class="np-savebar" data-np-bar="${row.r}" ${draftOf(row).dirty ? "" : "hidden"}><span>옵션·체크항목을 고쳤습니다 — 시트에 아직 안 들어감</span><button type="button" class="np-btn np-btn-main" data-np-dsave="${row.r}" ${st.saving ? "disabled" : ""}>💾 시트에 저장</button><button type="button" class="np-btn" data-np-dcancel="${row.r}">되돌리기</button></div>`;
+  const markDirty = (r) => { const d = st.drafts.get(r); if (d) d.dirty = true; const bar = root.querySelector(`[data-np-bar="${r}"]`); if (bar) bar.hidden = false; };
+  async function saveDraft(r) {
+    const row = st.rows.find((x) => x.r === r), d = st.drafts.get(r);
+    if (!row || !d || st.saving) return;
+    const want = { ...optsCells(d.opts), [COL.check]: infoText(d.info) };
+    const skipped = [];
+    for (const [k, v] of Object.entries(want)) {
+      const c = Number(k);
+      if (String(row.cells[c] ?? "") === v) continue;
+      if ((row.formulas || []).includes(c)) { skipped.push(colName(c)); continue; }   // 수식 칸은 안 건드림
+      await saveCell(row, c, v);
+      if (String(row.cells[c] ?? "") !== v) return;   // 충돌·실패 → 멈춤 (메시지는 saveCell 이)
+    }
+    st.drafts.delete(r); render();
+    msg(`${r}줄 옵션·체크항목 저장했습니다${skipped.length ? ` (수식 칸 ${skipped.join("·")} 은 그대로)` : ""}`, "is-ok");
+  }
   const cardHtml = (row) => {
     const c = row.cells;
     const steps = stepsOf(c);
     const open = st.open.has(row.r);
-    const rest = c.map((_, i) => i).filter((i) => i >= 1 && !MAIN_FIELDS.includes(i) && ![COL.folder, COL.vendor, COL.sellpia, COL.own].includes(i) && !STEPS.some((s) => s.c === i));
+    const rest = c.map((_, i) => i).filter((i) => i >= 1 && !MAIN_FIELDS.includes(i) && !TABLE_COLS.includes(i) && ![COL.folder, COL.vendor, COL.sellpia, COL.own].includes(i) && !STEPS.some((s) => s.c === i));
     const codes = [[COL.sellpia, "셀피아"], [COL.own, "자사"]].filter(([i]) => String(c[i] || "").trim() && !isHtml(c[i])).map(([i, k]) => `<span class="np-chip">${k} ${esc(c[i])}</span>`).join("");
     return `<article class="np-card${allDone(c) ? " is-done" : ""}">
       <header class="np-head">
@@ -261,12 +302,15 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
         <button type="button" class="np-btn np-btn-ai" data-np-claude="${row.r}" title="이 줄 정보를 복사하고 Claude 대화를 엶">🤖 Claude</button>
       </header>
       ${st.edit && st.edit.r === row.r && st.edit.c === COL.folder ? `<div class="np-grid">${fieldHtml(row, COL.folder)}</div>` : ""}
-      <div class="np-body">${photoHtml(row)}<div class="np-grid">${MAIN_FIELDS.map((i) => fieldHtml(row, i)).join("")}</div></div>
+      <div class="np-body">${photoHtml(row)}<div class="np-grid">${CARD_FIELDS.map((i) => fieldHtml(row, i)).join("")}${optsHtml(row)}</div></div>
+      ${infoHtml(row)}
+      ${saveBarHtml(row)}
       <button type="button" class="np-more" data-np-open="${row.r}">${open ? "▴ 나머지 칸 접기" : `▾ 나머지 칸 ${rest.length + STEPS.length}개`}</button>
       ${open ? `<div class="np-grid is-rest">${[...rest, ...STEPS.map((s) => s.c)].map((i) => fieldHtml(row, i)).join("")}</div>` : ""}
     </article>`;
   };
   function render() {
+    for (const [r, d] of st.drafts) if (!d.dirty) st.drafts.delete(r);   // 안 고친 초안은 시트 최신값으로 다시
     root.querySelectorAll("[data-np-todo]").forEach((b) => b.classList.toggle("is-on", (b.dataset.npTodo === "1") === st.todo));
     const sheet = $("[data-np-sheet]");
     if (st.sheetUrl) sheet.href = st.sheetUrl; else sheet.removeAttribute("href");
@@ -296,7 +340,11 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
       const row = st.rows.find((x) => x.r === r);
       st.edit = { r, c, value: row ? row.cells[c] : "" }; render();
       const box = root.querySelector("[data-np-editval]"); box?.focus(); box?.setSelectionRange?.(box.value.length, box.value.length);
-    } else if (b.matches("[data-np-save]")) saveEdit();
+    } else if (b.dataset.npOadd) { const d = st.drafts.get(Number(b.dataset.npOadd)); if (d) { const last = d.opts[d.opts.length - 1] || {}; d.opts.push({ name: "", cost: last.cost || "", ratio: last.ratio || "", price: priceCalc(last.cost, last.ratio), ai: { cost: true, ratio: true, price: true } }); d.dirty = true; render(); root.querySelector(`[data-np-o="${b.dataset.npOadd}:${d.opts.length - 1}:name"]`)?.focus(); }
+    } else if (b.dataset.npOrm) { const [r, i] = b.dataset.npOrm.split(":").map(Number); const d = st.drafts.get(r); if (d && d.opts.length > 1) { d.opts.splice(i, 1); d.dirty = true; render(); }
+    } else if (b.dataset.npDsave) saveDraft(Number(b.dataset.npDsave));
+    else if (b.dataset.npDcancel) { st.drafts.delete(Number(b.dataset.npDcancel)); render(); }
+    else if (b.matches("[data-np-save]")) saveEdit();
     else if (b.matches("[data-np-cancel]")) { st.edit = null; render(); }
     else if (b.dataset.npOpen) { const r = Number(b.dataset.npOpen); if (st.open.has(r)) st.open.delete(r); else st.open.add(r); render(); }
     else if (b.dataset.npClaude) toClaude(Number(b.dataset.npClaude));
@@ -334,6 +382,12 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
   });
   root.addEventListener("change", (e) => {
     const t = e.target;
+    if (t.matches?.("[data-np-ic]")) {
+      const [r, g, item] = t.dataset.npIc.split("|"); const d = st.drafts.get(Number(r)); if (!d) return;
+      if (g === "디자인") d.info.디자인[item] = t.checked;
+      else d.info[g] = t.checked ? [...new Set([...d.info[g], item])] : d.info[g].filter((x) => x !== item);
+      d.info.ai[g]?.delete(item); t.closest("label")?.classList.remove("np-ai"); markDirty(Number(r)); return;
+    }
     if (!t.matches?.("[data-np-chk]")) return;
     const [r, k] = t.dataset.npChk.split(":");
     const row = st.rows.find((x) => x.r === Number(r));
@@ -344,6 +398,12 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     saveCell(row, COL.check, checksText(next));
   });
   root.addEventListener("input", (e) => {
+    if (e.target.matches?.("[data-np-o]")) {
+      const [r, i, k] = e.target.dataset.npO.split(":"); const d = st.drafts.get(Number(r)); const o = d?.opts[Number(i)]; if (!o) return;
+      o[k] = e.target.value; if (o.ai) o.ai[k] = false; e.target.classList.remove("np-ai");
+      if ((k === "cost" || k === "ratio") && o.ai?.price !== false) { o.price = priceCalc(o.cost, o.ratio); const pe = root.querySelector(`[data-np-o="${r}:${i}:price"]`); if (pe) pe.value = o.price; }
+      markDirty(Number(r)); return;
+    }
     if (e.target.matches?.("[data-np-q]")) { st.q = e.target.value; render(); }
     else if (e.target.matches?.("[data-np-editval]") && st.edit) st.edit.value = e.target.value;
   });

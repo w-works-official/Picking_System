@@ -412,7 +412,9 @@ async function directSend(job, cell, statCell, shots, d){
       if(!j){ chip(`직통 판독 확인 중… ${sec}초`); continue; }
       if(!j.ok){ photoErr[code] = '직통: ' + (j.error || ''); break; }
       if(j.stage === '완료'){
-        sentMark(okN, '직통', 'PC 위치 파악 완료 — 이제 A_3 판독');
+        const usable = j.result && typeof j.result.ok === 'number' ? j.result.ok : null;
+        sentMark(okN, '직통', usable === 0 ? '쓸 수 있는 사진 없음(흐림) — 다시 찍어 주세요' : 'PC 위치 파악 완료 — A_3 판독 자동 시작');
+        if(usable > 0) autoJudge();   // 12-22 사장님: SEND 끝나면 A_3 판독 자동 시작
         const n = (j.result && j.result.n) || {};
         // 2026-10-27 사장님 확정 흐름: 사진 서버는 위치만 파악하고 멈춤 → 판정은 A_3 「파일 판독」 버튼 (result.hint 에 안내문)
         if(j.result && j.result.hint) toast(`사진 ${j.photos || 0}장 위치 파악 완료 (SEND 후 ${sec}초) — ${j.result.hint}`, 6000);
@@ -453,6 +455,16 @@ function sentShow(){
     let el = document.getElementById('sentBadgeBox'); if(!el){ el = document.createElement('div'); el.id = 'sentBadgeBox'; board.prepend(el); }
     el.innerHTML = sentHtml(sentRead());
   } else if(typeof ctx !== 'undefined' && ctx && ctx.onDone){ try{ ctx.onDone(); }catch(_){} }   // V3: 원격 실행 칸을 다시 그림
+}
+// 12-22 사장님: SEND 뒤 A_3 「파일 판독」(STOCK_JUDGE) 자동 시작 — 이미 대기·실행 중이면 또 넣지 않음
+async function autoJudge(){
+  try{
+    const q = await api({ action:'queue', n:30 });
+    const busy = (q && q.queue || []).some(x => x['작업코드'] === 'STOCK_JUDGE' && ['대기', '실행중'].includes(String(x['상태'])));
+    if(busy){ toast('A_3 판독이 이미 대기·실행 중입니다', 5000); return; }
+    const r = await api({}, { action:'enqueue', code:'STOCK_JUDGE', params:{} });
+    toast(r && r.ok ? 'A_3 판독을 자동으로 시작했습니다 — 보통 1분 안에 F_4 이름에 _판독' : '자동 판독 요청 실패 — A_3 「파일 판독」을 눌러 주세요 (' + ((r && r.error) || '') + ')', 7000);
+  }catch(e){ toast('자동 판독 요청 실패 — A_3 「파일 판독」을 눌러 주세요', 7000); }
 }
 async function enqueueAI(){
   // 2026-10-27 사장님 확정 흐름: 업로드 뒤 자동 판독 없음 — 사진은 드라이브로 PC 에 내려가고, 판독은 A_3 「파일 판독」 버튼으로 (STOCK_AI 자동 등록 폐지)

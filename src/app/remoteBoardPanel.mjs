@@ -163,7 +163,7 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
         const kind = remoteJobKind(job);
         const desc = job["설명"] ? `<span class="rb-desc">${esc(job["설명"])}</span>` : "";
         // 12-22 사장님: A_2 사진 전송 성공 표시(이 기기에서 오늘 보낸 것) · A_3 판독 평균 시간(최근 12번 1분 30초 안팎)
-        const extra = job["작업코드"] === "STOCK_PHOTO" ? sentBadgeHtml() : job["작업코드"] === "STOCK_JUDGE" ? '<span class="rb-avg">⏱ 보통 1분 30초 · 늦어도 5분</span>' : "";
+        const extra = job["작업코드"] === "STOCK_PHOTO" ? sentBadgeHtml() : job["작업코드"] === "STOCK_JUDGE" ? '<span class="rb-avg">⏱ SEND 뒤 자동 시작 · F_4 _판독 보통 1분 안 · 5분 넘으면 원본으로</span>' : "";
         return `<div class="rb-row${isRemoteSubJob(job) ? " rb-sub" : ""}${kind === "title" ? " rb-title" : ""}">
             <div class="rb-job"><span class="rb-name" title="${esc(job["설명"] || job["버튼이름"])}">${esc(job["버튼이름"])}${desc}</span>${jobButton(job)}</div>
             <div class="rb-stat">${extra}${openButton(job)}${kind === "title" ? "" : chipsHtml(byCode[job["작업코드"]], job["작업코드"])}</div>
@@ -281,7 +281,7 @@ export function createRemoteBoard({ document, window, fetchImpl = window.fetch.b
     }
     const camBtn = target.closest("[data-remote-cam]");
     if (camBtn) {   // 12-21 A_2 사진 촬영 — 보드와 같은 촬영 화면(직통 · 매대 글자 · SEND)
-      import("./stockCamera.mjs?v=20261222-sent1")
+      import("./stockCamera.mjs?v=20261222-auto1")
         .then(({ openStockCamera }) => openStockCamera({ document, window, api, token: state.token, guide: state.guide, onDone: () => { void refreshQueue(); } }))
         .catch((error) => toast(`촬영 화면을 열지 못했습니다: ${error?.message || error}`));
       return;

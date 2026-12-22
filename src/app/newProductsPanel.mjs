@@ -328,6 +328,21 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
       <div class="np-grid is-rest">${[...rest, ...STEPS.map((s) => s.c)].map((i) => fieldHtml(row, i)).join("")}</div>
     </article>`;
   };
+  // 12-22 사장님: 로그인(연결)을 CS 관리에서만 하던 것을 여기서도 — 같은 저장 칸(system_v3_cs_board)이라 한 번 연결하면 CS·신상품·자사코드 자리 모두 됨
+  const loginHtml = () => `<div class="np-login"><b>🔑 CS 시트 연결</b> <small>V3 공용 연결 — 한 번 연결하면 이 기기의 CS 관리 · 신상품 등록 · 자사코드 자리가 모두 같이 씁니다</small>
+    <span class="np-editbtns"><input class="np-in" type="password" data-np-pw placeholder="CS 시트 비밀번호" autocomplete="current-password"><button type="button" class="np-btn np-btn-main" data-np-login ${st.loading ? "disabled" : ""}>${st.loading ? "확인 중…" : "연결"}</button></span>
+    ${st.loginMsg ? `<p class="np-empty-msg is-bad">${esc(st.loginMsg)}</p>` : ""}</div>`;
+  async function login() {
+    const pw = String(root.querySelector("[data-np-pw]")?.value || "").trim();
+    if (!isCsBoardTokenValid(pw)) { st.loginMsg = "비밀번호 모양이 맞지 않습니다 (영문·숫자 8자 이상)"; render(); return; }
+    let old = {}; try { old = JSON.parse(storages[0]?.getItem?.(CS_BOARD_STORAGE_KEY) || "{}") || {}; } catch { old = {}; }
+    const keep = (v) => { for (const s of storages) { try { if (v == null) s?.removeItem?.(CS_BOARD_STORAGE_KEY); else s?.setItem?.(CS_BOARD_STORAGE_KEY, JSON.stringify(v)); } catch { /* 다음 */ } } };
+    keep({ ...old, token: pw });
+    st.loginMsg = ""; st.error = "";
+    await load();
+    if (/비밀번호가 맞지 않/.test(st.error)) { keep(null); st.loginMsg = "비밀번호가 맞지 않습니다"; render(); }
+    else if (st.loaded) msg("🟢 연결했습니다 — 이 기기의 V3 전체가 같이 씁니다", "is-ok");
+  }
   function render() {
     for (const [r, d] of st.drafts) if (!d.dirty) st.drafts.delete(r);   // 안 고친 초안은 시트 최신값으로 다시
     root.querySelectorAll("[data-np-todo]").forEach((b) => b.classList.toggle("is-on", (b.dataset.npTodo === "1") === st.todo));
@@ -336,6 +351,7 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     $("[data-np-reload]").disabled = st.loading;
     $("[data-np-add]").disabled = !st.loaded;
     const list = $("[data-np-list]");
+    if (st.error && !token()) { list.innerHTML = loginHtml(); return; }   // 12-22 여기서도 연결 (CS 관리와 같은 연결 — 한 번이면 V3 전체)
     if (st.error) { list.innerHTML = `<p class="np-empty-msg is-bad">${esc(st.error)}</p>`; return; }
     if (!st.loaded) { list.innerHTML = `<p class="np-empty-msg">${st.loading ? "시트 읽는 중…" : "[⟳ 새로고침]을 누르면 시트를 읽습니다."}</p>`; return; }
     const rows = filterRows(st.rows, { q: st.q, todo: st.todo });
@@ -361,7 +377,8 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
       const box = root.querySelector("[data-np-editval]"); box?.focus(); box?.setSelectionRange?.(box.value.length, box.value.length);
     } else if (b.dataset.npOadd) { const d = st.drafts.get(Number(b.dataset.npOadd)); if (d) { const last = d.opts[d.opts.length - 1] || {}; d.opts.push({ name: "", cost: last.cost || "", ratio: last.ratio || "", price: priceCalc(last.cost, last.ratio), ai: { cost: true, ratio: true, price: true } }); d.dirty = true; render(); root.querySelector(`[data-np-o="${b.dataset.npOadd}:${d.opts.length - 1}:name"]`)?.focus(); }
     } else if (b.dataset.npOrm) { const [r, i] = b.dataset.npOrm.split(":").map(Number); const d = st.drafts.get(r); if (d && d.opts.length > 1) { d.opts.splice(i, 1); d.dirty = true; render(); }
-    } else if (b.dataset.npRerec) reRecommend(Number(b.dataset.npRerec));
+    } else if (b.matches("[data-np-login]")) login();
+    else if (b.dataset.npRerec) reRecommend(Number(b.dataset.npRerec));
     else if (b.dataset.npDsave) saveDraft(Number(b.dataset.npDsave));
     else if (b.dataset.npDcancel) { st.drafts.delete(Number(b.dataset.npDcancel)); render(); }
     else if (b.matches("[data-np-save]")) saveEdit();
@@ -395,6 +412,7 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     if (link) { link.href = next.src; link.title = `${next.from} 사진 — 크게 보기`; const tag = link.querySelector("small"); if (tag) tag.textContent = next.from; }
   }, true);
   root.addEventListener("keydown", (e) => {
+    if (e.target.matches?.("[data-np-pw]") && e.key === "Enter") { e.preventDefault(); login(); return; }
     if (e.target.matches?.("[data-np-editval]")) {
       if (e.key === "Escape") { st.edit = null; render(); }
       else if (e.key === "Enter" && (e.ctrlKey || e.metaKey || e.target.tagName === "INPUT")) { e.preventDefault(); saveEdit(); }

@@ -5,7 +5,7 @@
 //  · 사람 확인 체크가 모두 있어야 저장됨 (AI 결과를 그대로 쓰지 않음)
 import { CS_BOARD_ENDPOINT, CS_BOARD_STORAGE_KEY, isCsBoardTokenValid } from "../domain/csBoard.mjs?v=20261105-point1";
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
-import { SHOT_PICK, cleanNames, drivePic, filterTemps, pairOptions, readyToSave, repOf, repOptions, sellpiaCsv, sellpiaHead, sheetCells } from "../domain/newShot.mjs?v=20261222-chk1";
+import { INFO_CAT, INFO_DESIGN, INFO_MAT, emptyOpt, infoOf, infoSave, priceOf, SHOT_PICK, cleanNames, drivePic, filterTemps, pairOptions, readyToSave, repOf, repOptions, sellpiaCsv, sellpiaHead, sheetCells } from "../domain/newShot.mjs?v=20261222-form1";
 import { CHECK_ITEMS } from "../domain/newProducts.mjs?v=20261222-chk1";
 
 const PICK_URL = "https://vgxocngpykhlkosiaeew.supabase.co";
@@ -46,6 +46,28 @@ const CSS = `
 .ns-pics{display:flex;gap:6px;flex-wrap:wrap}.ns-pics img{width:90px;height:90px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0}
 .ns-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-top:6px}
 .ns-card.is-open{border-color:#2563eb}
+.ns-form{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-top:8px}
+.ns-frow{display:flex;gap:10px;flex-wrap:wrap}
+.ns-fl{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;color:#475569;margin-bottom:8px}
+.ns-fl input{padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;min-width:150px}
+.ns-fl.ns-wide input{width:100%;box-sizing:border-box}
+.ns-ro{background:#f1f5f9;color:#1d4ed8;font-weight:800}
+.ns-ai input,.ns-ai textarea,input.ns-ai,td.ns-ai input,.ns-fl.ns-ai input{background:#fef9c3}
+th.ns-ai{background:#fde68a !important}
+.ns-otbl{border-collapse:collapse;width:100%;font-size:13px;margin:4px 0}
+.ns-otbl th{background:#f8fafc;border:1px solid #e2e8f0;padding:5px;text-align:center;white-space:nowrap}
+.ns-otbl td{border:1px solid #e2e8f0;padding:3px}.ns-otbl td.c{text-align:center}
+.ns-otbl input[type=text]{width:100%;box-sizing:border-box;border:0;padding:6px;font-size:14px;background:transparent}
+.ns-otbl td.ns-ai{background:#fef9c3}
+.ns-code-in{font-family:ui-monospace,monospace;font-size:12px !important;color:#64748b}
+.ns-mini{padding:3px 10px;font-size:13px}
+.ns-cgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.ns-ccol{display:flex;flex-direction:column;gap:4px;border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:13px}
+.ns-ccol.ns-ai{background:#fefce8;border-color:#fde68a}
+.ns-ccol b{font-size:13px;margin-bottom:2px}
+.ns-ccol textarea{width:100%;box-sizing:border-box;border:1px solid #fde68a;border-radius:6px;padding:6px;font-size:13px;background:#fef9c3}
+.ns-ck{display:flex;align-items:center;gap:5px;cursor:pointer}.ns-ck input{width:18px;height:18px}
+@media (max-width:700px){.ns-cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ns-code{font-weight:800;font-family:ui-monospace,monospace;color:#1d4ed8}
 `;
 
@@ -159,22 +181,45 @@ export function mountNewShot({ document, window, root, storages = [], fetchImpl 
   function tempCard(r) {
     const open = st.open === r.code;
     const e = open ? st.edit : null;
-    const head = `<div class="ns-row"><span class="ns-code">${esc(r.code)}</span><b>${esc(r.name)}</b><span class="ns-note">${esc(r.vendor)} · 옵션 ${r.options.length}개 · ${esc(r.at)}${r.sheetRow ? ` · 시트 ${esc(r.sheetRow)}줄` : ""}${r.sellpia ? ` · 셀피아 ${esc(r.sellpia)}` : ""}</span>
+    const head = `<div class="ns-row"><span class="ns-code">${esc(r.code)}</span><b>${esc(r.name)}</b><span class="ns-note">${esc(r.vendor)} · 옵션 ${r.options.length}개 · ${esc(r.at)}${r.sheetRow ? ` · 시트 ${esc(r.sheetRow)}줄` : ""}</span>
       <button type="button" class="ns-btn" data-ns-open="${esc(r.code)}">${open ? "닫기" : "열기·기입"}</button></div>`;
     if (!open) return `<div class="ns-card">${head}</div>`;
-    const ex = e.extra;
+    const f = e.info;
+    const ai = (k) => " ns-ai";   // 노랑 = 사진 AI 가 채우는 칸 (사람이 수정)
+    const boxList = (key, list) => list.map((v) => `<label class="ns-ck"><input type="checkbox" data-ns-in="${key}" value="${esc(v)}" ${f[key].includes(v) ? "checked" : ""}> ${esc(v)}</label>`).join("");
     return `<div class="ns-card is-open">${head}
       <div class="ns-pics">${r.photos.map((id) => `<a href="${drivePic(id, 1600)}" target="_blank" rel="noopener"><img src="${drivePic(id, 300)}" alt="" referrerpolicy="no-referrer"></a>`).join("")}</div>
-      <div class="ns-row"><b>상품 이름</b><input type="text" class="ns-opt" data-ns-e="name" value="${esc(e.name)}"></div>
-      <div class="ns-row"><b>업체</b><input type="text" list="ns-vendors" data-ns-e="vendor" value="${esc(e.vendor)}"><datalist id="ns-vendors">${st.vendors.map((v) => `<option value="${esc(v)}">`).join("")}</datalist></div>
-      <table class="ns-tbl"><tr><th>#</th><th>옵션명</th><th>셀피아 코드</th></tr>${e.options.map((o, i) => `<tr><td>${i + 1}</td><td><input type="text" data-ns-eo="${i}:name" value="${esc(o.name)}"></td><td><input type="text" data-ns-eo="${i}:code" value="${esc(o.code)}" style="width:110px"></td></tr>`).join("")}</table>
-      <div class="ns-row"><b>매입옵션명</b><input type="text" class="ns-opt" data-ns-x="buyOption" value="${esc(ex.buyOption || "")}"></div>
-      <div class="ns-row"><b>매입가</b><input type="text" inputmode="numeric" data-ns-x="cost" value="${esc(ex.cost || "")}" style="width:100px"><b>소비자가</b><input type="text" inputmode="numeric" data-ns-x="price" value="${esc(ex.price || "")}" style="width:100px"><b>제품폴더</b><input type="text" data-ns-x="folder" value="${esc(ex.folder || "")}"></div>
-      <div class="ns-row"><b>메모</b><input type="text" class="ns-opt" data-ns-x="memo" value="${esc(ex.memo || "")}"></div>
-      <div class="ns-row"><b>체크 항목</b>${CHECK_ITEMS.map((k) => `<label class="ns-chk" style="font-size:14px;margin:0 6px"><input type="checkbox" data-ns-ck="${esc(k)}" ${ex.checks && ex.checks[k] ? "checked" : ""}> ${esc(k)}</label>`).join("")}</div>
+      <div class="ns-form">
+        <div class="ns-frow">
+          <label class="ns-fl"><span>임시코드</span><input type="text" value="${esc(r.code)}" readonly class="ns-ro"></label>
+          <label class="ns-fl${ai("vendor")}"><span>업체</span><input type="text" list="ns-vendors" data-ns-e="vendor" value="${esc(e.vendor)}" placeholder="거래처 검색"><datalist id="ns-vendors">${st.vendors.map((v) => `<option value="${esc(v)}">`).join("")}</datalist></label>
+          <label class="ns-fl"><span>셀피아 상품코드</span><input type="text" inputmode="numeric" data-ns-e="rep" value="${esc(e.rep)}" placeholder="대표코드"></label>
+        </div>
+        <label class="ns-fl ns-wide${ai("name")}"><span>제품명</span><input type="text" data-ns-e="name" value="${esc(e.name)}"></label>
+        <table class="ns-otbl">
+          <tr><th>옵션</th><th>대표옵션</th><th class="ns-ai">옵션명</th><th>매입가</th><th>배율</th><th>판매가</th><th>셀피아 코드</th><th></th></tr>
+          ${f.opts.map((o, i) => `<tr>
+            <td class="c">${i + 1}</td>
+            <td class="c"><input type="radio" name="ns-main-${esc(r.code)}" data-ns-main="${i}" ${o.main ? "checked" : ""}></td>
+            <td class="ns-ai"><input type="text" data-ns-oi="${i}:name" value="${esc(o.name)}"></td>
+            <td><input type="text" inputmode="numeric" data-ns-oi="${i}:cost" value="${esc(o.cost)}" placeholder="ㅡ"></td>
+            <td><input type="text" inputmode="decimal" data-ns-oi="${i}:ratio" value="${esc(o.ratio)}" placeholder="ㅡ"></td>
+            <td><input type="text" inputmode="numeric" data-ns-oi="${i}:price" value="${esc(o.price)}" placeholder="ㅡ"></td>
+            <td><input type="text" data-ns-oi="${i}:code" value="${esc(o.code)}" class="ns-code-in"></td>
+            <td><button type="button" class="ns-btn ns-mini" data-ns-orm="${i}" title="이 옵션 빼기">−</button></td></tr>`).join("")}
+        </table>
+        <div class="ns-row"><button type="button" class="ns-btn ns-mini" data-ns-oadd>＋ 옵션</button><span class="ns-note">판매가 = 매입가 × 배율 (100원 단위) · 직접 고치면 그 값</span></div>
+        <div class="ns-cgrid">
+          <div class="ns-ccol ns-ai"><b>소재</b>${boxList("mat", INFO_MAT)}</div>
+          <div class="ns-ccol ns-ai"><b>카테고리</b>${boxList("cat", INFO_CAT)}</div>
+          <div class="ns-ccol ns-ai"><b>디자인</b>${boxList("design", INFO_DESIGN)}</div>
+          <div class="ns-ccol ns-ai"><b>모델 착용부위</b><textarea data-ns-in="wear" rows="5" placeholder="예: 귓볼, 귓바퀴">${esc(f.wear)}</textarea></div>
+          <div class="ns-ccol ns-ai"><b>사이즈</b><textarea data-ns-in="size" rows="5" placeholder="예: 6mm바, 8mm바">${esc(f.size)}</textarea></div>
+        </div>
+        <p class="ns-note">노랑 칸 = 사진을 AI 가 판독해 채우는 칸 (사람이 확인·수정) · 매입옵션명은 제품명을 따라가므로 따로 안 넣음</p>
+      </div>
       <div class="ns-row"><button type="button" class="ns-btn ns-go" data-ns-esave>저장</button>
-        <button type="button" class="ns-btn" data-ns-sheet title="업데이트 list 에 새 줄 — 옵션 · 제품명 · 매입처 · 셀피아코드 · 메모(임시코드) 등 해당 칸만">📄 구글 시트에 정리</button>
-        <button type="button" class="ns-btn" data-ns-sellpia title="정식 사진 촬영 뒤 — 셀피아_상품 세션에 옵션코드·옵션명·상품 정보 보내 바로 등록 요청">🏷 셀피아 등록 요청</button></div></div>`;
+        <button type="button" class="ns-btn ns-ok" data-ns-sheet title="업데이트 list › 업데이트 순서 에 새 줄 (사진 정보 포함) — 셀피아_상품 세션이 그 줄을 보고 작업">📄 구글 시트에 정리</button></div></div>`;
   }
   function render() {
     const list = filterTemps(st.temps, st.q).slice(0, 30);
@@ -234,13 +279,15 @@ export function mountNewShot({ document, window, root, storages = [], fetchImpl 
     } catch (e) { say(`저장 실패: ${e.message}`, true); }
     st.busy = ""; render();
   }
-  const editOf = (r) => ({ name: r.name, vendor: r.vendor, options: r.options.map((o) => ({ ...o })), extra: { ...(r.extra || {}) }, ver: r.ver });
+  const editOf = (r) => ({ name: r.name, vendor: r.vendor, rep: (r.extra && r.extra.info && r.extra.info.rep) || r.rep || "", options: r.options.map((o) => ({ ...o })), extra: { ...(r.extra || {}) }, info: infoOf(r), ver: r.ver });
   const rowOf = (code) => st.temps.find((r) => r.code === code);
   async function saveEdit(extra = {}) {
     const r = rowOf(st.open); if (!r || !st.edit) return null;
     say("저장 중…");
     try {
-      const js = await post({ action: "newTempSave", code: r.code, ver: r.ver, name: st.edit.name, vendor: st.edit.vendor, options: st.edit.options, extra: st.edit.extra, ...extra });
+      const sv = infoSave(st.edit.info);   // 12-22 양식 → 옵션(이름·셀피아코드) + extra.info
+      sv.info.rep = String(st.edit.rep || "").trim();
+      const js = await post({ action: "newTempSave", code: r.code, ver: r.ver, name: st.edit.name, vendor: st.edit.vendor, options: sv.options, extra: { ...st.edit.extra, info: sv.info }, ...extra });
       if (js.conflict) { Object.assign(r, js.row); st.edit = editOf(js.row); say(js.error, true); render(); return null; }
       Object.assign(r, js.row); st.edit = editOf(js.row); say(`✓ 저장 (${r.code})`); render(); return r;
     } catch (e) { say(`저장 실패: ${e.message}`, true); return null; }
@@ -256,21 +303,6 @@ export function mountNewShot({ document, window, root, storages = [], fetchImpl 
       say(`✓ 구글 시트 ${js.r}줄에 정리했습니다 (업데이트 list › 업데이트 순서)`);
     } catch (e) { say(`시트 정리 실패: ${e.message}`, true); }
   }
-  async function toSellpia() {
-    const r = await saveEdit(); if (!r) return;
-    const csv = sellpiaCsv(r);
-    if (!csv) { say("셀피아 코드가 붙은 옵션이 없습니다 — 옵션마다 셀피아 코드를 넣어 주세요", true); return; }
-    if (!window.confirm?.(`셀피아_상품 세션에 ${r.code} 등록 요청을 보낼까요? (옵션 ${csv.split("\r\n").length}개)`)) return;
-    say("셀피아_상품 세션에 요청을 올리는 중…");
-    try {
-      const js = await boardPost({ action: "enqueue", code: SP_NEW, params: { csv64: b64(`#${sellpiaHead(r)}\r\n${csv}\r\n`) } });
-      if (!js?.ok) throw new Error(js?.error || "요청 등록 실패");
-      const at = new Date(Date.now() + 9 * 3600000).toISOString().slice(5, 16).replace("T", " ");
-      await saveEdit({ sellpia: `요청 ${at}` });
-      say(`✓ 셀피아 등록 요청을 올렸습니다 — 사무실 PC 가 1~2분 안에 셀피아_상품 세션에 보냅니다`);
-    } catch (e) { say(`셀피아 요청 실패: ${e.message}`, true); }
-  }
-
   root.addEventListener("click", (e) => {
     const t = e.target;
     const del = t.closest?.("[data-ns-del]");
@@ -290,7 +322,8 @@ export function mountNewShot({ document, window, root, storages = [], fetchImpl 
     if (b.dataset.nsOpen !== undefined) { const c = b.dataset.nsOpen; if (st.open === c) { st.open = ""; st.edit = null; } else { st.open = c; st.edit = editOf(rowOf(c)); } render(); return; }
     if (b.matches("[data-ns-esave]")) { saveEdit(); return; }
     if (b.matches("[data-ns-sheet]")) { toSheet(); return; }
-    if (b.matches("[data-ns-sellpia]")) { toSellpia(); }
+    if (b.matches("[data-ns-oadd]") && st.edit) { st.edit.info.opts.push(emptyOpt()); render(); return; }
+    if (b.dataset.nsOrm !== undefined && st.edit) { const o = st.edit.info.opts; const wasMain = o[+b.dataset.nsOrm]?.main; o.splice(+b.dataset.nsOrm, 1); if (!o.length) o.push(emptyOpt()); if (wasMain) o[0].main = true; render(); return; }
   });
   root.addEventListener("change", async (e) => {
     const t = e.target;
@@ -300,6 +333,8 @@ export function mountNewShot({ document, window, root, storages = [], fetchImpl 
       for (const f of files) { try { st.shots.push(await shrink(f, 1280, 0.82)); if (st.pick.length < SHOT_PICK) st.pick.push(st.shots.length - 1); } catch (err) { say(err.message, true); } }
       say(`찍은 사진 ${st.shots.length}장 — 고른 사진은 파란 테두리·번호 (눌러서 바꾸기)`); render(); return;
     }
+    if (t.dataset.nsMain !== undefined && st.edit) { st.edit.info.opts.forEach((o, i) => { o.main = i === +t.dataset.nsMain; }); return; }
+    if (t.dataset.nsIn && st.edit && t.type === "checkbox") { const arr = st.edit.info[t.dataset.nsIn]; const k = arr.indexOf(t.value); if (t.checked && k < 0) arr.push(t.value); if (!t.checked && k >= 0) arr.splice(k, 1); return; }
     if (t.dataset.nsCk && st.edit) { const c = { ...(st.edit.extra.checks || {}) }; for (const k of CHECK_ITEMS) if (!(k in c)) c[k] = false; c[t.dataset.nsCk] = t.checked; st.edit.extra.checks = c; return; }   // 12-22 체크 항목
     if (t.dataset.nsOk && st.d) { st.d[t.dataset.nsOk] = t.checked; render(); return; }
     if (t.dataset.nsF === "day" && st.d) { st.d.day = t.value; }
@@ -309,6 +344,14 @@ export function mountNewShot({ document, window, root, storages = [], fetchImpl 
     if (t.matches?.("[data-ns-q]")) { st.q = t.value; const pos = t.selectionStart; render(); const q = root.querySelector("[data-ns-q]"); q.focus(); try { q.setSelectionRange(pos, pos); } catch { /* */ } return; }
     if (st.d && t.dataset.nsOpt !== undefined) { st.d.options[+t.dataset.nsOpt].name = t.value; st.d.okOptions = false; st.d.okMatch = false; const c = root.querySelector('[data-ns-ok="okOptions"]'); if (c) c.checked = false; return; }
     if (st.d && t.dataset.nsF) { st.d[t.dataset.nsF] = t.value; if (t.dataset.nsF === "vendor") { st.d.okVendor = false; const c = root.querySelector('[data-ns-ok="okVendor"]'); if (c) c.checked = false; } return; }
+    if (st.edit && t.dataset.nsOi) {
+      const [i, k] = t.dataset.nsOi.split(":"); const o = st.edit.info.opts[+i]; o[k] = t.value;
+      if (k === "price") o.priceManual = !!t.value.trim();
+      if ((k === "cost" || k === "ratio") && !o.priceManual) { o.price = priceOf(o.cost, o.ratio); const pe = root.querySelector(`[data-ns-oi="${i}:price"]`); if (pe) pe.value = o.price; }
+      if (k === "ratio" && +i === 0) st.edit.info.opts.forEach((x, j) => { if (j > 0 && !String(x.ratio).trim() && String(x.name).trim()) { x.ratio = t.value; if (!x.priceManual) x.price = priceOf(x.cost, x.ratio); } });   // 첫 줄 배율을 아래 빈 배율에
+      return;
+    }
+    if (st.edit && t.dataset.nsIn && t.tagName === "TEXTAREA") { st.edit.info[t.dataset.nsIn] = t.value; return; }
     if (st.edit && t.dataset.nsE) { st.edit[t.dataset.nsE] = t.value; return; }
     if (st.edit && t.dataset.nsX) { st.edit.extra[t.dataset.nsX] = t.value; return; }
     if (st.edit && t.dataset.nsEo) { const [i, k] = t.dataset.nsEo.split(":"); st.edit.options[+i][k] = t.value; }
@@ -320,7 +363,7 @@ export function mountNewShot({ document, window, root, storages = [], fetchImpl 
   const onPanel = () => { if ((!panel || !panel.hidden) && !st.loaded) loadTemps().then(render); };
   onPanel();
   if (panel && window.MutationObserver) new window.MutationObserver(onPanel).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
-  return { state: st, render, loadTemps, runAi, findCodes, saveNew, saveEdit, toSheet, toSellpia };
+  return { state: st, render, loadTemps, runAi, findCodes, saveNew, saveEdit, toSheet };
 }
 
 if (typeof document !== "undefined" && document.querySelector("[data-new-shot]")) {

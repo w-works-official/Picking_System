@@ -258,7 +258,6 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
         ${String(c[COL.vendor] || "").trim() ? `<span class="np-chip is-vendor">${esc(c[COL.vendor])}</span>` : ""}${codes}
         <span class="np-flex"></span>
         <span class="np-steps">${allDone(c) ? '<span class="np-step is-done is-all" title="HTML 메이크샵 · 스스 · 에이블리 ✓ = 등록 끝">✅ 등록 끝</span>' : ""}${steps.map((s, i) => `<span class="np-step${s.done ? " is-done" : ""}${i >= DONE_STEPS ? " is-opt" : ""}" title="${esc(s.label)} ${s.done ? "끝" : i >= DONE_STEPS ? "비어 있어도 등록 끝으로 봄" : "아직"}">${s.done ? "✓" : "·"} ${esc(s.label)}</span>`).join("")}</span>
-        <button type="button" class="np-btn np-btn-sp${armed.r === row.r && Date.now() - armed.at < 3000 ? " is-armed" : ""}" data-np-sellpia="${row.r}" title="이 상품 정보를 셀피아_상품 세션에 보내 구글 드라이브 수정 · 셀피아 셋팅 · 메이크샵 배포 요청 (두 번 누르기)">${armed.r === row.r && Date.now() - armed.at < 3000 ? "한 번 더 → 보내기" : sentReq.has(row.r) ? `🏷 요청함 ${sentReq.get(row.r)}` : "🏷 셀피아 등록 요청"}</button>
         <button type="button" class="np-btn np-btn-ai" data-np-claude="${row.r}" title="이 줄 정보를 복사하고 Claude 대화를 엶">🤖 Claude</button>
       </header>
       ${st.edit && st.edit.r === row.r && st.edit.c === COL.folder ? `<div class="np-grid">${fieldHtml(row, COL.folder)}</div>` : ""}
@@ -301,7 +300,6 @@ export function mountNewProducts({ document, window, root, storages = [], fetchI
     else if (b.matches("[data-np-cancel]")) { st.edit = null; render(); }
     else if (b.dataset.npOpen) { const r = Number(b.dataset.npOpen); if (st.open.has(r)) st.open.delete(r); else st.open.add(r); render(); }
     else if (b.dataset.npClaude) toClaude(Number(b.dataset.npClaude));
-    else if (b.dataset.npSellpia) sellpiaReq(Number(b.dataset.npSellpia));
     else if (b.dataset.npTodo) { st.todo = b.dataset.npTodo === "1"; render(); }
     else if (b.matches("[data-np-reload]")) load();
     else if (b.matches("[data-np-add]")) { renderAdd(); $("[data-np-addbox]").hidden = false; root.querySelector("[data-np-new]")?.focus(); }

@@ -98,3 +98,30 @@ export function filterTemps(rows = [], q = "") {
 }
 
 export const drivePic = (id, w = 400) => `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w${w}`;
+
+// ---------- 12-22 사장님: 상품 정보 입력 양식 (임시코드 카드) ----------
+//  노랑 칸 = 사진을 AI 가 판독해 최대한 채움 → 사람이 수정 · 나머지는 사람이 입력
+export const INFO_MAT = ["써지컬", "14K", "925 실버", "신주", "아크릴", "가죽", "기타"];
+export const INFO_CAT = ["피어싱", "귀걸이", "반지", "팔찌", "목걸이", "헤어", "기타"];
+export const INFO_DESIGN = ["전체 써지컬", "바변경 가능", "원터치", "진주", "큐빅"];
+export const INFO_MIN_ROWS = 5;
+const n0 = (v) => { const x = Number(String(v ?? "").replace(/[^0-9.]/g, "")); return Number.isFinite(x) ? x : 0; };
+// 판매가 = 매입가 × 배율 (100원 단위 반올림) — 사람이 판매가를 직접 고치면 그 값 그대로
+export function priceOf(cost, ratio) { const c = n0(cost), r = n0(ratio); return c > 0 && r > 0 ? String(Math.round((c * r) / 100) * 100) : ""; }
+export const emptyOpt = () => ({ name: "", main: false, cost: "", ratio: "", price: "", priceManual: false, code: "" });
+// 임시코드 줄(rec) → 양식 데이터. 예전 저장분(extra.info 없음)은 옵션·매입가에서 만듦
+export function infoOf(rec = {}) {
+  const ex = rec.extra || {};
+  const inf = ex.info && typeof ex.info === "object" ? ex.info : {};
+  const opts = Array.isArray(inf.opts) && inf.opts.length
+    ? inf.opts.map((o) => ({ ...emptyOpt(), ...o }))
+    : (rec.options || []).map((o, i) => ({ ...emptyOpt(), name: o.name || "", code: o.code || "", main: i === 0, cost: ex.cost || "", price: ex.price || "" }));
+  while (opts.length < INFO_MIN_ROWS) opts.push(emptyOpt());
+  if (!opts.some((o) => o.main) && opts[0]) opts[0].main = true;
+  return { opts, mat: [...(inf.mat || [])], cat: [...(inf.cat || [])], design: [...(inf.design || [])], wear: inf.wear || "", size: inf.size || "", ai: { ...(inf.ai || {}) } };
+}
+// 저장용: 빈 줄 빼고 · 옵션(이름·셀피아코드)도 같이
+export function infoSave(info = {}) {
+  const opts = (info.opts || []).filter((o) => String(o.name || "").trim() || String(o.cost || "").trim());
+  return { info: { ...info, opts }, options: opts.filter((o) => String(o.name || "").trim()).map((o) => ({ name: String(o.name).trim(), code: String(o.code || "").trim() })) };
+}

@@ -62,7 +62,7 @@ const SP_ACTIVE = ["대기", "실행중", "중지요청"];        // 11-27 3차:
 const COL_W = [90, 220, 150, 52, 120, 110, 130, 130, 62, 66];   // FS_SHEET_COLUMNS 기본 너비(px)
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const loose = (s) => esc(s).replace(/낱/g, '<mark class="fs-loose">낱</mark>');   // 11-27 자사코드 '낱' 글자만 밝은 노랑
+const loose = (s) => { const h = esc(s).replace(/낱/g, '<mark class="fs-loose">낱</mark>'); return !/낱/.test(String(s || "")) && /(^|[^A-Z])E[EF]\s*-\s*\d/i.test(String(s || "")) ? `<mark class="fs-loose">낱</mark>${h}` : h; };   // 12-28 EE·EF(은피어싱류)도 낱 표시   // 11-27 자사코드 '낱' 글자만 밝은 노랑
 const fmt = (n) => Number(n || 0).toLocaleString("ko-KR");
 const LOWER = FS_SHELVES.filter((s) => lowerShelf(s) === s);   // B D F … T
 

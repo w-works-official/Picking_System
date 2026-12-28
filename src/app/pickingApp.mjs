@@ -455,8 +455,11 @@ function escapeHtml(value) {
 }
 
 // 11-27 자사코드의 '낱' 글자만 밝은 노랑 배경 (예: 낱[EA-11-01_3]) — 화면 글자용, 속성(title·aria)에는 escapeHtml 그대로
+// 12-28 사장님: EE · EF 매대(은피어싱류) 자사코드도 낱 표시 대상 — '낱' 글자가 없어도 앞에 노랑 '낱'을 붙여 보여 줌 (데이터는 그대로)
 function ownCodeHtml(value) {
-  return escapeHtml(value).replace(/낱/g, '<mark class="own-code-loose">낱</mark>');
+  const LOOSE_SHELF = /(^|[^A-Z])E[EF]\s*-\s*\d/i;
+  const html = escapeHtml(value).replace(/낱/g, '<mark class="own-code-loose">낱</mark>');
+  return !/낱/.test(String(value || "")) && LOOSE_SHELF.test(String(value || "")) ? `<mark class="own-code-loose">낱</mark>${html}` : html;
 }
 
 // 상품명의 "(사은품)"을 괄호 포함 빨간 글씨로 (2026-10-26 대표님 요청). 나머지는 그대로 escape.

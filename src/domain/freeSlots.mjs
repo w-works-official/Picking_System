@@ -65,6 +65,10 @@ export const ownXx = (own) => /xx/i.test(String(own ?? ""));
 // 12-02 사장님 자사코드 X 규칙 — X[자사코드] 변경 불가 · XX[자사코드] 변경 가능(30열로) · XXX[30열 자사코드] 사은품 대상
 //   30열로 옮길 때 주는 새 코드는 XX[30열 코드] (XX 를 붙여 둠). 30열 코드는 위 칸이 아니라서 다음 검색에 다시 잡히지 않음
 export const FS_MOVE_PREFIX = "XX";
+// 12-29 사장님: 셀피아 매입상품명에 「핑크로켓_단종」이 든 상품도 단종 (DB1·DB2 「단종상품」 탭 — 매입상품명은 buyName, 아침 DB 에서는 memo 칸으로 옴)
+//  핑크로켓_단종_재고없음_판매부진_사은품_[xxx] · _재고40%이상_정상노출_소진후단종_[xx] · _재고40%미만_아울렛_[xx] · _재고20%미만_판매부진_사은품_[xxx] … (앞부분 「핑크로켓_단종」 포함으로)
+//  「핑크로켓_삭제」(판매처 삭제 계열)는 단종과 따로 — 넣지 않음
+export const buyDiscon = (o) => /핑크로켓_단종/.test(String(o?.buyName || o?.memo || ""));
 
 // (11-27, 12-02부터 안 씀) 옵션의 XXX 표시 — 전달사항 · 임의필드 모두에 XXX
 //  mode "both" = 두 칸 모두 · "either" = 둘 중 하나. 칸 글이 없으면(허브 + XX표시 탭) o.xxx 그대로
@@ -80,7 +84,8 @@ export function optionXxx(o, mode = "both") {
 //  rule: { xxx: true, xxxMode: "both"|"either", slow: { days, max } | null } · salesOf(sku, days) → 옵션 기간 출고 수량
 export function productReason(opts = [], rule = {}, salesOf = () => 0) {
   const out = [];
-  if (rule.xxx && opts.length && opts.every((o) => ownXx(o.ownSku))) out.push("단종·삭제");   // 12-02: 자사코드 XX 만
+  if (rule.xxx && opts.length && opts.every((o) => ownXx(o.ownSku))) out.push("단종·삭제");   // 12-02: 자사코드 XX
+  else if (rule.xxx && opts.some(buyDiscon)) out.push("단종 (매입상품명)");                      // 12-29: 매입상품명 핑크로켓_단종
   if (rule.slow && rule.slow.days > 0) {
     const q = opts.reduce((a, o) => a + num(salesOf(o.sku, rule.slow.days)), 0);
     if (q <= num(rule.slow.max)) out.push(`판매부진 ${rule.slow.days}일 ${q}개`);

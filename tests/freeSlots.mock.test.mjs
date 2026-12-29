@@ -165,9 +165,9 @@ console.log("freeSlots ok");
   const page = readFileSync(new URL("../purchase/index.html", import.meta.url), "utf8");
   if (!/data-purchase-tab="receipt">영수증 정리<\/button>\s*<button class="purchase-tab" type="button" data-purchase-tab="slots">자사코드 자리<\/button>/.test(page)) throw new Error("메뉴: 영수증 정리 밑 자사코드 자리 (12-02 상품 묶음 안)");
   if (!/data-purchase-panel="slots"[\s\S]*?<div data-fs-root><\/div>/.test(page)) throw new Error("자사코드 자리 패널");
-  if (!/freeSlotsBoot\.mjs\?v=20261229-empty1/.test(page)) throw new Error("boot 스크립트");
+  if (!/freeSlotsBoot\.mjs\?v=20261229-discon1/.test(page)) throw new Error("boot 스크립트");
   const boot = readFileSync(new URL("../src/app/freeSlotsBoot.mjs", import.meta.url), "utf8");
-  if (!/freeSlotsPanel\.mjs\?v=20261229-empty1/.test(boot)) throw new Error("패널 버전");
+  if (!/freeSlotsPanel\.mjs\?v=20261229-discon1/.test(boot)) throw new Error("패널 버전");
   console.log("freeSlots V3 연결: OK");
 }
 
@@ -320,3 +320,14 @@ console.log("freeSlots ok");
   const got = optionsFromRows([["상품코드", "매입처", "상품코드", "자사코드", "재고"], ["", "업체", "1000-1", "[P] A-01-09 ]", "1003"], ["", "업체", "1000-2", "", "1"]]);
   if (got.length !== 1 || got[0].sku !== "1000-1" || got[0].stock !== 3) throw new Error("중복 머리줄 상품코드 처리 실패 " + JSON.stringify(got));
 }
+
+// 12-29 매입상품명 핑크로켓_단종 도 단종 (일부 옵션만 XX 여도)
+{
+  const fs = await import("../src/domain/freeSlots.mjs");
+  const a = [{ sku: "1-1", ownSku: "[P] A-01-01 ]", memo: "핑크로켓_단종_재고없음_판매부진_사은품_[xxx]" }, { sku: "1-2", ownSku: "XX[P] A-01-02 ]" }];
+  if (!fs.productReason(a, { xxx: true }).includes("단종")) throw new Error("매입상품명 단종");
+  if (fs.productReason([{ sku: "2-1", ownSku: "[P] A-02-01 ]", memo: "핑크로켓_삭제_x" }], { xxx: true })) throw new Error("삭제 계열은 아님");
+  if (!fs.buyDiscon({ buyName: "핑크로켓_단종_재고40%미만_아울렛_[xx]" })) throw new Error("buyName");
+  console.log("freeSlots 매입상품명 단종: OK");
+}
+

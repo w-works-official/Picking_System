@@ -17,7 +17,7 @@ import { buildXlsx } from "../domain/xlsxWriter.mjs?v=20261127-slots5";
 import { labelXls } from "../domain/xlsBiff8.mjs?v=20261217-label1";
 import { REMOTE_BOARD_STORAGE_KEY, REMOTE_BOARD_URL, isRemoteBoardTokenValid } from "../domain/remoteBoard.mjs?v=20261103-autohide2";
 import { isVirtualStock, realStock } from "../domain/virtualStock.mjs?v=20261127-vs2";
-import { FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, stockChange, stockCsv, parseCount, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261217-stock1";
+import { buyDiscon, FS_DONE, FS_DRAWER, csvChunks, changedLatest, FS_SHEET_COLUMNS, FS_SHELVES, FS_TODO, applySaved, doneFromRows, freeCells, stockChange, stockCsv, parseCount, hasXxx, latestBySku, ownXx, lowerShelf, matchingCsv, planRetire, sheetLines, sheetRows, shelfSummary, suggestSlots } from "../domain/freeSlots.mjs?v=20261229-discon1";
 
 const HUB_URL = "https://bpgvqmtsjgegnrdzmpep.supabase.co";
 const HUB_KEY = "sb_publishable__NVp6Ra227_e1TQqQE40oA_O2PVwv5C";
@@ -228,7 +228,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       <div class="fs-box fs-part fs-part-out">
         <h3 class="fs-part-h">내릴 상품 <small>단종코드 정리</small></h3>
         <div class="fs-row"><span class="fs-lab">기준</span>
-          <span class="fs-seg"><button type="button" data-fs-xxx>단종·삭제 (자사코드 XX)</button></span>
+          <span class="fs-seg"><button type="button" data-fs-xxx title="자사코드 모든 옵션에 XX · 또는 셀피아 매입상품명에 핑크로켓_단종">단종 (자사코드 XX · 매입상품명 단종)</button></span>
         </div>
         <div class="fs-row" data-fs-xxxrow hidden></div>   <!-- 12-02: XXX 둘 다/하나 고르기 없앰 (자사코드 XX 만) -->
         <!-- 12-02 (사장님): [판매부진] 버튼 없앰 → 출고량을 고르면 그 기준이 켜짐 ('안 봄' = 끔) · 순서 = 기간 → 출고량 → 상품 수 -->
@@ -318,7 +318,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       ${spHtml()}
       ${lines.length ? `<div class="fs-scroll"><table class="fs-tbl is-list" style="width:${st.colW.reduce((a, x) => a + x, 0)}px"><colgroup>${st.colW.map((w) => `<col style="width:${w}px">`).join("")}</colgroup><thead><tr>${head}</tr></thead><tbody>
         ${lines.map(row).join("")}
-      </tbody></table></div><div class="fs-grip" data-fs-grip title="끌어서 목록 높이 조절"></div>${all.length > LIST_MAX ? `<p class="fs-status">앞 ${LIST_MAX}줄만 보임 — 전체는 엑셀로</p>` : ""}` : `<p class="fs-status">해당 상품 없음 — 내릴 상품은 <b>모든 옵션</b>의 자사코드에 XX 가 있는 상품만 잡힙니다 (일부 옵션만 XX 인 상품은 빠짐). 셀피아에서 XX 정리 뒤 다시 [⟳ 불러오기]</p>`}`;
+      </tbody></table></div><div class="fs-grip" data-fs-grip title="끌어서 목록 높이 조절"></div>${all.length > LIST_MAX ? `<p class="fs-status">앞 ${LIST_MAX}줄만 보임 — 전체는 엑셀로</p>` : ""}` : `<p class="fs-status">해당 상품 없음 — 내릴 상품: <b>모든 옵션</b> 자사코드에 XX · 또는 매입상품명에 「핑크로켓_단종」 (DB1·DB2 단종상품 탭). 셀피아 정리 뒤 다시 [⟳ 불러오기]</p>`}`;
   }
 
   // ---------- 11-27 [셀피아 업데이트]: CSV 만들기 + 원격 실행 보드로 PC 배치 (① 점검 → ② 적용) ----------
@@ -482,7 +482,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     const at = new Date(new Date(info.completed_at).getTime() + 9 * 3600000).toISOString().slice(5, 16).replace("T", " ");
     const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(5, 10);
     st.source = `셀피아 DB ${info.files || ""} (${at}${at.slice(0, 5) === today ? "" : " · 오늘 것 아님"})`;
-    st.xxNote = `자사코드 XX ${fmt(st.raw.filter((o) => ownXx(o.ownSku)).length)}옵션 · 가상재고 ${fmt(st.raw.filter((o) => o.virtual).length)}옵션 (1000 단위 뺌)`;
+    st.xxNote = `자사코드 XX ${fmt(st.raw.filter((o) => ownXx(o.ownSku)).length)}옵션 · 매입상품명 단종 ${fmt(st.raw.filter(buyDiscon).length)}옵션 · 가상재고 ${fmt(st.raw.filter((o) => o.virtual).length)}옵션 (1000 단위 뺌)`;
     await Promise.all([loadSales(), loadSaved()]);
     compute();
     remember();
@@ -539,6 +539,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
           got = optionsFromRows(XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: false, defval: "" }));
           if (got.length) break;
         }
+        if (wb.SheetNames.includes("단종상품")) got = got.concat(optionsFromRows(XLSX.utils.sheet_to_json(wb.Sheets["단종상품"], { header: 1, raw: false, defval: "" })));   // 12-29 주문서가 넣는 단종 탭
         if (!got.length) throw new Error(`${file.name}: 머리줄에 상품코드 · 자사코드 칸이 있어야 합니다`);
         for (const o of got) if (!seen.has(o.sku)) { seen.add(o.sku); opts.push(o); }
         names.push(`${file.name.replace(/\.[^.]+$/, "")} ${fmt(got.length)}`);
@@ -546,7 +547,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       st.raw = opts;
       st.source = names.join(" + ");
       await loadSaved();
-      st.xxNote = `엑셀 자사코드 XX ${fmt(opts.filter((o) => ownXx(o.ownSku)).length)}옵션 · 가상재고 ${fmt(opts.filter((o) => o.virtual).length)}옵션 (1000 단위 뺌)`;
+      st.xxNote = `엑셀 자사코드 XX ${fmt(opts.filter((o) => ownXx(o.ownSku)).length)}옵션 · 매입상품명 단종 ${fmt(opts.filter(buyDiscon).length)}옵션 · 가상재고 ${fmt(opts.filter((o) => o.virtual).length)}옵션 (1000 단위 뺌)`;
       if (!st.sales) await loadSales();
       compute();
       remember();
@@ -801,7 +802,7 @@ export function optionsFromRows(rows = []) {
     const filled = (i) => body.filter((r) => String(r?.[i] ?? "").trim()).length;
     return idx.reduce((a, b) => (filled(b) > filled(a) ? b : a));
   };
-  const c = { sku: at("상품코드"), own: at("자사코드"), stock: at("재고"), memo: at("임의필드"), note: at("전달사항"), product: at("상품명"), option: at("옵션명") };
+  const c = { sku: at("상품코드"), own: at("자사코드"), stock: at("재고"), memo: at("임의필드"), note: at("전달사항"), product: at("상품명"), option: at("옵션명"), buy: at("매입상품명") };
   if (c.sku < 0 || c.own < 0) return [];
   const out = [];
   for (const r of rows.slice(headAt + 1)) {
@@ -811,7 +812,7 @@ export function optionsFromRows(rows = []) {
     const memo = c.memo >= 0 ? String(r[c.memo] ?? "") : undefined;
     const note = c.note >= 0 ? String(r[c.note] ?? "") : undefined;
     const raw = Number(String(r?.[c.stock] ?? "").replace(/[^\d.-]/g, "")) || 0;   // 11-27 가상재고(500 이상)는 1000 단위를 빼고
-    out.push({ sku, ownSku: own, stock: realStock(raw), raw, virtual: isVirtualStock(raw), memo, note, xxx: hasXxx(memo) && (note === undefined || hasXxx(note)), product: c.product >= 0 ? String(r[c.product] ?? "") : "", option: c.option >= 0 ? String(r[c.option] ?? "") : "" });
+    out.push({ sku, ownSku: own, stock: realStock(raw), raw, virtual: isVirtualStock(raw), memo, note, xxx: hasXxx(memo) && (note === undefined || hasXxx(note)), product: c.product >= 0 ? String(r[c.product] ?? "") : "", option: c.option >= 0 ? String(r[c.option] ?? "") : "", ...(c.buy >= 0 ? { buyName: String(r[c.buy] ?? "") } : {}) });
   }
   return out;
 }

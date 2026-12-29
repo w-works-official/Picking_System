@@ -318,7 +318,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
       ${spHtml()}
       ${lines.length ? `<div class="fs-scroll"><table class="fs-tbl is-list" style="width:${st.colW.reduce((a, x) => a + x, 0)}px"><colgroup>${st.colW.map((w) => `<col style="width:${w}px">`).join("")}</colgroup><thead><tr>${head}</tr></thead><tbody>
         ${lines.map(row).join("")}
-      </tbody></table></div><div class="fs-grip" data-fs-grip title="끌어서 목록 높이 조절"></div>${all.length > LIST_MAX ? `<p class="fs-status">앞 ${LIST_MAX}줄만 보임 — 전체는 엑셀로</p>` : ""}` : `<p class="fs-status">해당 상품 없음</p>`}`;
+      </tbody></table></div><div class="fs-grip" data-fs-grip title="끌어서 목록 높이 조절"></div>${all.length > LIST_MAX ? `<p class="fs-status">앞 ${LIST_MAX}줄만 보임 — 전체는 엑셀로</p>` : ""}` : `<p class="fs-status">해당 상품 없음 — 내릴 상품은 <b>모든 옵션</b>의 자사코드에 XX 가 있는 상품만 잡힙니다 (일부 옵션만 XX 인 상품은 빠짐). 셀피아에서 XX 정리 뒤 다시 [⟳ 불러오기]</p>`}`;
   }
 
   // ---------- 11-27 [셀피아 업데이트]: CSV 만들기 + 원격 실행 보드로 PC 배치 (① 점검 → ② 적용) ----------

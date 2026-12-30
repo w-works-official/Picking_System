@@ -293,7 +293,7 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
         <div class="fs-zone fs-zone-pad"><b class="fs-zone-h">📱 패드 작업</b>
           ${step("①", "불러오기", load)}
           ${step("②", "완료 체크", `<span class="fs-pad-tip">${st.fresh ? "옮긴 상품: 센 개수를 실재고 칸에 적고(다를 때만) 완료 체크" : "① 불러오기를 먼저 누르세요"}</span>`)}
-          ${step("③", "완료 저장", `<button type="button" class="fs-btn fs-btn-main fs-act fs-pad-save" data-fs-save ${st.fresh && nCheck ? "" : "disabled"}>✓ 완료 저장${nCheck ? ` (${fmt(nCheck)})` : ""}</button>`)}
+          ${step("③", "완료 저장", `<button type="button" class="fs-btn fs-btn-main fs-act fs-pad-save" data-fs-save ${st.fresh && nCheck ? "" : 'aria-disabled="true" style="opacity:.55"'}>✓ 완료 저장${nCheck ? ` (${fmt(nCheck)})` : ""}</button>`)}
           ${step("④", "라벨지", label)}
           <div class="fs-row"><span class="fs-status">${esc(st.savedNote)}</span></div>
         </div>
@@ -649,6 +649,10 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
     }
   }
   function saveChecked() {
+    // 12-30 태블릿: 회색이라 눌러도 반응이 없던 것 → 왜 안 되는지 알려 줌
+    if (st.loading) { status("불러오는 중입니다 — 끝나면 다시 눌러 주세요", "is-bad"); return; }
+    if (!st.fresh) { status("① [⟳ 불러오기] 를 먼저 눌러 주세요 — 지금 화면은 지난번 정보입니다", "is-bad"); return; }
+    if (!st.checked.size) { status("② 옮긴 상품 줄의 「완료」 칸(표 오른쪽 끝)을 먼저 체크해 주세요", "is-bad"); return; }
     const moves = (st.plan?.moves || []).filter((m) => st.checked.has(m.sku) && m.to);
     saveDone(moves.map((m) => ({ sku: m.sku, from: m.from, to: m.to, product: m.product, option: m.option, ...(st.counts.has(m.sku) ? { count: st.counts.get(m.sku) } : {}) })), "화면 체크");
   }
@@ -782,7 +786,8 @@ export function mountFreeSlots({ document, window, root, storages = [], autoLoad
   render();
   status("① [⟳ 불러오기] 를 누르세요");
   if (autoLoad) {                                       // 11-27 자사코드 자리 화면이 처음 보일 때 마지막 정보로 바로 (다른 메뉴에 있을 땐 안 읽음)
-    const go = () => restore().then((ok) => { if (!ok && !st.raw?.length) status("[⟳ 불러오기] (운영 허브) 또는 [📥 셀피아 엑셀] — 한 번 읽으면 다음부터는 마지막 정보로 바로 열립니다"); });
+    // 12-30 태블릿: 마지막 정보만 보이고 [불러오기]를 안 눌러 완료 저장이 막히던 것 → 화면이 보이면 오늘 아침 DB 를 바로 불러옴
+    const go = () => restore().then((ok) => { if (!ok && !st.raw?.length) status("[⟳ 불러오기] (운영 허브) 또는 [📥 셀피아 엑셀] — 한 번 읽으면 다음부터는 마지막 정보로 바로 열립니다"); }).then(() => { if (!st.fresh && !st.loading) load(); });
     const IO = window?.IntersectionObserver;
     if (IO) { const io = new IO((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); go(); } }); io.observe(root); } else go();
   }

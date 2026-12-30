@@ -82,6 +82,29 @@ export const CHAT_SAMPLE = {
 const readStore = (window) => { try { return JSON.parse(window?.localStorage?.getItem(STORE_KEY) || "{}") || {}; } catch { return {}; } };
 const writeStore = (window, v) => { try { window?.localStorage?.setItem(STORE_KEY, JSON.stringify(v)); } catch { /* 저장 못 해도 화면은 그대로 */ } };
 
+// 12-30 직원 요청: 같은 고객인데 대화방이 여러 개로 나뉘어 보임 (톡톡은 문의마다 따로 들어옴)
+//  → 같은 구역 · 같은 고객 이름이면 하나로 합침: 가장 최근 방이 대표(답장도 그 방으로), 대화는 시간순으로 이어 붙임
+export function mergeSameCustomer(list = []) {
+  const groups = new Map(), out = [];
+  for (const c of list) {
+    const name = String(c?.name || "").trim();
+    if (!name) { out.push(c); continue; }
+    if (!groups.has(name)) { const g = []; groups.set(name, g); out.push(g); }
+    groups.get(name).push(c);
+  }
+  return out.map((g) => {
+    if (!Array.isArray(g)) return g;
+    if (g.length === 1) return g[0];
+    const sorted = [...g].sort((a, b) => String(b.at || b.time || "").localeCompare(String(a.at || a.time || "")));
+    const head = sorted[0];
+    const seen = new Set();
+    const messages = sorted.flatMap((c) => c.messages || [])
+      .filter((m) => { const k = `${m.who}|${m.time || ""}|${m.text || ""}`; if (seen.has(k)) return false; seen.add(k); return true; })
+      .sort((a, b) => String(a.time || "").localeCompare(String(b.time || "")));
+    return { ...head, messages, unread: sorted.reduce((n, c) => n + (Number(c.unread) || 0), 0), mergedIds: sorted.map((c) => c.id), merged: sorted.length };
+  });
+}
+
 // 슬롯 채우기: 남겨 둔 대화는 그 자리에, 빈 자리는 목록 위(안 읽음 · 최근)부터
 export function fillSlots(prev = [], convs = [], count = 4) {
   const ids = new Set(convs.map((c) => c.id));
@@ -162,7 +185,7 @@ export function mountChatTalk({ document, window, root, side, post, isLive = () 
       const js = await post({ action: "chatList" });
       st.status = js.status && typeof js.status === "object" ? js.status : {};
       const has = ZONE_KEYS.some((k) => js[k]?.length);
-      if (has) { st.data = perZone((k) => js[k] || []); st.sample = false; }
+      if (has) { st.data = perZone((k) => mergeSameCustomer(js[k] || [])); st.sample = false; }
       else useSample(false);
       st.loaded = true; st.error = "";
     } catch (error) {
@@ -255,7 +278,7 @@ export function mountChatTalk({ document, window, root, side, post, isLive = () 
     const draft = st.drafts.get(k) ?? "";
     return `
       <article class="ct-slot${st.selected[zone] === id ? " is-sel" : ""}" data-ct-slot="${i}" data-ct-id="${esc(id)}">
-        <header class="ct-slot-head"><b>${esc(conv.name || "(이름 없음)")}</b>${conv.tag ? `<span class="ct-tag">${esc(conv.tag)}</span>` : ""}<span class="cs-flex"></span><small>${esc(conv.time || "")}</small><button type="button" class="ct-x" data-ct-close title="슬롯 비우기">×</button></header>
+        <header class="ct-slot-head"><b>${esc(conv.name || "(이름 없음)")}</b>${conv.tag ? `<span class="ct-tag">${esc(conv.tag)}</span>` : ""}${conv.merged > 1 ? `<span class="ct-tag" title="같은 고객의 대화방 ${conv.merged}개를 합쳐 보여 줌 — 답장은 가장 최근 방으로">방 ${conv.merged}개 합침</span>` : ""}<span class="cs-flex"></span><small>${esc(conv.time || "")}</small><button type="button" class="ct-x" data-ct-close title="슬롯 비우기">×</button></header>
         <div class="ct-talk" data-ct-talk>${(conv.messages || []).map(bubble).join("") || `<p class="ct-none">대화 없음</p>`}</div>
         <div class="ct-input">
           <textarea rows="2" data-ct-draft placeholder="AI 를 누르면 답변 후보가 여기에 뜹니다">${esc(draft)}</textarea>

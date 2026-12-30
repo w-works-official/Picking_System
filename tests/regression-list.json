@@ -116,5 +116,6 @@
   "sellpiaSnapshot.db.test.mjs",
   "giftRules.mock.test.mjs",
   "newShot.mock.test.mjs",
-  "csLearn.mock.test.mjs"
+  "csLearn.mock.test.mjs",
+  "chatMerge.mock.test.mjs"
 ]

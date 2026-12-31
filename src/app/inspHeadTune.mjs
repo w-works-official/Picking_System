@@ -2,7 +2,7 @@
 //  · 검품창 검색칸 옆 [🎚 머리] → 위아래 여백 · 칸 사이 간격 · 아래 간격 · 크기 조절
 //  · 이 컴퓨터(localStorage)에 저장 → PC 를 껐다 켜도 그대로
 export const HEAD_TUNE_KEY = "system_v3_insp_head_tune";
-export const HEAD_TUNE_DEFAULT = Object.freeze({ pad: 10, gap: 10, below: 12, size: 100 });
+export const HEAD_TUNE_DEFAULT = Object.freeze({ pad: 4, gap: 10, below: 0, size: 100 });
 export const HEAD_TUNE_RANGE = Object.freeze({
   pad: { min: 0, max: 40, label: "위아래 여백" },
   gap: { min: 0, max: 48, label: "칸 사이 간격" },

@@ -12911,7 +12911,7 @@ function init() {
   });
   // 12-11 피킹·검품 작업자 선택 · 작업 기록 (업무 관리 › 사용자 등록 · 관리자)
   if (db && !params.get("nostaff")) {
-    import("./inspHeadTune.mjs?v=20261216-tune1").then((m) => {
+    import("./inspHeadTune.mjs?v=20261231-tune2").then((m) => {
       headTune = m.mountHeadTune({ document, storage: window.localStorage, anchor: () => document.getElementById("inspection-staff-badge") || document.getElementById("inspection-pc-badge") });
       headTune.paint();
     }).catch((error) => console.warn("머리 간격 조정 불러오기 실패", error));

@@ -19,5 +19,5 @@ assert.match(els["iht-live"].textContent, /zoom:1\.2/);
 t.paint();
 assert.ok(els["iht-btn"], "[🎚 머리] 버튼");
 const app = (await import("node:fs")).readFileSync(new URL("../src/app/pickingApp.mjs", import.meta.url), "utf8");
-assert.match(app, /import\("\.\/inspHeadTune\.mjs\?v=20261216-tune1"\)/);
+assert.match(app, /import\("\.\/inspHeadTune\.mjs\?v=20261231-tune2"\)/);
 console.log("inspHeadTune ok");

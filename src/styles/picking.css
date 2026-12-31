@@ -7172,3 +7172,39 @@ button.photo-viewer-star:hover { background: rgba(15, 23, 42, .85); color: #facc
   color: #334155;
 }
 .dashboard-settings-host > .dashboard-card { margin-bottom: 10px; }
+
+/* 12-31 검품창 윗부분 높이 줄이기 (사장님 요청: 글씨 크기는 그대로, 높이만)
+   · 검품 메뉴가 열려 있을 때만, 넓은 화면(981px 이상)에서만 — 다른 메뉴·휴대폰은 그대로
+   · 숫자 줄과 진행 막대를 한 줄로 · 줄 사이 여백 축소 · 주문 머리의 접수/서랍번호, 오른쪽 버튼·뱃지·작업자를 옆으로 나란히
+   · 맨 윗줄은 메뉴 버튼 자리(다른 화면과 같은 높이)를 지키려고 아래쪽 여백만 줄임 */
+@media (min-width: 981px) {
+  body:has(#inspection-panel:not([hidden])) .app-shell {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+  body:has(#inspection-panel:not([hidden])) .app-shell > * { grid-column: 1 / -1; }
+  body:has(#inspection-panel:not([hidden])) .app-shell > .status-strip { grid-column: 1; padding-top: 2px; padding-bottom: 2px; }
+  body:has(#inspection-panel:not([hidden])) .app-shell > .progress-panel { grid-column: 2; padding-top: 2px; padding-bottom: 2px; }
+  body:has(#inspection-panel:not([hidden])) .status-strip .metric { padding-top: 3px; padding-bottom: 3px; }
+  body:has(#inspection-panel:not([hidden])) .topbar { min-height: 0; padding-bottom: 2px; }
+
+  #inspection-panel > .panel-head { min-height: 0; padding-top: 3px; padding-bottom: 3px; }
+  #inspection-panel > .panel-head > div:first-child { display: flex; align-items: baseline; gap: 10px; }
+  #inspection-panel > .panel-head p { margin: 0; }
+  #inspection-panel > .panel-head .filter-chip { height: 28px; }
+  #inspection-panel > .panel-head .search { height: 30px; }
+  #inspection-panel .workflow-list-head { min-height: 0; padding-top: 6px; padding-bottom: 6px; }
+
+  .inspection-layout > .workflow-detail { padding-top: 6px; }
+  .inspection-layout #inspection-detail { gap: 4px; }
+  .inspection-layout .inspection-header-skeleton { min-height: 0; }
+  .inspection-layout .inspection-title-block { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  .inspection-layout .inspection-drawer-box { margin-top: 0; flex-wrap: nowrap !important; } /* 화면 코드의 inline wrap 보다 우선 */
+  .inspection-layout .inspection-drawer-box > span { flex: 0 0 auto; white-space: nowrap; }
+  .inspection-layout .drawer-input[data-inspection-drawer] { flex: 0 0 204px; width: 204px; min-height: 38px; height: 38px; padding-top: 3px; padding-bottom: 3px; }
+  .inspection-layout .inspection-header-controls { flex: 0 1 auto; flex-flow: row wrap; align-items: center; align-content: center; justify-content: flex-end; }
+  .inspection-layout .inspection-hold-action { height: 32px; }
+  .inspection-layout .inspection-staff-trail { margin-top: 0; }
+  .inspection-layout .workflow-note { padding-top: 3px; padding-bottom: 3px; }
+}
